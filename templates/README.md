@@ -1,0 +1,90 @@
+# Templates de documentos (docgen)
+
+Templates `.docx` usados pelo `docxtemplater` (T014) para gerar os documentos de estágio
+no navegador. **Não edite estes arquivos à mão**: eles são gerados a partir dos modelos
+oficiais em `SDD/Documentação Oficial de estágio da fatec mococa/` por
+
+```
+npm run build:templates      # scripts/build-templates.mjs
+```
+
+O script troca cada campo de formulário do Word (content control) por uma tag
+`{campo}`, conferindo o texto de exemplo de cada campo. Se a Fatec publicar um modelo
+novo com campos em outra ordem ou quantidade, o script falha em vez de gerar um template
+errado. Todo o resto (cláusulas, formatação, tabelas e a proteção de formulário do
+Word) fica idêntico ao oficial. `src/lib/docgen/templates.test.ts` preenche cada
+template com dados fictícios e confere as tags, o texto oficial e que não sobrou nenhum
+texto de exemplo.
+
+| Template | Modelo oficial | Quando usar (RN-TCE-01/02) |
+|---|---|---|
+| `tce-anexo-a.docx` | Anexo A | não obrigatório, remunerado |
+| `tce-anexo-b.docx` | Anexo B | obrigatório, remunerado |
+| `tce-anexo-c-cnpj.docx` | Anexo C – CNPJ | obrigatório, não remunerado, concedente PJ |
+| `tce-anexo-c-cpf.docx` | Anexo C – CPF | obrigatório, não remunerado, concedente pessoa física |
+| `tce-anexo-c-crea.docx` | Anexo C – CREA | obrigatório, não remunerado, concedente com registro no CREA |
+| `pae-anexo-a1.docx` | Anexo A1 – PAE | junto com qualquer TCE |
+
+Todos os valores são **texto já formatado** (datas `dd/mm/aaaa`, dinheiro `1.200,00`):
+quem formata é o docgen. Campo sem valor é erro de geração (constitution §7). Para um
+campo que deve ficar em branco para preenchimento à mão, o docgen passa o traço do
+modelo (`__/___/___`).
+
+## TCE (anexos A, B e C)
+
+| Tag | Conteúdo | Origem prevista |
+|---|---|---|
+| `concedente_nome` | razão social / nome da concedente (aparece 2×: abertura e assinatura) | `companies.legal_name` |
+| `concedente_documento` | nº do CNPJ, CPF ou CREA (o rótulo já vem no template da variante) | `companies.tax_id_value` |
+| `concedente_endereco` | endereço completo | `companies` |
+| `representante_nome`, `representante_cargo`, `representante_cpf` | representante legal | `companies` |
+| `estagiario_nome`, `estagiario_rg` | nome **civil** (nunca o social — ver item 5 abaixo) | `student_snapshot` (RN-IMP-08) |
+| `estagiario_endereco`, `estagiario_cidade` | | `student_snapshot` (dados complementares) |
+| `curso` | nome **oficial** do curso (ver mapeamento abaixo) | `student_snapshot.course` mapeado |
+| `horario_inicio`, `horario_fim`, `intervalo_inicio`, `intervalo_fim` | `08h00` | `tce_documents` |
+| `jornada_ultimo_dia` | `6ª feira` ou `sábado` (texto "de 2ª a …") | `tce_documents` |
+| `horas_semanais` | `30 (trinta)` — número + extenso | `tce_documents.weekly_hours` |
+| `vigencia_inicio`, `vigencia_fim` | `01/02/2027` | `tce_documents` |
+| `bolsa_valor`, `bolsa_extenso` | **só A e B**: `1.200,00`, `mil e duzentos reais` | `tce_documents.monthly_stipend` |
+| `apolice_numero`, `seguradora` | | `tce_documents` |
+| `local_assinatura`, `data_dia`, `data_mes`, `data_ano` | `Mococa/SP`, `25`, `janeiro`, `2027` | data da geração |
+| `unidade_coordenador_nome`, `unidade_coordenador_cpf`, `unidade_coordenador_email` | bloco de assinatura da Fatec | configuração da instituição (não editável pelo usuário) |
+
+## PAE (Anexo A1)
+
+| Tag | Origem prevista |
+|---|---|
+| `estagiario_ra`, `estagiario_nome`, `curso`, `semestre` | `student_snapshot` |
+| `estagiario_endereco`, `estagiario_bairro`, `estagiario_cep`, `estagiario_cidade`, `estagiario_uf`, `estagiario_telefone`, `estagiario_email` | `student_snapshot` (dados complementares + roster) |
+| `concedente_nome`, `concedente_endereco`, `concedente_bairro`, `concedente_cep`, `concedente_cidade`, `concedente_uf`, `concedente_telefone`, `concedente_email`, `concedente_site` | `companies` |
+| `setor_estagio`, `supervisor_nome`, `supervisor_cargo`, `supervisor_telefone`, `supervisor_email` | `pae_documents` |
+| `marca_obrigatorio`, `marca_nao_obrigatorio` | `' X '` em um, `'   '` no outro (`internship_cases.is_mandatory`) |
+| `periodo_previsto_inicio`, `periodo_previsto_fim`, `periodo_real_inicio`, `periodo_real_fim` | `pae_documents` |
+| `bolsa_valor`, `bolsa_extenso` | `tce_documents` (não remunerado: `—`) |
+| `horario_inicio`, `horario_fim`, `intervalo_inicio`, `intervalo_fim`, `jornada_ultimo_dia` | `tce_documents` |
+| `atividades[]` → `atividade`, `descricao`, `resultado`, `periodo` | `pae_documents.schedule_items` — a linha do cronograma se repete por item |
+| `data_definicao_plano` | `pae_documents` |
+
+O parecer do coordenador no PAE ("( ) Aprovado ( ) Reprovado…") continua como no
+modelo, para preenchimento e assinatura à mão; o parecer digital fica no sistema (T017).
+
+## Divergências e pendências encontradas nos modelos oficiais
+
+Os modelos oficiais prevalecem (CLAUDE.md); estes pontos foram mantidos como estão e
+ficam registrados para a coordenação:
+
+1. Título de todos os TCEs cita "Lei nº **11.778**/08"; a lei do estágio é a 11.788/08
+   (as cláusulas citam corretamente 11.788).
+2. Anexo C – CPF: "inscrita no CNPJ sob o 62.823.257/0120-26" (falta "nº" — nos outros
+   anexos há).
+3. **Nome do curso**: o modelo lista os nomes oficiais (Agronegócio, Análise e
+   Desenvolvimento de Sistemas, Gestão da Tecnologia da Informação, Gestão de Recursos
+   Humanos, Gestão Empresarial, Sistemas para Internet), mas o SIGA usa siglas e
+   variações (`ANÁLISE E DESENV. DE SISTEMAS`, `ADS AMS`, `GESTAO RH`,
+   `SIST.INTERNET (ANUAL)`…). O docgen (T014) precisa de uma tabela de-para.
+4. O PAE pede dados que o `data-model.md` ainda não tinha (bairro/CEP/cidade/UF/
+   telefone/e-mail/site da concedente, setor do estágio e dados do supervisor) — o
+   data-model foi atualizado para a T010.
+5. Nome do estagiário: **decidido em 2026-11-25 — documentos usam o nome civil**
+   (`student_snapshot.full_name`), nunca o nome social. O nome social segue valendo nas
+   telas do sistema (spec §8).

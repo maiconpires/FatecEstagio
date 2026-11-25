@@ -512,6 +512,12 @@ lê a ficha de cada aluno "Em Curso" no SIGA. Com isso:
   Semestre/Período. Definir com a secretaria de onde vem esse dado, ou se a coluna
   deixa de ser usada.
 
+### Nome nos documentos gerados (2026-11-25)
+
+Documentos de estágio (TCE, PAE e demais) usam sempre o **nome civil** do aluno
+(`student_snapshot.full_name`). O nome social, quando existe, é usado apenas nas telas
+do sistema (ex.: lista de alunos do coordenador).
+
 ### Login do aluno — pendente (2026-11-25)
 
 Por ora mantém-se e-mail + senha com confirmação por e-mail (coordenador e admin

@@ -17,6 +17,7 @@ Node.js LTS instalado em `C:\Program Files\nodejs` (no Git Bash pode ser preciso
 - `npm run lint` — `oxlint` (o template atual do Vite usa oxlint, não ESLint)
 - `npm run preview` — servir o build localmente
 - `npm test` — vitest (testes unitários do front); teste único: `npx vitest run src/features/roster-import/parseRoster.test.ts` ou `npx vitest run -t "trecho do nome"`
+- `npm run build:templates` — regera `templates/*.docx` a partir dos modelos oficiais da SDD (`scripts/build-templates.mjs`); nunca edite os templates à mão. Campos/tags em `templates/README.md`.
 - `npm run test:db` — aplica todas as migrações num Postgres em WASM (PGlite) com stub de `auth.users`/`auth.uid()` e testa RLS, rpc e triggers (`supabase/tests/db.test.mjs`). Rode após mexer em qualquer migração.
 
 Variáveis: copie `.env.example` para `.env.local` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). No deploy elas vêm de *Actions variables* do repositório (`vars.VITE_SUPABASE_*`). Sem elas o app sobe, mas a tela de login avisa que falta configuração.

@@ -108,8 +108,11 @@ documento.
 | legal_name | text | razão social / nome da concedente |
 | tax_id_type | text | `cnpj` \| `cpf` \| `crea` (RN-TCE-02) |
 | tax_id_value | text | |
-| address | text | |
+| address | text | logradouro e número (o TCE imprime o endereço completo montado com os campos abaixo) |
+| address_district / address_zip / address_city / address_state | text | exigidos pelo PAE (Anexo A1) — T013 |
+| phone / email / website | text | exigidos pelo PAE; `website` opcional |
 | legal_rep_name | text | representante legal |
+| legal_rep_role | text | cargo ou função do representante (TCE) — T013 |
 | legal_rep_cpf | text | |
 | created_at | timestamptz | |
 
@@ -136,7 +139,9 @@ documento.
 | annex_type | text | `A` \| `B` \| `C` (RN-TCE-01) |
 | company_tax_id_type | text | duplicado de companies no momento da geração, para preservar histórico mesmo se a empresa for editada depois |
 | weekly_hours | numeric | |
-| schedule_text | text | horário/intervalo/dias |
+| work_start / work_end | time | horário do estágio (TCE e PAE: "das 08h00 às 14h00") — T013 |
+| break_start / break_end | time | intervalo de refeição |
+| last_weekday | text | último dia da jornada: `fri` (2ª a 6ª) \| `sat` (2ª a sábado) |
 | monthly_stipend | numeric | null se não remunerado |
 | insurance_policy_number | text | |
 | insurance_company | text | |
@@ -175,6 +180,9 @@ documento.
 | id | uuid PK | |
 | case_id | uuid FK → internship_cases | unique (1:1) |
 | schedule_items | jsonb | array de `{activity, description, expected_result, period_start, period_end}` |
+| department | text | divisão/departamento de aplicação do estágio (PAE) — T013 |
+| supervisor_name / supervisor_role / supervisor_phone / supervisor_email | text | supervisor na concedente (PAE) — T013 |
+| plan_defined_on | date | "DECLARAÇÃO: plano definido em" (PAE) |
 | planned_start / planned_end | date | |
 | actual_start / actual_end | date | |
 | status | text | ver §5 do spec.md (`draft`…`approved`) |

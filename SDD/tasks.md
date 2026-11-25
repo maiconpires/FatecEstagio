@@ -70,8 +70,12 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
       coletar obrigatoriedade/remuneração/tipo de concedente (RN-TCE-01, RN-TCE-02).
 - [ ] T012. Lógica de seleção automática do Anexo de TCE (A/B/C + sub-variante) a
       partir das respostas acima (RF-02).
-- [ ] T013. Converter os `.docx` oficiais dos Anexos A/A1/B/C em templates com
+- [x] T013. Converter os `.docx` oficiais dos Anexos A/A1/B/C em templates com
       placeholders (`templates/`); validar visualmente contra o original.
+      Gerados por `npm run build:templates` (campo a campo, conferindo o texto de
+      exemplo), testados em `src/lib/docgen/templates.test.ts` e comparados
+      visualmente (LibreOffice) com os originais. Tags, origem dos dados e divergências
+      dos modelos oficiais em `templates/README.md`.
 - [ ] T014. Implementar `docgen` (docxtemplater) para gerar o TCE preenchido a partir
       de `tce_documents` + `companies` + `internship_cases`. Os dados do aluno vêm
       sempre de `student_snapshot`, gravado na primeira geração (RN-IMP-08); esse
