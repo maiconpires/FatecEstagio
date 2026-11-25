@@ -105,6 +105,7 @@ documento.
 | Coluna | Tipo | Notas |
 |---|---|---|
 | id | uuid PK | |
+| created_by | uuid FK → profiles | quem cadastrou (default `auth.uid()`). **Sem catálogo compartilhado**: tem CPF do representante, então só quem cadastrou e o coordenador dos processos que a usam enxergam (T010) |
 | legal_name | text | razão social / nome da concedente |
 | tax_id_type | text | `cnpj` \| `cpf` \| `crea` (RN-TCE-02) |
 | tax_id_value | text | |
@@ -122,22 +123,23 @@ documento.
 | id | uuid PK | |
 | student_id | uuid FK → profiles | |
 | modality | text | `conventional` \| `equivalence` |
-| is_mandatory | boolean | null até definido (só para `conventional`) |
-| is_paid | boolean | null até definido |
-| status | text | `open` \| `active` \| `extended` \| `terminated_early` \| `completed` |
-| valid_start_date | date | RN-PAE-01: preenchido só quando PAE aprovado |
-| current_end_date | date | atualizado por cada TATCE (RN-TATCE-03) |
+| is_mandatory | boolean | null até definido (só para `conventional`); CHECK: não existe "não obrigatório e não remunerado" |
+| is_paid | boolean | null até definido; obrigatoriedade/remuneração travam quando o TCE sai de `draft` |
+| status | text | `open` \| `active` \| `extended` \| `terminated_early` \| `completed` — aluno não altera (trigger) |
+| valid_start_date | date | RN-PAE-01: preenchido só quando PAE aprovado — aluno não altera |
+| current_end_date | date | atualizado por cada TATCE (RN-TATCE-03) — aluno não altera |
 | is_pcd_exception | boolean | RN-TCE-04 |
+| pcd_justification | text | obrigatória quando `is_pcd_exception` (CHECK) |
 | created_at / updated_at | timestamptz | |
 
 ### `tce_documents`
 | Coluna | Tipo | Notas |
 |---|---|---|
 | id | uuid PK | |
-| case_id | uuid FK → internship_cases | |
-| company_id | uuid FK → companies | |
-| annex_type | text | `A` \| `B` \| `C` (RN-TCE-01) |
-| company_tax_id_type | text | duplicado de companies no momento da geração, para preservar histórico mesmo se a empresa for editada depois |
+| case_id | uuid FK → internship_cases | `unique`: 1 TCE por processo (aditivos e rescisão ficam em tabelas próprias) |
+| company_id | uuid FK → companies | a concedente tem que ser do próprio aluno (trigger) |
+| annex_type | text | `A` \| `B` \| `C` — **derivado pelo banco** de `is_mandatory`/`is_paid` (RN-TCE-01), recalculado se as respostas mudarem com o TCE em rascunho; A/B exigem concedente CNPJ |
+| company_tax_id_type | text | copiado de `companies` pelo banco a cada gravação (RN-TCE-02, sub-variante do anexo C) |
 | weekly_hours | numeric | |
 | work_start / work_end | time | horário do estágio (TCE e PAE: "das 08h00 às 14h00") — T013 |
 | break_start / break_end | time | intervalo de refeição |
@@ -145,10 +147,11 @@ documento.
 | monthly_stipend | numeric | null se não remunerado |
 | insurance_policy_number | text | |
 | insurance_company | text | |
-| insurance_copy_file_id | uuid FK → documents.id | RN-SEG-01 |
-| start_date / end_date | date | vigência original |
-| status | text | `generated` \| `awaiting_signatures` \| `signed` |
-| signed_file_id | uuid FK → documents.id | |
+| insurance_copy_file_id | uuid FK → documents.id | RN-SEG-01 — entra com a tabela `documents` (T016) |
+| start_date / end_date | date | vigência original; máx. 2 anos salvo `is_pcd_exception` (RN-TCE-04) |
+| status | text | `draft` \| `generated` \| `awaiting_signatures` \| `signed` — aluno não marca `signed` nem altera TCE assinado |
+| signed_file_id | uuid FK → documents.id | entra com a tabela `documents` (T016) |
+| student_snapshot / company_snapshot / generated_at | jsonb / jsonb / timestamptz | RN-IMP-08; `company_snapshot` congela também a concedente. Sem grant de escrita para o cliente: gravados por função do servidor na 1ª geração (T014) |
 
 ### `tce_amendments` (TATCE)
 | Coluna | Tipo | Notas |

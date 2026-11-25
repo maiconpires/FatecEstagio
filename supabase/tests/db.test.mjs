@@ -147,6 +147,60 @@ ok(await asFails(u2, `insert into public.student_profile_details (profile_id) va
 ok(await asFails(u1, `update public.student_profile_details set address_zip='abc' where profile_id=$1`, [u1]) !== null, 'CHECK de CEP')
 ok(await asFails(coord, `insert into public.student_profile_details (profile_id) values ($1)`, [coord]) !== null, 'não-aluno não cria detalhes')
 
+console.log('\n# internship_cases / companies / tce_documents (T010)')
+// u1 = aluno RA 1 (curso DSM), u2 = aluno RA 2 (curso GE), coord = coordenador DSM.
+const caseA = (await as(u1, `insert into public.internship_cases (modality, is_mandatory, is_paid) values ('conventional', true, true) returning id, student_id, status`)).rows[0]
+ok(caseA.student_id === u1 && caseA.status === 'open', 'aluno abre o próprio processo, status open')
+ok(/nonmandatory/.test(await asFails(u1, `insert into public.internship_cases (modality, is_mandatory, is_paid) values ('conventional', false, false)`)), 'não obrigatório sem remuneração é recusado')
+ok(await asFails(u1, `insert into public.internship_cases (student_id, modality) values ($1, 'conventional')`, [u2]) !== null, 'aluno não abre processo em nome de outro')
+ok(await asFails(coord, `insert into public.internship_cases (modality) values ('conventional')`) !== null, 'coordenador não abre processo')
+ok(await asFails(admin, `insert into public.internship_cases (modality) values ('conventional')`) !== null, 'admin não abre processo')
+ok(/coordenação/.test(await asFails(u1, `update public.internship_cases set status = 'active' where id = $1`, [caseA.id])), 'aluno não muda o status do processo (RN-TCE-03)')
+
+const compA = (await as(u1, `insert into public.companies (legal_name, tax_id_type, tax_id_value, legal_rep_cpf) values ('Empresa A', 'cnpj', '11.222.333/0001-44', '111.222.333-44') returning id`)).rows[0].id
+const compCpf = (await as(u1, `insert into public.companies (legal_name, tax_id_type) values ('Pessoa Física', 'cpf') returning id`)).rows[0].id
+ok((await as(u2, `select count(*)::int n from public.companies`)).rows[0].n === 0, 'concedente de um aluno não é visível a outro')
+
+const tceB = (await as(u1, `insert into public.tce_documents (case_id, company_id, monthly_stipend, start_date, end_date) values ($1, $2, 1200, '2027-02-01', '2027-07-31') returning annex_type, company_tax_id_type, status`, [caseA.id, compA])).rows[0]
+ok(tceB.annex_type === 'B' && tceB.company_tax_id_type === 'cnpj' && tceB.status === 'draft', `anexo derivado: obrigatório + remunerado = B (RN-TCE-01): ${JSON.stringify(tceB)}`)
+ok(/modelo oficial/.test(await asFails(u1, `update public.tce_documents set company_id = $2 where case_id = $1`, [caseA.id, compCpf])), 'TCE remunerado com concedente CPF é recusado (não há modelo oficial)')
+ok(await asFails(u1, `update public.internship_cases set is_paid = false where id = $1`, [caseA.id]) !== null, 'virar não remunerado com bolsa preenchida é recusado (anexo C não tem bolsa)')
+await as(u1, `update public.tce_documents set monthly_stipend = null where case_id = $1`, [caseA.id])
+await as(u1, `update public.internship_cases set is_paid = false where id = $1`, [caseA.id])
+ok((await as(u1, `select annex_type from public.tce_documents where case_id = $1`, [caseA.id])).rows[0].annex_type === 'C', 'mudou para não remunerado: anexo recalculado para C')
+await as(u1, `update public.tce_documents set company_id = $2 where case_id = $1`, [caseA.id, compCpf])
+ok((await as(u1, `select company_tax_id_type t from public.tce_documents where case_id = $1`, [caseA.id])).rows[0].t === 'cpf', 'anexo C com concedente CPF: variante CPF (RN-TCE-02)')
+ok(await asFails(u1, `update public.tce_documents set monthly_stipend = 500 where case_id = $1`, [caseA.id]) !== null, 'anexo C não aceita bolsa')
+ok(/2 anos/.test(await asFails(u1, `update public.tce_documents set end_date = '2029-03-01' where case_id = $1`, [caseA.id])), 'mais de 2 anos na concedente é recusado (RN-TCE-04)')
+ok(await asFails(u1, `update public.tce_documents set student_snapshot = '{}' where case_id = $1`, [caseA.id]) !== null, 'aluno não grava o snapshot (RN-IMP-08)')
+ok(await asFails(u1, `update public.tce_documents set annex_type = 'A' where case_id = $1`, [caseA.id]) !== null, 'aluno não escolhe o anexo')
+
+ok((await as(u2, `select count(*)::int n from public.internship_cases`)).rows[0].n === 0, 'aluno não vê processo de outro')
+ok((await as(u2, `select count(*)::int n from public.tce_documents`)).rows[0].n === 0, 'aluno não vê TCE de outro')
+ok((await as(coord, `select count(*)::int n from public.internship_cases where id = $1`, [caseA.id])).rows[0].n === 1, 'coordenador vê processo de aluno do seu curso')
+ok((await as(coord, `select legal_name from public.companies`)).rows.map((r) => r.legal_name).join() === 'Pessoa Física', 'coordenador vê só a concedente ligada ao TCE do curso')
+ok((await as(admin, `select (select count(*) from public.internship_cases) + (select count(*) from public.tce_documents) + (select count(*) from public.companies) n`)).rows[0].n == 0, 'admin não vê processos, TCEs nem concedentes')
+
+const caseU2 = (await as(u2, `insert into public.internship_cases (modality, is_mandatory, is_paid) values ('conventional', true, false) returning id`)).rows[0].id
+ok((await as(coord, `select count(*)::int n from public.internship_cases where id = $1`, [caseU2])).rows[0].n === 0, 'coordenador não vê processo de outro curso')
+ok(await asFails(u2, `insert into public.tce_documents (case_id, company_id) values ($1, $2)`, [caseU2, compA]) !== null, 'aluno não usa concedente de outro aluno')
+const compU2 = (await as(u2, `insert into public.companies (legal_name, tax_id_type) values ('Escritório', 'crea') returning id`)).rows[0].id
+ok(/2 anos/.test(await asFails(u2, `insert into public.tce_documents (case_id, company_id, start_date, end_date) values ($1, $2, '2027-01-01', '2030-01-01')`, [caseU2, compU2])), 'sem PCD: 3 anos recusado')
+ok(/pcd_justified/.test(await asFails(u2, `update public.internship_cases set is_pcd_exception = true where id = $1`, [caseU2])), 'exceção PCD exige justificativa')
+await as(u2, `update public.internship_cases set is_pcd_exception = true, pcd_justification = 'Estagiário com deficiência (art. 11)' where id = $1`, [caseU2])
+ok((await as(u2, `insert into public.tce_documents (case_id, company_id, start_date, end_date) values ($1, $2, '2027-01-01', '2030-01-01') returning annex_type, company_tax_id_type`, [caseU2, compU2])).rows[0].company_tax_id_type === 'crea', 'com PCD justificado: 3 anos aceito; anexo C variante CREA')
+
+const caseEq = (await as(u1, `insert into public.internship_cases (modality) values ('equivalence') returning id`)).rows[0].id
+ok(/convencional/.test(await asFails(u1, `insert into public.tce_documents (case_id, company_id) values ($1, $2)`, [caseEq, compA])), 'processo de equivalência não tem TCE')
+
+ok(/T016/.test(await asFails(u1, `update public.tce_documents set status = 'signed' where case_id = $1`, [caseA.id])), 'aluno não marca o TCE como assinado')
+await as(u1, `update public.tce_documents set status = 'generated' where case_id = $1`, [caseA.id])
+ok(/gerado/.test(await asFails(u1, `update public.internship_cases set is_mandatory = false, is_paid = true where id = $1`, [caseA.id])), 'obrigatoriedade/remuneração travam depois do TCE gerado')
+await as(coord, `update public.tce_documents set status = 'signed' where case_id = $1`, [caseA.id])
+await as(coord, `update public.internship_cases set status = 'active' where id = $1`, [caseA.id])
+ok((await as(u1, `select c.status cs, t.status ts from public.internship_cases c join public.tce_documents t on t.case_id = c.id where c.id = $1`, [caseA.id])).rows[0].ts === 'signed', 'coordenador marca TCE assinado e ativa o processo')
+ok(/assinado/.test(await asFails(u1, `update public.tce_documents set weekly_hours = 20 where case_id = $1`, [caseA.id])), 'TCE assinado não é alterado pelo aluno')
+
 console.log('\n# student-photos (Storage)')
 ok((await sys(`select public from storage.buckets where id='student-photos'`)).rows[0]?.public === false, 'bucket de fotos existe e é privado')
 await as(admin, `insert into storage.objects (bucket_id, name) values ('student-photos','1'), ('student-photos','2')`)

@@ -64,8 +64,12 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
 
 ## Fase 2 — Estágio Convencional (núcleo)
 
-- [ ] T010. Criar tabelas `companies`, `internship_cases`, `tce_documents` (ver
+- [x] T010. Criar tabelas `companies`, `internship_cases`, `tce_documents` (ver
       `data-model.md`), com RLS: aluno só enxerga os próprios casos.
+      Migração `20261125010000_internship_cases.sql` + 29 testes no `test:db`: anexo
+      derivado (RN-TCE-01/02), 2 anos/PCD (RN-TCE-04), aluno sem status/snapshot,
+      coordenador por curso, admin sem acesso. Aplicada e validada no Supabase em
+      2026-11-25 (teste de fumaça com rollback).
 - [ ] T011. Tela "Abrir novo processo" (RF-01): escolher modalidade; se Convencional,
       coletar obrigatoriedade/remuneração/tipo de concedente (RN-TCE-01, RN-TCE-02).
 - [ ] T012. Lógica de seleção automática do Anexo de TCE (A/B/C + sub-variante) a

@@ -518,6 +518,13 @@ Documentos de estágio (TCE, PAE e demais) usam sempre o **nome civil** do aluno
 (`student_snapshot.full_name`). O nome social, quando existe, é usado apenas nas telas
 do sistema (ex.: lista de alunos do coordenador).
 
+### TCE remunerado com concedente pessoa física ou CREA — pendente (2026-11-25)
+
+Os modelos oficiais só têm variante CPF/CREA no Anexo C (obrigatório **não**
+remunerado); os Anexos A e B trazem fixo "inscrita no CNPJ". Por isso o banco recusa
+TCE remunerado (A/B) com concedente CPF ou CREA, orientando a procurar a coordenação
+(T010). Confirmar com a coordenação se esse caso existe e, se existir, qual modelo usar.
+
 ### Login do aluno — pendente (2026-11-25)
 
 Por ora mantém-se e-mail + senha com confirmação por e-mail (coordenador e admin
