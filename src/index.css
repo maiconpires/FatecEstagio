@@ -340,3 +340,77 @@ td {
   background: var(--border);
   color: var(--muted);
 }
+
+.form textarea {
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.form .label {
+  margin: 0 0 0.25rem;
+}
+
+.form label.choice {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.form label.choice > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.form label.choice.inline {
+  display: inline-flex;
+  margin-right: 1.25rem;
+}
+
+.form label.choice input {
+  margin-top: 0.3rem;
+}
+
+.notice {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-left: 4px solid #c58a00;
+  background: var(--surface);
+}
+
+.case-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.case-list a {
+  display: flex;
+  flex-direction: column;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: inherit;
+  text-decoration: none;
+}
+
+.case-list a:hover {
+  border-color: var(--accent);
+}
+
+.button-link {
+  display: inline-block;
+  padding: 0.4rem 0.9rem;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  text-decoration: none;
+}

@@ -7,6 +7,8 @@ import { homeByRole, useAuth } from './auth/authContext.ts'
 import { LoginPage, NoProfilePage, SignUpPage } from './auth/LoginPage.tsx'
 import { StudentDetailsPage, StudentHome } from '../features/student/StudentPages.tsx'
 import { CoordinatorStudentsPage } from '../features/coordinator/CoordinatorStudentsPage.tsx'
+import { NewCasePage } from '../features/cases/NewCasePage.tsx'
+import { CasePage } from '../features/cases/CasePage.tsx'
 import { RequireRole } from './auth/RequireRole.tsx'
 
 const queryClient = new QueryClient()
@@ -38,6 +40,8 @@ export function App() {
               >
                 <Route index element={<StudentHome />} />
                 <Route path="dados" element={<StudentDetailsPage />} />
+                <Route path="processos/novo" element={<NewCasePage />} />
+                <Route path="processos/:id" element={<CasePage />} />
               </Route>
               <Route
                 path="coordenador/*"

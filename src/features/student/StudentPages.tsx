@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { useAuth } from '../../app/auth/authContext.ts'
 import { useStudentPhotoUrl } from '../../lib/studentPhotos.ts'
+import { MyCasesSection } from '../cases/MyCasesSection.tsx'
 import {
   UFS,
   emptyDetails,
@@ -23,6 +24,7 @@ export function StudentHome() {
   return (
     <>
       <h1>Área do Aluno</h1>
+      <MyCasesSection />
       {roster.isPending && <p>Carregando…</p>}
       {roster.error && <p role="alert" className="error">Não foi possível carregar seus dados.</p>}
       {roster.data && (

@@ -70,10 +70,14 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
       derivado (RN-TCE-01/02), 2 anos/PCD (RN-TCE-04), aluno sem status/snapshot,
       coordenador por curso, admin sem acesso. Aplicada e validada no Supabase em
       2026-11-25 (teste de fumaça com rollback).
-- [ ] T011. Tela "Abrir novo processo" (RF-01): escolher modalidade; se Convencional,
+- [x] T011. Tela "Abrir novo processo" (RF-01): escolher modalidade; se Convencional,
       coletar obrigatoriedade/remuneração/tipo de concedente (RN-TCE-01, RN-TCE-02).
-- [ ] T012. Lógica de seleção automática do Anexo de TCE (A/B/C + sub-variante) a
-      partir das respostas acima (RF-02).
+      `/aluno/processos/novo` + "Meus processos" na Área do Aluno + página do processo.
+      A natureza da concedente (CNPJ/CPF/CREA) é informada no cadastro da concedente
+      (T015), onde fica gravada; aqui o aluno já vê o anexo e o aviso de CNPJ para A/B.
+- [x] T012. Lógica de seleção automática do Anexo de TCE (A/B/C + sub-variante) a
+      partir das respostas acima (RF-02). `src/features/cases/annex.ts` (espelho da
+      regra do banco, com testes) + `tceTemplateFile()` para o docgen (T014).
 - [x] T013. Converter os `.docx` oficiais dos Anexos A/A1/B/C em templates com
       placeholders (`templates/`); validar visualmente contra o original.
       Gerados por `npm run build:templates` (campo a campo, conferindo o texto de
