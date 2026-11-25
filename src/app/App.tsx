@@ -6,6 +6,7 @@ import { AuthProvider } from './auth/AuthProvider.tsx'
 import { homeByRole, useAuth } from './auth/authContext.ts'
 import { LoginPage, NoProfilePage, SignUpPage } from './auth/LoginPage.tsx'
 import { StudentDetailsPage, StudentHome } from '../features/student/StudentPages.tsx'
+import { CoordinatorStudentsPage } from '../features/coordinator/CoordinatorStudentsPage.tsx'
 import { RequireRole } from './auth/RequireRole.tsx'
 
 const queryClient = new QueryClient()
@@ -42,7 +43,7 @@ export function App() {
                 path="coordenador/*"
                 element={
                   <RequireRole role="internship_coordinator">
-                    <AreaPlaceholder titulo="Área do Coordenador de Estágio" />
+                    <CoordinatorStudentsPage />
                   </RequireRole>
                 }
               />
@@ -71,8 +72,4 @@ function Home() {
   if (!session) return <Navigate to="/login" replace />
   if (!profile) return <Navigate to="/sem-perfil" replace />
   return <Navigate to={homeByRole[profile.role]} replace />
-}
-
-function AreaPlaceholder({ titulo }: { titulo: string }) {
-  return <h1>{titulo}</h1>
 }

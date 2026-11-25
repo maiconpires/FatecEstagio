@@ -86,6 +86,10 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
 - [ ] T018. Regra RN-PAE-01: ao aprovar PAE, popular `internship_cases.valid_start_date`
       automaticamente (trigger de banco ou lógica de app + teste cobrindo os dois
       casos: aprovação imediata e aprovação tardia).
+- [~] T019a. Tela inicial do coordenador "Alunos do curso" (`/coordenador`): lista só
+      leitura dos alunos do curso do coordenador (filtro pela RLS), com foto (URLs
+      assinadas em lote), nome social prevalecendo, RA, e-mails, telefones, selo
+      "acesso ativo" e busca sem acento por nome/RA/e-mail. Sem CPF/RG (minimização).
 - [ ] T019. Tela do coordenador: fila de processos por status/curso/prazo (RF-05).
       Mostrar a foto do aluno (`useStudentPhotoUrl`, T009f) para identificação.
 - [ ] T020. Registrar `review_events` em toda transição de parecer (RF-06, RF-12).

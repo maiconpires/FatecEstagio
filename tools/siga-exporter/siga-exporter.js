@@ -330,7 +330,7 @@
         const num = txt(r[3])
         return num ? (ddd ? `(${ddd}) ${num}` : num) : ''
       })
-      .filter(Boolean)
+      .filter((p, i, all) => p && all.indexOf(p) === i) // o SIGA às vezes repete o mesmo número
 
     const city = txt(byId('span_W0026W0012vGER_CIDADENOME')?.textContent)
     const uf = txt(byId('span_W0026W0012vGER_ESTADOSIGLA')?.textContent)

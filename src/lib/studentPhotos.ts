@@ -34,6 +34,25 @@ export async function uploadStudentPhotos(
 }
 
 /**
+ * URLs assinadas (1 h) das fotos de vários alunos numa só chamada. RAs sem foto (ou
+ * que o usuário não pode ver pela RLS) ficam de fora do mapa.
+ */
+export function useStudentPhotoUrls(ras: string[]) {
+  return useQuery({
+    queryKey: ['student-photos', ras],
+    enabled: ras.length > 0 && !!supabase,
+    staleTime: 50 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase!.storage.from(PHOTO_BUCKET).createSignedUrls(ras, 3600)
+      if (error) throw error
+      const urls = new Map<string, string>()
+      for (const item of data) if (item.path && item.signedUrl && !item.error) urls.set(item.path, item.signedUrl)
+      return urls
+    },
+  })
+}
+
+/**
  * URL assinada (1 h) da foto do aluno, ou null se não houver foto ou se o usuário
  * não puder vê-la (RLS: o próprio aluno, o coordenador do curso, o admin).
  */
