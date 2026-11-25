@@ -88,9 +88,14 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
       de `tce_documents` + `companies` + `internship_cases`. Os dados do aluno vêm
       sempre de `student_snapshot`, gravado na primeira geração (RN-IMP-08); esse
       padrão vale para todos os documentos gerados nas fases seguintes.
-- [ ] T015. Form de TCE com validação `zod` espelhando campos obrigatórios (jornada,
+- [~] T015. Form de TCE com validação `zod` espelhando campos obrigatórios (jornada,
       vigência, bolsa quando remunerado, dados da apólice) — bloquear geração se
       faltar campo (constitution.md §7).
+      `/aluno/processos/:id/tce`: concedente (CNPJ/CPF com dígito verificador, CEP,
+      UF), representante legal, jornada (máx. 6 h/dia e 30 h/semana — Lei 11.788,
+      art. 10), vigência, bolsa (só A/B) e apólice; rascunho salva incompleto e o
+      painel lista o que falta (`missingForGeneration`) + RG/endereço do aluno.
+      Falta: o botão de gerar usar essa lista para bloquear (T014).
 - [ ] T016. Upload de TCE assinado + cópia da apólice (RN-SEG-01); status
       `generated → awaiting_signatures → signed`.
 - [ ] T017. Implementar PAE (RF-03): pré-preencher dados do TCE; form de cronograma

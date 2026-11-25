@@ -44,9 +44,13 @@ export function CasePage() {
               </>
             )}
           </dl>
+          <p>
+            <Link className="button-link" to={`/aluno/processos/${c.id}/tce`}>
+              {c.tce ? 'Ver / editar o TCE' : 'Preencher o TCE'}
+            </Link>
+          </p>
           <p className="muted small">
-            Próximo passo: cadastrar a concedente e preencher os dados do TCE (jornada, vigência, bolsa e apólice
-            de seguro). Essa etapa está em construção.
+            Concedente, representante legal, jornada, vigência{c.is_paid ? ', bolsa' : ''} e apólice de seguro.
           </p>
         </section>
       )}

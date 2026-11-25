@@ -9,6 +9,7 @@ import { StudentDetailsPage, StudentHome } from '../features/student/StudentPage
 import { CoordinatorStudentsPage } from '../features/coordinator/CoordinatorStudentsPage.tsx'
 import { NewCasePage } from '../features/cases/NewCasePage.tsx'
 import { CasePage } from '../features/cases/CasePage.tsx'
+import { TcePage } from '../features/tce/TcePage.tsx'
 import { RequireRole } from './auth/RequireRole.tsx'
 
 const queryClient = new QueryClient()
@@ -42,6 +43,7 @@ export function App() {
                 <Route path="dados" element={<StudentDetailsPage />} />
                 <Route path="processos/novo" element={<NewCasePage />} />
                 <Route path="processos/:id" element={<CasePage />} />
+                <Route path="processos/:id/tce" element={<TcePage />} />
               </Route>
               <Route
                 path="coordenador/*"

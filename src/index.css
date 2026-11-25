@@ -414,3 +414,31 @@ td {
   color: #fff;
   text-decoration: none;
 }
+
+.tce-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.tce-layout .checklist {
+  position: sticky;
+  top: 1rem;
+  margin: 0;
+}
+
+.tce-layout .checklist ul {
+  margin: 0.25rem 0 0.75rem;
+  padding-left: 1.1rem;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 760px) {
+  .tce-layout {
+    grid-template-columns: 1fr;
+  }
+  .tce-layout .checklist {
+    position: static;
+  }
+}
