@@ -1,0 +1,301 @@
+# Data Model — Sistema de Estágio Fatec Mococa
+
+Modelo relacional pensado para Supabase (Postgres + Row Level Security). Tipos em
+notação Postgres; `uuid` com `default gen_random_uuid()`.
+
+## Visão geral das entidades
+
+```
+student_roster (importado semestralmente pelo Administrador, chave = RA)
+  └── vinculado 1:1, quando reivindicado, a → profiles.ra
+
+profiles (alunos, coordenador e administrador, 1:1 com auth.users)
+  └─< internship_cases (um processo de estágio ou de equivalência por aluno)
+        ├─< companies (concedente — pode ser reaproveitada entre casos)
+        ├─< tce_documents (1:1 ou 1:N por aditivo/rescisão)
+        │     ├─< tce_amendments (TATCE)
+        │     └─< tce_terminations (RTCE)
+        ├─< pae_documents (1:1)
+        ├─< partial_reports (1:N)
+        ├─< final_report (1:1)
+        ├─< performance_evaluations (1:1, ligada ao final_report)
+        ├─< equivalence_requests (1:1, só quando case.modality = 'equivalence')
+        │     └─< employment_declarations (1:N, conforme tipo de vínculo)
+        └─< review_events (histórico de pareceres/estado, N:1 com qualquer documento acima)
+```
+
+## Tabelas
+
+### `student_roster` (importação semestral — RN-IMP-01 a RN-IMP-06)
+| Coluna | Tipo | Notas |
+|---|---|---|
+| ra | text PK | Registro Acadêmico — chave única do aluno, vinda da planilha |
+| full_name | text | |
+| social_name | text | nullable — nome social (spec §8, 2026-11-25) |
+| cpf | text | |
+| rg | text | RG ou RNE |
+| birth_date | date | nullable |
+| nationality | text | nullable |
+| birthplace | text | nullable — naturalidade, "Cidade/UF" |
+| sex | text | nullable — como no SIGA (Masculino/Feminino) |
+| email_institutional | citext | nullable — e-mail CPS (`@aluno.cps.sp.gov.br`); também vincula login (RN-IMP-05) |
+| email1 | citext | nullable — pessoal 1; comparação case-insensitive (RN-IMP-05); `citext` requer extensão `citext` do Postgres |
+| email2 | citext | nullable — pessoal 2. CHECK: ao menos um dos três e-mails preenchido |
+| phone1 | text | |
+| phone2 | text | nullable |
+| course | text | |
+| semester | text | semestre/período atual, atualizado a cada importação semestral |
+| profile_id | uuid FK → profiles, nullable, unique | preenchido quando o aluno reivindica a conta (RN-IMP-06: 1 RA = no máximo 1 conta) |
+| imported_at | timestamptz | data da primeira importação deste RA |
+| updated_at | timestamptz | atualizado a cada upsert (RN-IMP-01) |
+
+### `student_roster_imports` (log de cada upload — RN-IMP-03)
+| Coluna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| imported_by | uuid FK → profiles | deve ter `role = admin` |
+| file_name | text | |
+| rows_created | integer | |
+| rows_updated | integer | |
+| rows_with_error | integer | |
+| error_details | jsonb | nullable — linhas que falharam validação, para o Administrador corrigir e reimportar |
+| created_at | timestamptz | |
+
+### `profiles`
+| Coluna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | = `auth.users.id` |
+| role | text | `student` \| `internship_coordinator` \| `admin` — só estes têm login (revisão 2026-11-23) |
+| ra | text FK → student_roster.ra, nullable, unique | só para `role = student`; é como o sistema sabe "quem" é o aluno — os dados de nome/CPF/RG/e-mails/telefones/curso/semestre são lidos de `student_roster` via join, nunca duplicados em `profiles` (RN-IMP-01: reimportação atualiza um lugar só) |
+| full_name | text | preenchido só para `internship_coordinator`/`admin` (quem é `student` usa `student_roster.full_name` via `ra`) |
+| course | text | só para `internship_coordinator`: curso(s) sob sua responsabilidade |
+| created_at | timestamptz | |
+
+> **Revisão 2026-11-23**: não existe papel `course_coordinator` no sistema.
+> `internship_coordinator` (Professor Coordenador de Estágio) é o único papel de
+> análise, e decide **tanto** o estágio convencional **quanto** a equivalência
+> (RN-EQ-01). "Coordenador de Curso" e "Diretor da Unidade" são destinatários
+> externos (só nome/cargo de referência nos documentos gerados), nunca linhas em
+> `profiles` nem sujeitos de RLS.
+
+### `student_profile_details` (dados complementares — RN-IMP-07)
+| Coluna | Tipo | Notas |
+|---|---|---|
+| profile_id | uuid PK, FK → profiles | 1:1 |
+| address_street | text | |
+| address_district | text | bairro |
+| address_city | text | |
+| address_state | text | |
+| address_zip | text | |
+| preferred_phone | text | nullable — se o aluno quiser usar um telefone diferente de `phone1`/`phone2` da importação num documento específico |
+| preferred_email | text | nullable — idem, para e-mail de contato num documento (não confundir com o e-mail de login) |
+| updated_at | timestamptz | |
+
+### Storage `student-photos` (fotos dos alunos — spec §8, 2026-11-25)
+Bucket **privado**, até 1 MB por arquivo, `image/jpeg` ou `image/png`. Objeto = RA do
+aluno (sem extensão; o tipo vai no content-type). Enviado pelo admin na tela de
+importação (ZIP do exportador do SIGA), só para RAs gravados naquela importação.
+RLS em `storage.objects`: admin lê/grava; o aluno lê a própria; o
+`internship_coordinator` lê as dos alunos do seu curso (mesmo recorte de
+`student_roster`). Exibição só por URL assinada (1 h). Não entra no
+`student_snapshot` (RN-IMP-08): serve para identificar o aluno, não aparece em
+documento.
+
+### `companies`
+| Coluna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| legal_name | text | razão social / nome da concedente |
+| tax_id_type | text | `cnpj` \| `cpf` \| `crea` (RN-TCE-02) |
+| tax_id_value | text | |
+| address | text | |
+| legal_rep_name | text | representante legal |
+| legal_rep_cpf | text | |
+| created_at | timestamptz | |
+
+### `internship_cases`
+| Coluna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| student_id | uuid FK → profiles | |
+| modality | text | `conventional` \| `equivalence` |
+| is_mandatory | boolean | null até definido (só para `conventional`) |
+| is_paid | boolean | null até definido |
+| status | text | `open` \| `active` \| `extended` \| `terminated_early` \| `completed` |
+| valid_start_date | date | RN-PAE-01: preenchido só quando PAE aprovado |
+| current_end_date | date | atualizado por cada TATCE (RN-TATCE-03) |
+| is_pcd_exception | boolean | RN-TCE-04 |
+| created_at / updated_at | timestamptz | |
+
+### `tce_documents`
+| Coluna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| case_id | uuid FK → internship_cases | |
+| company_id | uuid FK → companies | |
+| annex_type | text | `A` \| `B` \| `C` (RN-TCE-01) |
+| company_tax_id_type | text | duplicado de companies no momento da geração, para preservar histórico mesmo se a empresa for editada depois |
+| weekly_hours | numeric | |
+| schedule_text | text | horário/intervalo/dias |
+| monthly_stipend | numeric | null se não remunerado |
+| insurance_policy_number | text | |
+| insurance_company | text | |
+| insurance_copy_file_id | uuid FK → documents.id | RN-SEG-01 |
+| start_date / end_date | date | vigência original |
+| status | text | `generated` \| `awaiting_signatures` \| `signed` |
+| signed_file_id | uuid FK → documents.id | |
+
+### `tce_amendments` (TATCE)
+| Coluna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| tce_id | uuid FK → tce_documents | |
+| new_end_date | date | |
+| new_insurance_policy_number | text | nullable |
+| new_insurance_company | text | nullable |
+| stipend_correction | numeric | nullable, RN-TATCE §3.7 |
+| transport_aid_correction | numeric | nullable |
+| signed_at | date | |
+| status | text | `generated` \| `awaiting_signatures` \| `signed` |
+| signed_file_id | uuid FK → documents.id | |
+
+### `tce_terminations` (RTCE)
+| Coluna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| tce_id | uuid FK → tce_documents | |
+| termination_date | date | |
+| reason | text | `clt_hired` \| `company_initiative` \| `enrollment_irregular` \| `student_initiative` |
+| signed_file_id | uuid FK → documents.id | |
+| created_at | timestamptz | |
+
+### `pae_documents`
+| Coluna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| case_id | uuid FK → internship_cases | unique (1:1) |
+| schedule_items | jsonb | array de `{activity, description, expected_result, period_start, period_end}` |
+| planned_start / planned_end | date | |
+| actual_start / actual_end | date | |
+| status | text | ver §5 do spec.md (`draft`…`approved`) |
+| review_notes | text | |
+| reviewed_by | uuid FK → profiles | |
+| reviewed_at | timestamptz | |
+
+### `partial_reports`
+| Coluna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| case_id | uuid FK → internship_cases | |
+| period_start / period_end | date | RN-RP-02: unique range check por `case_id` |
+| hours_logged | numeric | |
+| narrative | jsonb | campos de texto livre do formulário (contratação, cronograma, preparação, dificuldades, aplicação de disciplinas, novas ferramentas, outros) |
+| activities | jsonb | array de `{activity, comment}` |
+| status | text | fluxo de aprovação |
+| reviewed_by / reviewed_at / review_notes | — | idem acima |
+
+### `final_report`
+| Coluna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| case_id | uuid FK → internship_cases | unique |
+| sections | jsonb | introdução, estrutura organizacional, caracterização da área, metodologias, atividades, sugestões, conclusão |
+| total_hours | numeric | RN-RF-02 |
+| supervisor_acceptance_date | date | |
+| status | text | fluxo de aprovação |
+
+### `performance_evaluations`
+| Coluna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| final_report_id | uuid FK → final_report | unique |
+| criteria_scores | jsonb | 12 critérios → `I`\|`R`\|`B`\|`O` (lista fixa, ver spec §3.6) |
+| extra_comments | text | |
+| expectations_met | text | `exceeded`\|`fully_met`\|`partially_met`\|`not_met` |
+| expectations_detail | text | obrigatório se `partially_met`/`not_met` |
+| company_result | text | `approved`\|`rejected` — resultado dado pela empresa (RN-AVAL-01, não é o parecer institucional) |
+
+### `equivalence_requests`
+| Coluna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| case_id | uuid FK → internship_cases | unique |
+| claimed_bond_type | text | `clt`\|`partner_owner`\|`mei`\|`autonomous`\|`rpa` |
+| attached_docs_checklist | jsonb | mapa `{document_key: boolean}` dos 8 itens oficiais (spec §4.1) |
+| student_notes | text | |
+| decision | text | `full_equivalence`\|`partial_equivalence`\|`not_equivalent` |
+| remaining_hours | numeric | obrigatório se `partial_equivalence` (RN-EQ-03) |
+| rejection_reason | text | obrigatório se `not_equivalent` |
+| decided_by | uuid FK → profiles | deve ter `role = internship_coordinator` (RN-EQ-01, revisado) |
+| course_coordinator_name | text | nome do Coordenador de Curso, só como referência para o campo de assinatura do documento gerado — não é FK, não corresponde a uma conta |
+| decided_at | timestamptz | |
+
+### `employment_declarations`
+| Coluna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| equivalence_request_id | uuid FK | |
+| bond_type | text | define roteiro de validação (spec §4.2) |
+| declarant_name | text | quem assina (responsável da empresa ou contador do MEI) |
+| activity_description | text | |
+| period_start / period_end | date | |
+| file_id | uuid FK → documents.id | |
+
+### `documents` (arquivos genéricos)
+| Coluna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| case_id | uuid FK → internship_cases | |
+| kind | text | `tce_signed`\|`pae_signed`\|`insurance_copy`\|`partial_report_signed`\|`final_report_signed`\|`evaluation_signed`\|`tatce_signed`\|`rtce_signed`\|`equivalence_proof`\|`other` |
+| storage_path | text | caminho no Supabase Storage (bucket privado) |
+| uploaded_by | uuid FK → profiles | |
+| uploaded_at | timestamptz | |
+
+### `review_events` (histórico/auditoria — RF-12)
+| Coluna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| subject_table | text | nome da tabela do documento revisado |
+| subject_id | uuid | id do registro revisado |
+| from_status | text | |
+| to_status | text | |
+| reason | text | obrigatório quando `to_status` = correção/reprovação |
+| actor_id | uuid FK → profiles | |
+| created_at | timestamptz | |
+
+## Congelamento dos dados do aluno (RN-IMP-08)
+
+Toda tabela de documento gerado — `tce_documents`, `tce_amendments`,
+`tce_terminations`, `pae_documents`, `partial_reports`, `final_report`,
+`performance_evaluations`, `equivalence_requests` e `employment_declarations` — recebe
+duas colunas adicionais:
+
+| Coluna | Tipo | Notas |
+|---|---|---|
+| student_snapshot | jsonb | cópia de `student_roster` + `student_profile_details` no momento da geração (nome, nome social, RA, CPF, RG/RNE, nascimento, nacionalidade, naturalidade, sexo, e-mails, telefones, curso, semestre, endereço, contatos preferenciais) |
+| generated_at | timestamptz | momento em que o snapshot foi gravado |
+
+O `docgen` sempre preenche o template a partir de `student_snapshot`, nunca por join
+com `student_roster` — assim uma reimportação não altera documentos já emitidos.
+
+## Regras de acesso (RLS) — resumo
+
+- `profiles.role = student`: `SELECT`/`UPDATE` apenas em linhas onde
+  `internship_cases.student_id = auth.uid()` (via join) em todas as tabelas filhas;
+  `SELECT` apenas na própria linha de `student_roster` (via `ra = profiles.ra`,
+  somente leitura — o aluno não edita seus dados importados) e leitura/escrita total
+  na própria `student_profile_details`.
+- `profiles.role = internship_coordinator`: acesso de leitura/escrita a **todos** os
+  casos (`modality = 'conventional'` **e** `'equivalence'`, incluindo
+  `equivalence_requests` e `employment_declarations`) do(s) curso(s) associados ao seu
+  perfil — é o único papel de análise do sistema (RN-EQ-01, revisado). Leitura (sem
+  escrita) em `student_roster` dos alunos do seu curso, para conferência de dados.
+- `profiles.role = admin`: leitura/escrita em `student_roster` e
+  `student_roster_imports` (upsert via importação, RF-14) — **sem** nenhum acesso a
+  `internship_cases` ou qualquer documento de processo (constitution.md §2).
+- Vínculo de conta nova (`auth.users` → `profiles`/`student_roster`): feito por uma
+  função/trigger de banco (`handle_new_user`, ver `plan.md` §5), não pelo cliente —
+  evita que o frontend precise de permissão de escrita ampla em `student_roster` só
+  para resolver o primeiro login (RN-IMP-04, RN-IMP-05).
+- Bucket de `documents`: sem acesso público; URLs assinadas com expiração curta,
+  geradas sob demanda pelo frontend autenticado.

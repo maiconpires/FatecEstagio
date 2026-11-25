@@ -1,0 +1,78 @@
+import { lazy, Suspense } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router'
+import { Layout } from './Layout.tsx'
+import { AuthProvider } from './auth/AuthProvider.tsx'
+import { homeByRole, useAuth } from './auth/authContext.ts'
+import { LoginPage, NoProfilePage, SignUpPage } from './auth/LoginPage.tsx'
+import { StudentDetailsPage, StudentHome } from '../features/student/StudentPages.tsx'
+import { RequireRole } from './auth/RequireRole.tsx'
+
+const queryClient = new QueryClient()
+
+// SheetJS é pesado e só o Administrador usa: carregado sob demanda.
+const AdminImportPage = lazy(() =>
+  import('../features/roster-import/AdminImportPage.tsx').then((m) => ({ default: m.AdminImportPage })),
+)
+
+// HashRouter: GitHub Pages não faz rewrite de rotas de SPA (plan.md §6).
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <HashRouter>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<Home />} />
+              <Route path="login" element={<LoginPage />} />
+              <Route path="primeiro-acesso" element={<SignUpPage />} />
+              <Route path="sem-perfil" element={<NoProfilePage />} />
+              <Route
+                path="aluno"
+                element={
+                  <RequireRole role="student">
+                    <Outlet />
+                  </RequireRole>
+                }
+              >
+                <Route index element={<StudentHome />} />
+                <Route path="dados" element={<StudentDetailsPage />} />
+              </Route>
+              <Route
+                path="coordenador/*"
+                element={
+                  <RequireRole role="internship_coordinator">
+                    <AreaPlaceholder titulo="Área do Coordenador de Estágio" />
+                  </RequireRole>
+                }
+              />
+              <Route
+                path="admin/*"
+                element={
+                  <RequireRole role="admin">
+                    <Suspense fallback={<p>Carregando…</p>}>
+                      <AdminImportPage />
+                    </Suspense>
+                  </RequireRole>
+                }
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+          </Routes>
+        </HashRouter>
+      </AuthProvider>
+    </QueryClientProvider>
+  )
+}
+
+function Home() {
+  const { session, profile, loading } = useAuth()
+  if (loading) return <p>Carregando…</p>
+  if (!session) return <Navigate to="/login" replace />
+  if (!profile) return <Navigate to="/sem-perfil" replace />
+  return <Navigate to={homeByRole[profile.role]} replace />
+}
+
+function AreaPlaceholder({ titulo }: { titulo: string }) {
+  return <h1>{titulo}</h1>
+}

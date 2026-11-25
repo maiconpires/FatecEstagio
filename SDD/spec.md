@@ -1,0 +1,530 @@
+# Spec — Sistema de Elaboração e Análise de Documentação de Estágio (Fatec Mococa)
+
+Status: v1 revisada — baseado nos modelos oficiais fornecidos (`Convencional/` e
+`Por Equivalência/`) e em duas rodadas de revisão com o solicitante em 2026-11-23
+(ver §8 para o histórico de decisões). Sem pendências `[VALIDAR]` em aberto nesta
+versão.
+
+## 1. Atores
+
+| Ator | Descrição | Acesso ao sistema |
+|---|---|---|
+| Aluno estagiário | Preenche e envia documentos do seu processo de estágio | Sim — vê só os próprios processos |
+| Professor Coordenador de Estágio | Analisa **todos** os processos (convencional e equivalência), aprova/reprova/solicita correção; parecer dele é a decisão final no sistema | Sim — vê os processos do(s) curso(s) sob sua responsabilidade |
+| Administrador do sistema | Importa a planilha semestral de alunos (RA, nome, CPF, RG, e-mails, telefones, curso, semestre) — ver §5 | Sim — acesso restrito à importação de alunos, sem acesso a processos/documentos |
+| Professor Coordenador de Curso | Recebe o processo de equivalência já decidido e assina fisicamente como formalização | Não é usuário do sistema (100% offline) |
+| Diretor da Unidade / Coordenador de Unidade | Assina fisicamente o TCE e seus aditivos/rescisões, pela Instituição de Ensino | Não é usuário do sistema (100% offline) |
+| Empresa concedente / supervisor | Fornece dados e assina fisicamente os documentos | Não é usuário do sistema (dados inseridos pelo aluno; assinatura fora do sistema) |
+| Professor responsável / orientador | Assina PAE/aditivos conforme modelo | Não é usuário do sistema |
+
+> Importante: no sistema só existem três perfis com login — **Aluno**,
+> **Coordenador de Estágio** e **Administrador do sistema** (este último só para
+> importação de alunos, ver §5). Coordenador de Curso e Diretor da Unidade aparecem
+> no spec apenas como destinatários físicos do documento já pré-analisado; não têm
+> conta, não recebem fila de tarefas e não "decidem" nada dentro do software.
+
+## 2. Modalidades de estágio
+
+### 2.1 Estágio Convencional
+Estágio realizado em empresa, podendo ser:
+- **Obrigatório** — exigido pelo Plano Pedagógico do Curso.
+- **Não obrigatório** — opcional, mas sempre remunerado (bolsa-estágio), conforme os
+  modelos oficiais disponíveis (não existe modelo "não obrigatório sem remuneração").
+
+### 2.2 Estágio por Equivalência
+Processo pelo qual a experiência profissional prévia do aluno (CLT, sócio/dono de
+empresa, MEI, autônomo, RPA) é avaliada como equivalente total ou parcial ao estágio
+obrigatório, dispensando ou reduzindo a carga horária a cumprir.
+
+## 3. Documentos — Estágio Convencional
+
+### 3.1 Termo de Compromisso de Estágio (TCE)
+
+Documento que formaliza o início do estágio entre Concedente, Estagiário e Instituição
+de Ensino (interveniente). Existem **3 modelos**, escolhidos automaticamente pelo
+sistema a partir de duas respostas do aluno/coordenador:
+
+| Anexo | Obrigatoriedade | Remuneração | Observação |
+|---|---|---|---|
+| Anexo A | Não obrigatório | Remunerado | único modelo para não obrigatório |
+| Anexo B | Obrigatório | Remunerado | |
+| Anexo C | Obrigatório | Não remunerado | 3 variantes conforme natureza jurídica da concedente: **CNPJ**, **CPF** (pessoa física empregadora) ou **CREA** (concedente com registro em conselho profissional) |
+
+**Campos principais** (comuns aos 3 anexos):
+- Concedente: razão social, nº de inscrição (CNPJ, CPF ou CREA conforme variante),
+  endereço, representante legal (nome, CPF);
+- Estagiário: nome, RG, endereço, cidade, curso, semestre;
+- Instituição de ensino: dados fixos da Fatec Mococa (pré-cadastrados, não editáveis);
+- Jornada: horário de entrada/saída, intervalo de refeição, dias da semana, carga
+  horária semanal;
+- Vigência: data de início e término;
+- Bolsa-estágio: valor mensal (quando remunerado);
+- Apólice de seguro contra acidentes pessoais: número da apólice e seguradora;
+- Local e data de assinatura;
+- Assinatura/carimbo do coordenador de unidade (dado fixo da instituição).
+
+**Regras de negócio**
+- RN-TCE-01: o sistema só libera a geração do Anexo correto após o aluno/coordenador
+  responder (a) obrigatório/não obrigatório e (b) remunerado/não remunerado — essa
+  combinação define o anexo (A, B ou C) e não pode ser escolhida livremente.
+- RN-TCE-02: se Anexo C, o sistema pergunta a natureza jurídica da concedente
+  (CNPJ/CPF/CREA) para escolher a sub-variante.
+- RN-TCE-03: o estágio não pode ser registrado como "em andamento" no sistema antes de
+  o TCE assinado ser anexado/confirmado.
+- RN-TCE-04: duração do estágio na mesma concedente limitada a 2 anos, exceto
+  estagiário com deficiência (flag "PCD" libera exceção, com justificativa).
+- RN-TCE-05: carga horária semanal informada deve ser compatível com o calendário
+  escolar; o sistema deve exibir um aviso (não bloqueante) lembrando a redução pela
+  metade em períodos de avaliação.
+- RN-TCE-06: via física — o sistema deve lembrar que o TCE é assinado em 3 vias e
+  entregue/retirado na Secretaria Acadêmica em até 5 dias úteis (checklist operacional,
+  não bloqueia o fluxo digital).
+
+### 3.2 Plano de Atividades de Estágio (PAE) — Anexo A1
+
+Detalha o cronograma de atividades do estágio. Deve ser protocolado **junto** com o TCE.
+
+**Campos principais**
+- Identificação do aluno, empresa e do estágio (reaproveitados do TCE já preenchido);
+- Cronograma de atividades: lista de (atividade, descrição, objetivo/resultado
+  esperado, período previsto);
+- Classificação: obrigatório/não obrigatório (herdado do TCE);
+- Período previsto x período real de execução;
+- Horário de trabalho;
+- Declaração da empresa (local onde o plano foi definido);
+- Parecer do coordenador de estágios: **Aprovado / Reprovado** + motivo + data.
+
+**Regras de negócio**
+- RN-PAE-01: a contagem oficial do período de estágio **só começa a contar a partir da
+  aprovação do PAE** pelo coordenador — mesmo que o TCE já esteja assinado e o aluno já
+  tenha iniciado as atividades na empresa. O sistema deve manter dois campos de data
+  distintos: "início na empresa" (informativo) e "início válido para fins de carga
+  horária" (= data da aprovação do PAE, preenchida automaticamente quando o parecer
+  muda para Aprovado).
+- RN-PAE-02: é preferível, mas não obrigatório, que o PAE seja aprovado junto com o
+  TCE; o sistema permite submissão do PAE em separado, com status "aguardando parecer".
+- RN-PAE-03: se reprovado, o motivo é obrigatório e o processo volta para o aluno como
+  "correção solicitada".
+
+### 3.3 Apólice de Seguro contra Acidentes Pessoais
+
+Não é um "formulário" preenchido, mas um anexo obrigatório (cópia da apólice),
+exigido por lei (Lei 11.788/08, art. 9º, IV) e citado dentro do próprio TCE.
+
+**Regras de negócio**
+- RN-SEG-01: o sistema não libera o status "TCE completo" enquanto não houver (a) os
+  dados da apólice preenchidos no TCE **e** (b) o arquivo da cópia da apólice anexado.
+
+### 3.4 Relatório de Atividades Parcial
+
+Entregue a cada período **não maior que 6 meses** durante a execução do estágio (pode
+haver mais de um relatório parcial num estágio longo).
+
+**Campos principais**
+- Identificação do aluno/curso/semestre;
+- Período do relatório e horas estagiadas (não pode coincidir com período já reportado
+  em relatório anterior, nem acumular horas de períodos diferentes);
+- Texto livre: forma de contratação, desenvolvimento do cronograma, preparação inicial,
+  lista de atividades + comentários, dificuldades e soluções, aplicação de
+  conhecimentos das disciplinas do curso, novas ferramentas/técnicas conhecidas,
+  comentários adicionais;
+- Declaração da empresa + assinatura do estagiário;
+- Parecer do coordenador: Aprovado/Reprovado + motivo + data.
+
+**Regras de negócio**
+- RN-RP-01: o sistema sugere (não bloqueia) a criação de um novo relatório parcial
+  quando se aproximam 6 meses desde o início válido do estágio (RN-PAE-01) sem um
+  relatório parcial cobrindo o período.
+- RN-RP-02: ao criar um novo relatório parcial, o sistema valida que o período
+  informado não se sobrepõe a nenhum relatório parcial anterior do mesmo estágio.
+
+### 3.5 Relatório Final de Estágio
+
+Documento de encerramento, com estrutura de trabalho acadêmico (introdução, análise da
+estrutura organizacional, caracterização da área de estágio, metodologias utilizadas,
+atividades desenvolvidas, sugestões, conclusão, anexos).
+
+**Campos principais**
+- Identificação do aluno, empresa, supervisor, coordenador da Fatec, curso do aluno
+  (para preencher "tecnólogo em ___"), período e total de horas do estágio;
+- Seções de texto longo (as citadas acima);
+- Campo "Aceite do supervisor da Fatec Mococa" + data;
+- Observação operacional: o relatório final deve ser impresso, assinado e
+  **encadernado** antes da entrega física — o sistema registra isso como um passo do
+  checklist de entrega, não como algo que ele produz.
+
+**Regras de negócio**
+- RN-RF-01: o Relatório Final só pode ser submetido depois que (a) o PAE estiver
+  aprovado e (b) existir ao menos um Relatório Parcial aprovado — **exceto** quando o
+  estágio tem duração total ≤ 6 meses, caso em que o Relatório Parcial é dispensado e
+  o aluno vai direto para o Relatório Final. **[Confirmado com a coordenação.]**
+- RN-RF-02: total de horas declarado deve ser compatível com a soma dos períodos dos
+  relatórios parciais + atividades adicionais declaradas, com aviso (não bloqueio) em
+  caso de divergência relevante.
+
+### 3.6 Avaliação de Desempenho do Estagiário
+
+Preenchida pela empresa (papel timbrado), acompanha o Relatório Final.
+
+**Campos principais**
+- Identificação do aluno/empresa/supervisor;
+- 12 critérios avaliados em escala **I (Insuficiente) / R (Regular) / B (Bom) /
+  O (Ótimo)**: Adaptação, Capacitação técnica, Aprendizagem prática, Qualidade,
+  Comunicabilidade, Dedicação, Cooperação, Iniciativa, Disciplina, Organização,
+  Responsabilidade, Sociabilidade;
+- Comentários extras (opcional);
+- "Expectativas atendidas": Superadas / Atendidas plenamente / Atendidas parcialmente
+  (com detalhamento) / Não atendidas (com detalhamento);
+- Termo de Encerramento: nome do aluno, departamento, período, total de horas,
+  resultado final — **Aprovado / Reprovado** pela empresa.
+
+**Regras de negócio**
+- RN-AVAL-01: o resultado "Aprovado/Reprovado" da empresa é um dado informativo da
+  avaliação; o **parecer final do estágio no sistema** é sempre dado pelo coordenador
+  (distinção entre avaliação da empresa e decisão institucional).
+
+### 3.7 Termo Aditivo ao TCE (TATCE) — modelo reconstruído
+
+Usado quando o estágio é **prorrogado** além do período definido no TCE vigente.
+Não constava nos modelos publicados pela Fatec; reconstruído a partir de um exemplar
+real assinado, e deve ser tratado como modelo de primeira classe.
+
+**Campos principais**
+- Identificação de Concedente, Estagiário e Instituição de Ensino (reaproveitados do
+  TCE original);
+- Objeto do aditivo: renovação de vigência e, quando aplicável, atualização de dados
+  da apólice de seguro e/ou retificação de valores de bolsa-auxílio/auxílio-transporte;
+- Nova vigência (data início/fim), substituindo integralmente a vigência anterior;
+- Nova apólice de seguro (número e seguradora), se alterada;
+- Retificação de valores (quando aplicável), com cláusula explícita de que não
+  constitui redução de benefício;
+- Ratificação das demais cláusulas do TCE original;
+- Assinaturas: Concedente, Estagiário, Professor Responsável/Coordenador de Unidade;
+- 3 vias.
+
+**Regras de negócio**
+- RN-TATCE-01: o sistema deve alertar (notificação) o aluno e o coordenador quando a
+  vigência do TCE estiver a **20 dias ou menos** do término e não houver TATCE em
+  andamento — para cumprir o prazo legal de antecedência de prorrogação.
+- RN-TATCE-02: um TATCE só pode ser aberto para um TCE já com status "assinado/anexado".
+- RN-TATCE-03: ao ser confirmado, o TATCE atualiza a vigência "oficial" do estágio
+  usada pelas demais regras (RN-TCE-04 duração máxima, RN-RP-01 sugestão de relatório
+  parcial, etc.).
+
+### 3.8 Rescisão de TCE (RTCE) — modelo reconstruído
+
+Usado quando o estágio é **encerrado antes do prazo previsto** no TCE. Também não
+constava nos modelos publicados; reconstruído a partir de exemplar real.
+
+**Campos principais**
+- Data da rescisão e data do TCE original;
+- Dados da concedente (nome, CNPJ) e do estagiário (nome, RG, curso, matrícula);
+- Motivo da rescisão, como lista de opção única:
+  1. Contratação do estagiário em regime CLT;
+  2. Por iniciativa da empresa;
+  3. Situação irregular de matrícula do estudante;
+  4. Por iniciativa do estudante;
+- Assinaturas: Instituição de Ensino (coordenador), Concedente, Estagiário — 3 vias
+  (uma para cada parte).
+
+**Regras de negócio**
+- RN-RTCE-01: ao registrar um RTCE, o sistema muda o status do estágio para
+  "encerrado por rescisão" e bloqueia novos relatórios parciais/finais para esse TCE.
+  A rescisão é, por si só, o documento de encerramento — **não se exige Relatório
+  Final** do período trabalhado. **[Confirmado com a coordenação.]**
+- RN-RTCE-02 (removida): rescisão por "contratação em regime CLT" **não** gera
+  qualquer sugestão ou vínculo automático com um processo de equivalência — os dois
+  módulos (estágio convencional e equivalência) são independentes. Se o aluno quiser
+  abrir uma equivalência pelo tempo trabalhado, faz isso manualmente, como qualquer
+  outro aluno. **[Confirmado com a coordenação — regra descartada.]**
+
+## 4. Documentos — Estágio por Equivalência
+
+### 4.1 Ficha "Processo de Equivalência a Estágio Supervisionado"
+
+Solicitação formal de avaliação da experiência profissional como equivalente ao
+estágio obrigatório.
+
+**Campos principais**
+- Identificação do aluno (nome, matrícula, curso, semestre);
+- Checklist de documentos comprobatórios anexados (marcar quais foram protocolados):
+  cópia do registro na Carteira de Trabalho; cópia do Contrato Social com nome do
+  aluno; documento timbrado com descrição pormenorizada das atividades; registro de
+  MEI; contrato de prestação de serviços; registro de autônomo; recibo RPA com
+  comprovação de carga horária; relatório final com atividades exercidas;
+- Observações do aluno;
+- Decisão (preenchida na análise pelo Coordenador de Estágio): **Equivalente
+  integralmente** / **Equivalente parcialmente** (+ horas restantes a cumprir) /
+  **Não equivalente** (+ motivo) — esta é a decisão final dentro do sistema;
+- Campo de referência "assinante físico": sempre **Coordenador de Curso** (ver
+  RN-EQ-01), preenchido automaticamente no documento gerado, mas sem corresponder a
+  nenhuma conta no sistema;
+- Assinatura/carimbo e data no papel, feitos pelo Coordenador de Curso.
+
+**Regras de negócio**
+- RN-EQ-01 **[revisado em 2026-11-23 — substitui a versão anterior]**: quem **decide**
+  o processo de equivalência **dentro do sistema** é sempre o **Coordenador de
+  Estágio** — é ele quem analisa os documentos e registra o parecer (equivalente
+  total/parcial/não equivalente), para todos os cursos da unidade, sem exceção. O
+  **Coordenador de Curso** só entra depois, fora do sistema, para **assinar
+  fisicamente** o documento já decidido, como formalização da decisão (coerente com o
+  rodapé do formulário oficial, que atribui a assinatura ao Coordenador de Curso — mas
+  a análise e o parecer são do Coordenador de Estágio). O sistema não cria uma segunda
+  etapa de decisão para o Coordenador de Curso, porque ele não tem conta nem acesso.
+- RN-EQ-02: a submissão exige ao menos um documento comprobatório anexado condizente
+  com o tipo de vínculo declarado (ver §4.2).
+- RN-EQ-03: se "equivalente parcialmente", o sistema registra o saldo de horas a
+  cumprir de forma **apenas informativa** no cadastro do aluno — não abre
+  automaticamente nenhum processo de estágio convencional complementar. Se o aluno
+  precisar cumprir o saldo, ele abre um novo processo convencional manualmente, como
+  qualquer outro aluno. **[Confirmado com a coordenação.]**
+
+### 4.2 Declaração de Vínculo Empregatício (Comprovante)
+
+Documento-base para comprovar a relação de trabalho citada na ficha de equivalência.
+O conteúdo exigido muda conforme o tipo de vínculo do aluno:
+
+| Tipo de vínculo | Quem assina a declaração | Documentos adicionais exigidos |
+|---|---|---|
+| CLT | Responsável da empresa/estágio, com carimbo + CNPJ + firma reconhecida | Cópia autenticada da carteira de trabalho (se via app, precisa de materialização em cartório antes da autenticação) |
+| Sócio ou dono da empresa | Responsável da empresa, com carimbo + CNPJ + firma reconhecida | Contrato social |
+| MEI | Contador do MEI, com carimbo + CRC + firma reconhecida | Certificado MEI (Receita Federal); contrato com a empresa tomadora do serviço; declaração do contador descrevendo empresa, nome do aluno e funções (aderentes ao curso) |
+
+**Campos principais (comuns)**
+- Nome do declarado, RG;
+- Vínculo (cargo/função) e data de início;
+- Período de atividade a considerar para horas práticas;
+- Descrição das atividades exercidas;
+- Local/data e assinatura do responsável.
+
+**Regras de negócio**
+- RN-DVE-01: o sistema deve escolher o roteiro de upload/validação de anexos (tabela
+  acima) a partir do tipo de vínculo selecionado pelo aluno na ficha de equivalência.
+- RN-DVE-02: campos "firma reconhecida" e "carimbo com CNPJ" não são verificáveis
+  automaticamente — o sistema apenas exibe um checklist de conferência para o
+  coordenador marcar manualmente durante a análise.
+
+## 5. Cadastro e importação de alunos (definido em 2026-11-23)
+
+O cadastro do aluno **não** é auto-registro livre: os dados básicos vêm do sistema
+acadêmico da Fatec, importados em lote a cada semestre.
+
+### 5.1 Origem dos dados
+
+- **Quem importa**: um terceiro papel de sistema, **Administrador do sistema**, cuja
+  única função é fazer upload da planilha (Excel `.xlsx` ou `.csv`) a cada semestre.
+  Esse papel **não** acessa processos de estágio, pareceres ou documentos — é
+  estritamente o importador de dados cadastrais.
+- **Colunas da planilha**: RA (matrícula), Nome completo, Nome social, CPF, RG/RNE,
+  Nascimento, Nacionalidade, Naturalidade, Sexo, Email Institucional (CPS), Email1,
+  Email2 (pessoais), Telefone1, Telefone2, Curso, Semestre/Período. Obrigatórios: RA,
+  Nome e ao menos um dos três e-mails. Endereço e demais dados **não** vêm da
+  planilha — o aluno preenche esses complementares conforme a necessidade de cada
+  documento. (Ampliado em 2026-11-25, ver §8.)
+- **Origem da planilha**: o SIGA não exporta essa lista pronta; o script
+  `tools/siga-exporter/` percorre o Catálogo de Alunos da Unidade (situação "Em
+  Curso", todos os cursos) e gera o CSV no formato acima.
+- **Chave de identificação**: o **RA** é a chave única do aluno no sistema.
+
+### 5.2 Reimportação semestral (upsert)
+
+- RN-IMP-01: ao importar uma nova planilha, o sistema faz **upsert por RA** — se o RA
+  já existe, os campos Nome/CPF/RG/Email1/Email2/Telefone1/Telefone2/Curso/Semestre são
+  **atualizados** com os novos valores; se o RA é novo, cria-se um registro novo.
+- RN-IMP-02: a atualização de dados cadastrais (ex.: aluno mudou de curso, trocou de
+  telefone) **nunca** desfaz o vínculo do aluno com processos de estágio já abertos —
+  o histórico continua associado ao mesmo RA/conta.
+- RN-IMP-03: o sistema deve mostrar ao Administrador um resumo da importação (quantos
+  RAs novos, quantos atualizados, eventuais linhas com erro de formato) antes de
+  confirmar, para evitar importar uma planilha corrompida/errada sem perceber.
+
+### 5.3 Vínculo da conta de login do aluno
+
+- RN-IMP-04: o aluno só consegue criar/usar uma conta de login (Supabase Auth) com um
+  e-mail que **já exista como Email Institucional, Email1 ou Email2** de algum RA
+  importado. Não existe cadastro livre de e-mail arbitrário para o papel `student`.
+- RN-IMP-05: no primeiro acesso, o sistema confere o e-mail usado no cadastro contra
+  Email Institucional/`Email1`/`Email2` de todos os RAs importados (comparação
+  case-insensitive). Se
+  encontrar correspondência e o RA ainda não estiver vinculado a nenhuma conta, cria o
+  perfil (`profiles`, `role = student`) vinculado a esse RA. Se não encontrar
+  correspondência, a conta não recebe papel `student` e fica sem acesso a nenhum
+  processo — a interface deve orientar o aluno a procurar a secretaria/coordenação
+  para verificar se seu e-mail está correto na planilha acadêmica.
+- RN-IMP-06: um RA só pode estar vinculado a **uma** conta por vez. Se o aluno perder
+  acesso ao e-mail antigo, a troca de vínculo é um procedimento manual do
+  Administrador (fora do escopo de autoatendimento da v1).
+
+### 5.4 Congelamento dos dados no documento gerado
+
+- RN-IMP-08: ao gerar um documento, o sistema grava junto dele uma **cópia dos dados
+  do aluno naquele momento** (nome, nome social, RA, CPF, RG/RNE, nascimento,
+  nacionalidade, naturalidade, sexo, e-mails, telefones, curso, semestre/período,
+  endereço e contatos complementares). Reimportações posteriores ou
+  alterações nos dados complementares **não** alteram documentos já gerados; uma
+  reemissão do mesmo documento usa a cópia gravada, não os dados atuais. Só um
+  documento **novo** (ex.: um novo relatório parcial) usa os dados atuais.
+  **[Confirmado com o solicitante.]**
+
+### 5.5 Dados complementares preenchidos pelo aluno
+
+- RN-IMP-07: endereço completo (rua, bairro, cidade, estado, CEP) e, quando
+  diferente dos importados, telefone/e-mail de contato preferencial
+  para um documento específico, são preenchidos pelo próprio aluno, por processo de
+  estágio ou em uma tela de "dados complementares" reaproveitável entre processos —
+  decisão de UX livre para `plan.md`/implementação, não é regra de negócio travada.
+
+## 6. Fluxo de aprovação (estados)
+
+Modelo de estados comum a todos os documentos com parecer (PAE, Relatório Parcial,
+Relatório Final, Ficha de Equivalência):
+
+```
+Rascunho → Enviado → Em análise → [Aprovado | Aprovado parcialmente | Reprovado]
+                                        ↑                                 |
+                                        └────── Correção solicitada ←─────┘
+```
+
+- **Rascunho**: aluno ainda editando, nada enviado ao coordenador.
+- **Enviado**: aluno confirmou envio; vira "em análise" quando o coordenador abre o
+  processo pela primeira vez.
+- **Em análise**: Coordenador de Estágio revisando (único papel que revisa, inclusive
+  para equivalência — RN-EQ-01).
+- **Correção solicitada**: motivo obrigatório; volta para o aluno em modo editável.
+- **Aprovado / Aprovado parcialmente / Reprovado**: estado final **dentro do
+  sistema** — é a decisão do Coordenador de Estágio, não sujeita a uma segunda
+  aprovação de outro papel (reprovado pode gerar novo rascunho vinculado, conforme
+  decisão do coordenador).
+
+Depois de **Aprovado**, o documento segue para materialização física **fora do
+sistema**: impressão, encaminhamento ao assinante físico cabível (Coordenador de
+Curso para equivalência; Diretor da Unidade/Concedente/Estagiário para TCE, TATCE e
+RTCE), reconhecimento de firma quando exigido, e devolução à Secretaria. O sistema não
+acompanha esse trâmite passo a passo — só registra o resultado quando alguém faz
+upload do documento assinado digitalizado.
+
+O **TCE**, o **TATCE** e o **RTCE** não têm "parecer de aprovação" dentro do sistema da
+mesma forma — eles representam assinatura física tripartite; o sistema trata o estado
+deles como **Gerado → Aguardando assinaturas → Assinado/Anexado**, confirmado quando o
+aluno ou o Coordenador de Estágio faz upload do documento assinado digitalizado. Ainda
+assim, o Coordenador de Estágio pode fazer uma **pré-análise** do TCE/PAE antes de
+liberar a geração do documento para impressão (ver RF-02/RF-03), equivalente a um
+"aprovado" informal que destrava o botão de gerar o arquivo.
+
+## 7. Requisitos funcionais
+
+- **RF-01**: o sistema deve permitir ao aluno abrir um novo processo de estágio
+  escolhendo a modalidade (Convencional ou Equivalência).
+- **RF-02**: para Convencional, o sistema deve coletar obrigatoriedade, remuneração e
+  (se aplicável) natureza jurídica da concedente, e gerar automaticamente o Anexo de
+  TCE correto (A, B ou C + sub-variante).
+- **RF-03**: o sistema deve gerar o PAE pré-preenchido com os dados já informados no
+  TCE do mesmo processo, evitando redigitação.
+- **RF-04**: o sistema deve permitir upload de documentos assinados digitalizados
+  (TCE, PAE, apólice, aditivos, rescisão, relatórios, avaliação) associados ao
+  processo do aluno.
+- **RF-05**: o sistema deve permitir ao coordenador listar processos por status,
+  curso e prazo (ex.: "TCEs vencendo em 20 dias sem aditivo").
+- **RF-06**: o sistema deve permitir ao coordenador registrar parecer (aprovado /
+  aprovado parcialmente / reprovado / correção solicitada) com motivo, em qualquer
+  documento do fluxo de aprovação (§6).
+- **RF-07**: o sistema deve impedir a submissão de um Relatório Parcial cujo período
+  se sobreponha a um relatório parcial já existente no mesmo processo (RN-RP-02).
+- **RF-08**: o sistema deve calcular e exibir a data "início válido para carga
+  horária" automaticamente quando o PAE for aprovado (RN-PAE-01).
+- **RF-09**: o sistema deve notificar (painel e, se configurado, e-mail) quando um
+  TCE estiver a ≤ 20 dias do término sem TATCE em andamento (RN-TATCE-01).
+- **RF-10**: o sistema deve oferecer, para Equivalência, a ficha de solicitação com
+  checklist de documentos por tipo de vínculo (RN-DVE-01) e registrar a decisão do
+  **Coordenador de Estágio** (RN-EQ-01), com o nome do Coordenador de Curso apenas
+  como campo de referência no documento gerado para assinatura física.
+- **RF-11**: todo documento gerado deve poder ser exportado em PDF/DOCX para
+  impressão e assinatura física, mantendo os textos oficiais de cláusulas intactos.
+- **RF-12**: toda mudança de parecer/estado deve ficar registrada em um histórico
+  auditável (quem, quando, de qual estado para qual estado, motivo).
+- **RF-13**: o acesso aos arquivos anexados (documentos pessoais, carteira de
+  trabalho, RG) deve ser restrito ao próprio aluno e ao(s) Coordenador(es) de Estágio
+  responsáveis pelo seu curso — nenhum outro papel externo (Coordenador de Curso,
+  Diretor da Unidade, empresa) acessa o sistema.
+- **RF-14**: o Administrador do sistema deve poder fazer upload de uma planilha
+  `.xlsx`/`.csv` (colunas de §5.1, ex.: o CSV do exportador do SIGA) e o
+  sistema deve fazer upsert por RA, mostrando um resumo antes de confirmar (RN-IMP-01
+  a RN-IMP-03).
+- **RF-15**: o sistema deve impedir que um e-mail não encontrado em Email
+  Institucional/`Email1`/`Email2` de algum RA importado assuma o papel `student`
+  (RN-IMP-04, RN-IMP-05).
+- **RF-16**: o sistema deve impedir que um mesmo RA seja vinculado a mais de uma conta
+  de login simultaneamente (RN-IMP-06).
+
+## 8. Decisões de negócio confirmadas com a coordenação (revisão de 2026-11-23)
+
+Os pontos antes marcados **[VALIDAR]** foram revisados e decididos; não há mais
+pendências abertas nesta versão do spec:
+
+1. ✅ Relatório Final dispensa Relatório Parcial em estágios ≤ 6 meses. (RN-RF-01)
+2. ✅ Rescisão (RTCE) encerra o processo **sem** exigir Relatório Final. (RN-RTCE-01)
+3. ✅ Rescisão por CLT **não** gera sugestão/vínculo automático com equivalência — regra
+   descartada. (RN-RTCE-02, removida)
+4. ✅ Saldo de horas de equivalência parcial é **só registro informativo**, sem abrir
+   processo complementar automático. (RN-EQ-03)
+5. ✅ Quem **decide** equivalência dentro do sistema, em **todos** os cursos da
+   unidade, é o **Coordenador de Estágio** — o Coordenador de Curso só assina
+   fisicamente depois, sem acesso ao sistema. (RN-EQ-01, revisado em 2026-11-23)
+
+### Revisão adicional de atores (2026-11-23)
+
+Nesta mesma rodada de revisão, ficou confirmado que o sistema tem **apenas dois
+papéis de análise com login**: Aluno e Professor Coordenador de Estágio. Coordenador
+de Curso, Diretor da Unidade e Supervisor da empresa são sempre destinatários
+físicos/offline, nunca usuários do sistema (ver `constitution.md` §2 e `spec.md` §1).
+Essa revisão corrige a primeira versão deste spec, que havia modelado "Coordenador de
+Curso" como um segundo papel com login — isso foi descartado.
+
+### Cadastro de alunos por importação (2026-11-23)
+
+Decisão adicional: o cadastro de aluno não é autoatendimento livre. Um terceiro papel,
+**Administrador do sistema**, importa semestralmente uma planilha do sistema acadêmico
+(RA, Nome, CPF, RG, Email1, Email2, Telefone1, Telefone2, Curso, Semestre/Período —
+este último incluído em correção posterior do solicitante); o aluno só consegue
+logar com um e-mail já presente nessa planilha (§5). Documentos gerados congelam os
+dados do aluno do momento da geração (RN-IMP-08). Isso substitui a suposição
+original de `plan.md` §5 de que o aluno se cadastraria livremente no primeiro acesso.
+
+### Exportador do SIGA e colunas ampliadas (2026-11-25)
+
+Decisão do solicitante: a planilha passa a vir do script `tools/siga-exporter/`, que
+lê a ficha de cada aluno "Em Curso" no SIGA. Com isso:
+
+- Entram também **Nome social, Nascimento, Nacionalidade, Naturalidade e Sexo**
+  (antes fora da planilha por minimização de dados). Ficam sob a mesma RLS do restante
+  de `student_roster` (admin, o próprio aluno e o coordenador do curso).
+- E-mails passam a ser três: **Email Institucional** (CPS, `@aluno.cps.sp.gov.br`) e
+  até dois **pessoais** (Email1/Email2). Qualquer um deles vincula a conta de login
+  (RN-IMP-04/05); basta um para a linha ser aceita. O e-mail `@fatec.sp.gov.br`, que
+  também aparece no SIGA, **não** é exportado.
+- **Foto do aluno**: o exportador também baixa a foto do SIGA (ZIP separado, um
+  `<RA>.jpg` por aluno). Finalidade: ajudar o Coordenador de Estágio a identificar o
+  aluno em atendimentos remotos. Fica num bucket **privado** do Storage, visível só ao
+  próprio aluno, ao coordenador do curso e ao admin, por URL assinada. Não aparece em
+  nenhum documento gerado.
+- **Pendência**: o SIGA não mostra o semestre/período atual do aluno de forma direta
+  (a ficha só tem "semestres cursados"), então o exportador **não** preenche
+  Semestre/Período. Definir com a secretaria de onde vem esse dado, ou se a coluna
+  deixa de ser usada.
+
+### Login do aluno — pendente (2026-11-25)
+
+Por ora mantém-se e-mail + senha com confirmação por e-mail (coordenador e admin
+idem). Em aberto, para decisão do solicitante:
+
+- O envio de e-mails usa o SMTP padrão do Supabase, limitado a poucos e-mails por
+  hora: não comporta o primeiro acesso de ~900 alunos. Precisa de SMTP próprio ou de
+  um login que dispense e-mail.
+- Alternativas avaliadas: (1) login com a conta Microsoft institucional
+  (`@aluno.cps.sp.gov.br`, provedor Azure do Supabase; pode exigir aprovação da TI do
+  CPS) — preferida; (2) primeiro acesso validando RA + CPF + data de nascimento contra
+  `student_roster` e senha escolhida pelo aluno. **Descartado**: RA como senha (o RA
+  não é segredo — permitiria um colega acessar dados pessoais de outro).
+
+Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
+medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

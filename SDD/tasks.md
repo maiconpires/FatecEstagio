@@ -1,0 +1,168 @@
+# Tasks — Lista de Implementação
+
+Tarefas derivadas de `plan.md` §10, agrupadas por fase. Marque `[x]` ao concluir.
+IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
+
+## Fase 0 — Fundação
+
+- [ ] T001. Criar projeto Supabase (free tier); anotar `SUPABASE_URL` e `anon key`.
+- [x] T002. Criar repositório GitHub; scaffold Vite + React + TypeScript.
+- [x] T003. Configurar `HashRouter` e layout base com áreas `/aluno` e `/coordenador`.
+- [~] T004. Configurar GitHub Actions `deploy-pages.yml` (build + publish em
+      `gh-pages`); validar que o site estático sobe vazio ("Hello Fatec").
+- [~] T005. Criar schema inicial no Postgres (tabela `profiles`, sem trigger ainda —
+      a trigger real de vínculo de conta depende de `student_roster` e entra na
+      Fase 1, T009b) — ver `data-model.md` §`profiles`.
+      Migração escrita em `supabase/migrations/20261124000000_profiles.sql`;
+      falta aplicar no projeto (`supabase db push`).
+- [x] T006. Implementar tela de login (Supabase Auth) e guarda de rota por
+      `profiles.role`. Sem tela de "cadastro" livre: Coordenador de Estágio e
+      Administrador são semeados manualmente; o login de aluno só funciona depois da
+      Fase 1 (T009b), quando a trigger de vínculo existir.
+- [~] T007. Escrever RLS policies básicas de `profiles` (usuário só lê/edita o
+      próprio perfil; coordenador lista perfis do seu papel).
+
+## Fase 1 — Importação de alunos (pré-requisito para login de aluno)
+
+> `[~]` = implementado e testado localmente (`npm test`, `npm run test:db`), com
+> pendência registrada no item. Em 2026-11-25 as 4 migrações estavam aplicadas no
+> Supabase (via SQL Editor) e a importação de ponta a ponta foi validada com a turma
+> ADS AMS (44 alunos, 43 fotos; RLS do coordenador e do anônimo conferida).
+
+- [~] T008. Criar tabelas `student_roster` e `student_roster_imports` (habilitar
+      extensão `citext` para `email1`/`email2`); RLS: só `role = admin` lê/escreve
+      (data-model.md).
+- [~] T009. Tela do Administrador: upload `.xlsx`/`.csv` (libs `xlsx` + `papaparse`),
+      validação client-side de colunas obrigatórias, chamada de `rpc` de upsert por
+      `ra`, e tela de confirmação com `rows_created`/`rows_updated`/`rows_with_error`
+      (RF-14, RN-IMP-01 a RN-IMP-03).
+- [~] T009b. Implementar a função/trigger `handle_new_user()` (Postgres, `AFTER INSERT
+      ON auth.users`) que vincula o e-mail do novo usuário a um RA em
+      `student_roster` por `email1`/`email2` e cria `profiles.role = 'student'`;
+      cobrir com teste o caso "e-mail não encontrado" (sem criar perfil) e o caso "RA
+      já vinculado a outra conta" (RF-15, RF-16, RN-IMP-04 a RN-IMP-06).
+- [~] T009c. Criar tabela `student_profile_details` e tela do aluno para preencher
+      endereço e contatos preferenciais (RN-IMP-07), reaproveitada pelo PAE (T017) e
+      demais documentos que precisem desses campos. Semestre/período **não** entra
+      aqui: vem da importação (`student_roster.semester`).
+- [~] T009e. Exportador do SIGA (`tools/siga-exporter/`): script de console que
+      percorre o Catálogo de Alunos da Unidade (todos os cursos, situação "Em Curso",
+      todas as páginas), lê a ficha de cada aluno e gera o CSV de §5.1. Importador,
+      `student_roster` e `handle_new_user()` ampliados para nome social, nascimento,
+      nacionalidade, naturalidade, sexo e e-mail institucional (spec §8,
+      2026-11-25). Pendente: origem do Semestre/Período.
+- [~] T009f. Fotos dos alunos: exportador baixa o original da foto do SIGA (a partir
+      da miniatura da lista; ZIP `<RA>.jpg|png`, alunos com `padrao.jpg` ficam sem
+      foto) — validado no SIGA em 2026-11-25 (GESTÃO TI: 17/17 fotos). Importador envia
+      ao bucket privado `student-photos` (migração `20261125000000_student_photos.sql`,
+      RLS: aluno/coordenador do curso/admin); Área do Aluno mostra a própria foto. A
+      tela do coordenador (T019) deve usar `useStudentPhotoUrl`. Pendente: ver a foto
+      na Área do Aluno com uma conta real de aluno.
+- [x] T009d. Mensagem de erro amigável no frontend para usuário autenticado sem
+      `profiles` (e-mail não encontrado na planilha), orientando a procurar a
+      secretaria/coordenação.
+
+## Fase 2 — Estágio Convencional (núcleo)
+
+- [ ] T010. Criar tabelas `companies`, `internship_cases`, `tce_documents` (ver
+      `data-model.md`), com RLS: aluno só enxerga os próprios casos.
+- [ ] T011. Tela "Abrir novo processo" (RF-01): escolher modalidade; se Convencional,
+      coletar obrigatoriedade/remuneração/tipo de concedente (RN-TCE-01, RN-TCE-02).
+- [ ] T012. Lógica de seleção automática do Anexo de TCE (A/B/C + sub-variante) a
+      partir das respostas acima (RF-02).
+- [ ] T013. Converter os `.docx` oficiais dos Anexos A/A1/B/C em templates com
+      placeholders (`templates/`); validar visualmente contra o original.
+- [ ] T014. Implementar `docgen` (docxtemplater) para gerar o TCE preenchido a partir
+      de `tce_documents` + `companies` + `internship_cases`. Os dados do aluno vêm
+      sempre de `student_snapshot`, gravado na primeira geração (RN-IMP-08); esse
+      padrão vale para todos os documentos gerados nas fases seguintes.
+- [ ] T015. Form de TCE com validação `zod` espelhando campos obrigatórios (jornada,
+      vigência, bolsa quando remunerado, dados da apólice) — bloquear geração se
+      faltar campo (constitution.md §7).
+- [ ] T016. Upload de TCE assinado + cópia da apólice (RN-SEG-01); status
+      `generated → awaiting_signatures → signed`.
+- [ ] T017. Implementar PAE (RF-03): pré-preencher dados do TCE; form de cronograma
+      (`schedule_items`); parecer do coordenador (aprovar/reprovar/correção).
+- [ ] T018. Regra RN-PAE-01: ao aprovar PAE, popular `internship_cases.valid_start_date`
+      automaticamente (trigger de banco ou lógica de app + teste cobrindo os dois
+      casos: aprovação imediata e aprovação tardia).
+- [ ] T019. Tela do coordenador: fila de processos por status/curso/prazo (RF-05).
+      Mostrar a foto do aluno (`useStudentPhotoUrl`, T009f) para identificação.
+- [ ] T020. Registrar `review_events` em toda transição de parecer (RF-06, RF-12).
+
+## Fase 3 — Relatórios e encerramento
+
+- [ ] T030. Tabela `partial_reports` com `exclusion constraint` de período por
+      `case_id` (RN-RP-02) — implementar como constraint de banco, não só validação
+      de frontend.
+- [ ] T031. Form de Relatório Parcial (texto livre + atividades + horas) e template
+      `.docx` correspondente.
+- [ ] T032. Notificação/sugestão de novo relatório parcial ao se aproximar 6 meses
+      desde `valid_start_date` sem relatório cobrindo o período (RN-RP-01).
+- [ ] T033. Tabela `final_report` + form com as seções do modelo oficial; cálculo de
+      aviso de divergência de horas (RN-RF-02).
+- [ ] T034. Implementar a exceção confirmada da RN-RF-01: se a duração total do
+      estágio for ≤ 6 meses, liberar o Relatório Final sem exigir Relatório Parcial
+      prévio.
+- [ ] T035. Tabela `performance_evaluations` + form com os 12 critérios (I/R/B/O) e
+      bloco de expectativas atendidas; distinguir claramente do parecer institucional
+      (RN-AVAL-01).
+
+## Fase 4 — Aditivo e Rescisão
+
+- [ ] T040. Reconstruir os templates `.docx` de **TATCE** e **RTCE** a partir dos
+      exemplares fornecidos, usando dados fictícios/placeholders (nunca os dados reais
+      de terceiros vistos no exemplar) e submeter para validação do coordenador antes
+      de uso em produção (constitution.md §3).
+- [ ] T041. Tabela `tce_amendments`; form de TATCE herdando dados do TCE original;
+      atualizar `internship_cases.current_end_date` ao confirmar assinatura
+      (RN-TATCE-03).
+- [ ] T042. Job/checagem periódica (ex.: função agendada ou verificação no load da
+      fila do coordenador) para alertar TCEs a ≤ 20 dias do término sem TATCE em
+      andamento (RN-TATCE-01, RF-09).
+- [ ] T043. Tabela `tce_terminations`; form de RTCE com motivo em lista fixa; ao
+      salvar, mudar `internship_cases.status = 'terminated_early'` e bloquear novos
+      relatórios (RN-RTCE-01).
+- [ ] T044. Garantir que o encerramento por RTCE **não** cria nem exige nenhum
+      Relatório Final (RN-RTCE-01) e **não** oferece atalho para abrir equivalência
+      (RN-RTCE-02, descartada) — cobrir com teste o caso de rescisão isolada.
+
+## Fase 5 — Equivalência
+
+- [ ] T050. Tabelas `equivalence_requests` e `employment_declarations`; RLS
+      garantindo que só `internship_coordinator` decide (RN-EQ-01, revisado —
+      mesmo papel usado no módulo convencional, sem papel `course_coordinator`).
+- [ ] T051. Form da ficha de equivalência com checklist dos 8 documentos oficiais
+      (RF-10) e campo de tipo de vínculo (`claimed_bond_type`).
+- [ ] T052. Roteiro condicional de upload conforme vínculo (CLT / sócio-dono / MEI) —
+      textos de ajuda derivados da tabela em `spec.md` §4.2 (RN-DVE-01).
+- [ ] T053. Tela de decisão do Coordenador de Estágio: equivalente total / parcial
+      (com horas restantes) / não equivalente (com motivo); campo "Coordenador de
+      Curso" no documento gerado é só texto de referência para a assinatura física,
+      sem vínculo com conta de usuário.
+- [ ] T054. Implementar RN-EQ-03 confirmada: saldo de horas de equivalência parcial é
+      gravado só como campo informativo (`remaining_hours`) no cadastro do aluno — sem
+      criar automaticamente nenhum processo de estágio convencional complementar.
+
+## Fase 6 — Painel, notificações e auditoria
+
+- [ ] T060. Painel do coordenador consolidando pendências dos dois módulos
+      (convencional + equivalência) em uma única visão por prazo/urgência.
+- [ ] T061. Visualização de histórico (`review_events`) por processo, com diff de
+      estado e motivo.
+- [ ] T062. (Opcional v1.1) Configurar provedor de e-mail transacional e ativar
+      avisos por e-mail além do painel (plan.md §3).
+- [ ] T063. Workflow `supabase-ping.yml` agendado (GitHub Actions `schedule`) para
+      evitar pausa do projeto Supabase free tier por inatividade, se o uso real for
+      sazonal (ex.: concentrado no início/fim de semestre).
+
+## Fase 7 — Polimento
+
+- [ ] T070. Revisão de mensagens de erro/validação em linguagem simples para alunos.
+- [ ] T071. Teste end-to-end manual do fluxo completo: abrir caso → TCE → PAE →
+      relatório parcial → relatório final → avaliação, e também o fluxo de
+      equivalência completo.
+- [ ] T072. Conferência final de cada `.docx` gerado lado a lado com o modelo oficial
+      impresso (checklist de fidelidade visual e de cláusulas).
+- [ ] T073. Documentar no README do repositório como reativar o projeto Supabase caso
+      seja pausado por inatividade (passo a passo para quem for manter o sistema).
