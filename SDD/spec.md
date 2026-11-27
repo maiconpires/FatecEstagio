@@ -601,5 +601,23 @@ digitalizar documentos assinados para o processo andar.
 - **Formulários**: máscaras de CNPJ, CPF, CEP, telefone e valor; e-mails validados ao
   sair do campo e no banco; telefone e e-mail da concedente marcados como opcionais.
 
+### Relatório Parcial (2026-11-27)
+
+- Disponível só com o estágio em andamento e **início válido** definido (PAE aprovado
+  e TCE assinado). O período começa no início válido ou depois, termina até hoje e
+  dentro da vigência do TCE, tem no máximo 6 meses e não se sobrepõe a outro
+  relatório do mesmo processo (RN-RP-02, regra do banco).
+- **Horas estagiadas** não podem passar de horas semanais do TCE × semanas do período
+  (bloqueia, mostrando a conta).
+- **Semestre/ano**: vem da abertura do processo, mas o aluno confirma em cada
+  relatório.
+- Mesmo fluxo do TCE/PAE (rascunho → em análise → correção | aprovado → impressão);
+  rascunho nunca enviado pode ser descartado. RN-RP-01: o sistema avisa a partir de
+  30 dias antes de completar 6 meses desde o último período relatado (ou do início
+  válido), sem bloquear; não avisa se a vigência termina antes.
+- O rodapé do modelo oficial é cópia do PAE ("DECLARAÇÃO: plano definido em",
+  "PARECER: plano"); mantido como está, com a data da declaração **em branco** para a
+  empresa preencher à mão. Divergência registrada em `templates/README.md`.
+
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

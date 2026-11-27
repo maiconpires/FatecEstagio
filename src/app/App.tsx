@@ -13,6 +13,8 @@ import { TcePage } from '../features/tce/TcePage.tsx'
 import { TceReviewPage } from '../features/tce/TceReviewPage.tsx'
 import { PaePage } from '../features/pae/PaePage.tsx'
 import { PaeReviewPage } from '../features/pae/PaeReviewPage.tsx'
+import { PartialReportPage } from '../features/reports/PartialReportPage.tsx'
+import { PartialReportReviewPage } from '../features/reports/PartialReportReviewPage.tsx'
 import { RequireRole } from './auth/RequireRole.tsx'
 
 const queryClient = new QueryClient()
@@ -48,6 +50,7 @@ export function App() {
                 <Route path="processos/:id" element={<CasePage />} />
                 <Route path="processos/:id/tce" element={<TcePage />} />
                 <Route path="processos/:id/pae" element={<PaePage />} />
+                <Route path="processos/:id/relatorios/:reportId" element={<PartialReportPage />} />
               </Route>
               <Route
                 path="coordenador"
@@ -60,6 +63,7 @@ export function App() {
                 <Route index element={<CoordinatorStudentsPage />} />
                 <Route path="processos/:id/tce" element={<TceReviewPage />} />
                 <Route path="processos/:id/pae" element={<PaeReviewPage />} />
+                <Route path="processos/:id/relatorios/:reportId" element={<PartialReportReviewPage />} />
               </Route>
               <Route
                 path="admin/*"

@@ -1,5 +1,6 @@
 import { PGlite } from '@electric-sql/pglite'
 import { citext } from '@electric-sql/pglite/contrib/citext'
+import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 // Não substitui o teste com `supabase start` (plan.md §8), mas roda sem Docker.
 // Uso: npm run test:db
 const MIG = process.argv[2] ?? fileURLToPath(new URL('../migrations', import.meta.url))
-const db = new PGlite({ extensions: { citext } })
+const db = new PGlite({ extensions: { citext, btree_gist } })
 
 // Stub mínimo do ambiente Supabase.
 await db.exec(`
@@ -435,6 +436,54 @@ await sys(`select set_config('request.jwt.claim.sub', '', false)`)
 await sys(`update public.internship_cases set status = 'completed' where id = $1`, [caseB])
 ok(await asFails(u1, ...insDoc(docPath(caseB), caseB)) !== null, 'processo encerrado não recebe anexo')
 ok((await as(coord, `delete from public.documents where storage_path = $1 returning id`, [docC])).rows.length === 0, 'nem perde anexo')
+
+console.log('\n# relatório parcial (T030/T031)')
+// caseA: TCE assinado e PAE aprovado. Início válido recuado para testar períodos passados.
+await sys(`select set_config('request.jwt.claim.sub', '', false)`)
+await sys(`update public.internship_cases set valid_start_date = ${spToday} - 300 where id = $1`, [caseA.id])
+const rq = (fn, n) => `select public.${fn}(${Array.from({ length: n }, (_, i) => `$${i + 1}`).join(', ')}) r`
+const insReport = (caseId, start, end, hours) =>
+  [`insert into public.partial_reports (case_id, student_period, period_start, period_end, hours_logged) values ($1, 5, ${spToday} + ${start}, ${spToday} + ${end}, ${hours}) returning id`, [caseId]]
+
+ok(/em andamento/.test(await asFails(u1, `insert into public.partial_reports (case_id) values ($1)`, [caseB])), 'relatório só com o estágio em andamento (caseB está encerrado)')
+ok(await asFails(u2, ...insReport(caseA.id, -300, -200, 10)) !== null, 'outro aluno não cria relatório no processo')
+ok(await asFails(coord, ...insReport(caseA.id, -300, -200, 10)) !== null, 'coordenador não cria relatório')
+ok(/partial_reports_period_max/.test(await asFails(u1, ...insReport(caseA.id, -300, -100, 10))), 'período de mais de 6 meses é recusado')
+ok(/início válido/.test(await asFails(u1, ...insReport(caseA.id, -310, -200, 10))), 'período antes do início válido é recusado')
+ok(/depois de hoje/.test(await asFails(u1, ...insReport(caseA.id, -10, 1, 10))), 'período terminando no futuro é recusado')
+// 151 dias = 22 semanas começadas × 30 h = 660 h
+ok(/no máximo 660 horas \(30 horas semanais do TCE × 22 semanas\)/.test(await asFails(u1, ...insReport(caseA.id, -300, -150, 661))), 'horas acima de horas semanais × semanas são recusadas')
+const r1 = (await as(u1, ...insReport(caseA.id, -300, -150, 600))).rows[0].id
+ok(/partial_reports_no_overlap/.test(await asFails(u1, ...insReport(caseA.id, -160, -100, 10))), 'período que se sobrepõe a outro relatório é recusado (RN-RP-02)')
+const r2 = (await as(u1, ...insReport(caseA.id, -149, -1, 100))).rows[0].id
+ok((await as(u1, `delete from public.partial_reports where id = $1 returning id`, [r2])).rows.length === 1, 'rascunho nunca enviado pode ser descartado')
+
+const rData = (await as(u1, rq('partial_report_document_data', 1), [r1])).rows[0].r
+ok(rData.pending.includes('Como aconteceu a contratação') && rData.pending.includes('Ao menos uma atividade desenvolvida') && rData.max_hours === 660
+  && rData.company_name === 'Pessoa Física' && rData.student.ra === '1', `espelho lista pendências, máximo de horas e concedente: ${rData.pending.join('; ')}`)
+ok(/Faltam dados/.test(await asFails(u1, rq('submit_partial_report', 1), [r1])), 'envio com pendências é recusado')
+await as(u1, `update public.partial_reports set hiring = 'Processo seletivo', schedule_progress = 'Em dia', preparation = 'Treinamento', difficulties = 'Nenhuma', course_knowledge = 'Banco de dados', new_tools = 'Docker', activities = $2::jsonb where id = $1`,
+  [r1, JSON.stringify([{ activity: 'Levantamento', comment: 'Entrevistas' }])])
+ok((await as(u1, rq('partial_report_document_data', 1), [r1])).rows[0].r.pending.length === 0, 'relatório completo não tem pendências (outros comentários é opcional)')
+ok(await asFails(u2, rq('submit_partial_report', 1), [r1]) !== null, 'outro aluno não envia')
+await as(u1, rq('submit_partial_report', 1), [r1])
+ok((await sys(`select status, student_snapshot ->> 'ra' ra from public.partial_reports where id = $1`, [r1])).rows[0].ra === '1', 'envio copia os dados do aluno')
+ok(/em análise/.test(await asFails(u1, `update public.partial_reports set hours_logged = 10 where id = $1`, [r1])), 'relatório em análise não é alterado')
+ok((await as(u1, `delete from public.partial_reports where id = $1 returning id`, [r1])).rows.length === 0, 'relatório enviado não é descartado')
+ok(await asFails(u1, rq('review_partial_report', 2), [r1, 'approve']) !== null, 'aluno não aprova o próprio relatório')
+ok(/aprovado pelo coordenador/.test(await asFails(u1, rq('generate_partial_report', 1), [r1])), 'relatório em análise não é impresso')
+ok(/motivo/.test(await asFails(coord, rq('review_partial_report', 3), [r1, 'request_changes', ''])), 'correção exige motivo')
+await as(coord, rq('review_partial_report', 3), [r1, 'request_changes', 'Detalhe as atividades.'])
+await as(u1, `update public.partial_reports set other_comments = 'Ótimo ambiente' where id = $1`, [r1])
+await as(u1, rq('submit_partial_report', 1), [r1])
+await as(coord, rq('review_partial_report', 2), [r1, 'approve'])
+const rGen = (await as(u1, rq('generate_partial_report', 1), [r1])).rows[0].r
+ok(rGen.status === 'approved' && rGen.report.generated_at && rGen.report.other_comments === 'Ótimo ambiente', 'aprovado: o aluno imprime')
+const rTrail = (await as(u1, `select from_status || '>' || to_status t from public.review_events where subject_id = $1 order by created_at, id`, [r1])).rows.map((x) => x.t).join(' ')
+ok(rTrail === 'draft>submitted submitted>changes_requested changes_requested>submitted submitted>approved', `review_events registra o fluxo do relatório: ${rTrail}`)
+ok((await as(u2, `select count(*)::int n from public.partial_reports`)).rows[0].n === 0 && (await as(admin, `select count(*)::int n from public.partial_reports`)).rows[0].n === 0,
+  'outro aluno e admin não veem relatórios')
+ok((await as(coord, `select count(*)::int n from public.partial_reports where case_id = $1`, [caseA.id])).rows[0].n === 1, 'coordenador do curso vê')
 
 console.log(fails ? `\n${fails} FALHA(S)` : '\nTudo ok')
 process.exit(fails ? 1 : 0)

@@ -129,6 +129,37 @@ const PAE = {
   paragraphs: [],
 }
 
+// Relatório de Atividades Parcial (T031). A tabela de atividades tem 5 linhas numeradas
+// ("1." … "5."): a 1ª vira a linha repetida, com o número em {numero}, e as outras saem.
+// A data da declaração da empresa fica em branco no documento, para preencher à mão
+// (o rodapé do modelo é cópia do PAE — ver templates/README.md).
+const PARCIAL = {
+  fields: [
+    [CLIQUE, '{estagiario_nome}'],
+    ['00000000000000', '{estagiario_ra}'],
+    [ESCOLHER, '{curso}'],
+    [ESCOLHER, '{semestre}'],
+    ['xx horas', '{horas} horas'],
+    [X, '{periodo_inicio}'],
+    [X, '{periodo_fim}'],
+    [CLIQUE, '{contratacao}'],
+    [CLIQUE, '{cronograma}'],
+    [CLIQUE, '{preparacao}'],
+    [CLIQUE, '{#atividades}{atividade}'],
+    [CLIQUE, '{comentario}{/atividades}'],
+    ...Array.from({ length: 8 }, () => [CLIQUE, REMOVE_ROW]),
+    [CLIQUE, '{dificuldades}'],
+    [CLIQUE, '{conhecimentos}'],
+    [CLIQUE, '{novas_ferramentas}'],
+    [CLIQUE, '{outros_comentarios}'],
+    ['Nome da Empresa', '{concedente_nome}'],
+    [X, X],
+    ['NOME DO ESTAGIÁRIO', '{estagiario_nome}'],
+  ],
+  paragraphs: [],
+  numberedLoop: '{#atividades}',
+}
+
 const TEMPLATES = {
   'tce-anexo-a.docx': {
     src: 'Modelo ANEXO A - Termo-de-Compromisso-de-Estagio-nao-Obrigatorio-Remunerado-3.docx',
@@ -153,6 +184,10 @@ const TEMPLATES = {
   'pae-anexo-a1.docx': {
     src: 'Modelo ANEXO A1 - Plano-de-Atividades-de-Estagio-PAE.docx',
     ...PAE,
+  },
+  'relatorio-parcial.docx': {
+    src: 'Modelo Relatorio-de-Atividades-Parcial.docx',
+    ...PARCIAL,
   },
 }
 
@@ -220,6 +255,12 @@ function build(name, spec) {
   })
   for (const [from, to] of spec.paragraphs) replaceParagraph(doc, from, to)
   for (const tr of els(doc, 'tr')) if (textOf(tr).includes(REMOVE_ROW)) tr.parentNode.removeChild(tr)
+  if (spec.numberedLoop) {
+    const row = els(doc, 'tr').find((tr) => textOf(tr).includes(spec.numberedLoop))
+    const num = row && els(row, 't').find((t) => /^\d+\.$/.test(t.textContent))
+    if (!num) throw new Error(`${name}: número da linha repetida não encontrado`)
+    num.textContent = '{numero}.'
+  }
 
   const xml = new XMLSerializer().serializeToString(doc)
   if (xml.includes(REMOVE_ROW)) throw new Error(`${name}: sobrou marcador de linha a remover`)

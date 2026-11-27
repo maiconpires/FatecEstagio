@@ -24,6 +24,7 @@ texto de exemplo.
 | `tce-anexo-c-cpf.docx` | Anexo C – CPF | obrigatório, não remunerado, concedente pessoa física |
 | `tce-anexo-c-crea.docx` | Anexo C – CREA | obrigatório, não remunerado, concedente com registro no CREA |
 | `pae-anexo-a1.docx` | Anexo A1 – PAE | junto com qualquer TCE |
+| `relatorio-parcial.docx` | Relatório de Atividades Parcial | a cada período de até 6 meses |
 
 Todos os valores são **texto já formatado** (datas `dd/mm/aaaa`, dinheiro `1.200,00`):
 quem formata é o docgen. Campo sem valor é erro de geração (constitution §7). Para um
@@ -68,6 +69,19 @@ modelo (`__/___/___`).
 O parecer do coordenador no PAE ("( ) Aprovado ( ) Reprovado…") continua como no
 modelo, para preenchimento e assinatura à mão; o parecer digital fica no sistema (T017).
 
+## Relatório de Atividades Parcial
+
+| Tag | Origem |
+|---|---|
+| `estagiario_nome`, `estagiario_ra`, `curso` | `partial_reports.student_snapshot` (nome civil; curso pelo de-para) |
+| `semestre` | `partial_reports.student_period` (`4º` ou `2º ano`) |
+| `horas`, `periodo_inicio`, `periodo_fim` | `partial_reports` |
+| `contratacao`, `cronograma`, `preparacao`, `dificuldades`, `conhecimentos`, `novas_ferramentas`, `outros_comentarios` | textos livres (`outros_comentarios` vazio → `—`) |
+| `atividades[]` → `numero`, `atividade`, `comentario` | `partial_reports.activities` — a 1ª linha numerada da tabela se repete por item |
+| `concedente_nome` | `tce_documents.company_snapshot` |
+
+A data da declaração da empresa fica `__/___/___` no template (preenchida à mão).
+
 ## Divergências e pendências encontradas nos modelos oficiais
 
 Os modelos oficiais prevalecem (CLAUDE.md); estes pontos foram mantidos como estão e
@@ -96,3 +110,9 @@ ficam registrados para a coordenação:
 7. Intervalo: o modelo tem fixo "com intervalo das refeições das {início} às {fim}",
    mas o intervalo é opcional (spec §8, 2026-11-27). Sem intervalo, o texto do modelo é
    mantido e os horários saem como `--h--` (TCE e PAE).
+8. Relatório Parcial: o rodapé de assinaturas é cópia do PAE ("DECLARAÇÃO: plano
+   definido em …" e "PARECER: plano ( ) Aprovado"). Mantido como está; a data da
+   declaração sai em branco para a empresa preencher.
+9. Relatório Parcial: "Este relatório é composto por **2** páginas rubricadas pelo
+   supervisor" é texto fixo, mas o relatório gerado pode ter mais páginas conforme os
+   textos e as atividades.

@@ -141,13 +141,18 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
 
 ## Fase 3 — Relatórios e encerramento
 
-- [ ] T030. Tabela `partial_reports` com `exclusion constraint` de período por
+- [x] T030. Tabela `partial_reports` com `exclusion constraint` de período por
       `case_id` (RN-RP-02) — implementar como constraint de banco, não só validação
       de frontend.
-- [ ] T031. Form de Relatório Parcial (texto livre + atividades + horas) e template
+      Migração `20261127050000_partial_reports` (ativa `btree_gist`); período e horas
+      validados no trigger; decisões em spec §8 ("Relatório Parcial", 2026-11-27).
+- [x] T031. Form de Relatório Parcial (texto livre + atividades + horas) e template
       `.docx` correspondente.
-- [ ] T032. Notificação/sugestão de novo relatório parcial ao se aproximar 6 meses
+      `templates/relatorio-parcial.docx` (`npm run build:templates`); telas
+      `PartialReportPage` / `PartialReportReviewPage`; fila do coordenador.
+- [x] T032. Notificação/sugestão de novo relatório parcial ao se aproximar 6 meses
       desde `valid_start_date` sem relatório cobrindo o período (RN-RP-01).
+      Aviso na página do processo (`nextReportSuggestion`), 30 dias antes.
 - [ ] T033. Tabela `final_report` + form com as seções do modelo oficial; cálculo de
       aviso de divergência de horas (RN-RF-02).
 - [ ] T034. Implementar a exceção confirmada da RN-RF-01: se a duração total do

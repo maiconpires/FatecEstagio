@@ -218,17 +218,22 @@ Período previsto = vigência do TCE e período real = em branco no documento: n
 colunas do PAE. O início válido (RN-PAE-01) fica em `internship_cases.valid_start_date`,
 calculado por `case_refresh_valid_start` (PAE aprovado + TCE assinado).
 
-### `partial_reports`
+### `partial_reports` (T030/T031 — spec §3.4 e §8, 2026-11-27)
 | Coluna | Tipo | Notas |
 |---|---|---|
 | id | uuid PK | |
-| case_id | uuid FK → internship_cases | |
-| period_start / period_end | date | RN-RP-02: unique range check por `case_id` |
-| hours_logged | numeric | |
-| narrative | jsonb | campos de texto livre do formulário (contratação, cronograma, preparação, dificuldades, aplicação de disciplinas, novas ferramentas, outros) |
-| activities | jsonb | array de `{activity, comment}` |
-| status | text | fluxo de aprovação |
-| reviewed_by / reviewed_at / review_notes | — | idem acima |
+| case_id | uuid FK → internship_cases | 1:N; só com o processo `active`/`extended` e `valid_start_date` definido |
+| student_period | smallint | semestre/ano confirmado pelo aluno no relatório |
+| period_start / period_end | date | ≥ início válido, ≤ hoje e ≤ fim da vigência; < 6 meses (CHECK); RN-RP-02: exclusion constraint `partial_reports_no_overlap` (`btree_gist`) por `case_id` |
+| hours_logged | integer | ≤ `max_hours_in_period` (horas semanais do TCE × semanas começadas) |
+| hiring / schedule_progress / preparation / difficulties / course_knowledge / new_tools | text | textos livres do modelo oficial (obrigatórios para enviar) |
+| other_comments | text | opcional ("—" no documento) |
+| activities | jsonb | array (até 30) de `{activity, comment}` |
+| status | text | `draft` \| `submitted` \| `changes_requested` \| `approved`; só pelas rpcs `submit_partial_report` / `review_partial_report` |
+| student_snapshot | jsonb | RN-IMP-08: copiado a cada envio, definitivo na aprovação |
+| submitted_at / review_note / approved_at / approved_by / generated_at | — | como no PAE |
+
+Rascunho nunca enviado pode ser apagado pelo aluno (libera o período).
 
 ### `final_report`
 | Coluna | Tipo | Notas |

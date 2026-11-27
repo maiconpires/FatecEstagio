@@ -59,7 +59,9 @@ export function filterStudents<T extends CourseStudent>(students: T[], query: st
 }
 
 export type QueueItem = {
-  kind: 'tce' | 'pae'
+  kind: 'tce' | 'pae' | 'report'
+  /** id do documento (o relatório parcial é 1:N; TCE e PAE são 1:1 com o processo). */
+  id: string
   case_id: string
   status: 'submitted' | 'changes_requested' | 'approved' | 'signed'
   submitted_at: string | null
@@ -68,10 +70,10 @@ export type QueueItem = {
 
 type QueueRow = Omit<QueueItem, 'kind' | 'student'> & { case: { student: QueueItem['student'] } | null }
 
-const QUEUE_SELECT = 'case_id, status, submitted_at, case:internship_cases(student:profiles(full_name, ra))'
+const QUEUE_SELECT = 'id, case_id, status, submitted_at, case:internship_cases(student:profiles(full_name, ra))'
 
 /**
- * TCEs e PAEs do curso que já saíram do rascunho (T016/T017). O recorte por curso é da
+ * TCEs, PAEs e relatórios parciais do curso que já saíram do rascunho (T016/T017). O recorte por curso é da
  * RLS (is_case_coordinator), não do front.
  */
 export function useCoordinatorQueue(enabled: boolean) {
@@ -79,16 +81,17 @@ export function useCoordinatorQueue(enabled: boolean) {
     queryKey: ['coordinator-queue'],
     enabled: enabled && !!supabase,
     queryFn: async (): Promise<QueueItem[]> => {
-      const [tces, paes] = await Promise.all(
-        (['tce_documents', 'pae_documents'] as const).map((table) =>
+      const [tces, paes, reports] = await Promise.all(
+        (['tce_documents', 'pae_documents', 'partial_reports'] as const).map((table) =>
           supabase!.from(table).select(QUEUE_SELECT).neq('status', 'draft').order('submitted_at', { ascending: true }),
         ),
       )
       if (tces.error) throw tces.error
       if (paes.error) throw paes.error
+      if (reports.error) throw reports.error
       const map = (kind: QueueItem['kind'], rows: unknown) =>
         (rows as QueueRow[]).map(({ case: c, ...t }) => ({ ...t, kind, student: c?.student ?? null }))
-      return [...map('tce', tces.data), ...map('pae', paes.data)]
+      return [...map('tce', tces.data), ...map('pae', paes.data), ...map('report', reports.data)]
     },
   })
 }

@@ -3,6 +3,7 @@ import { ANNEX_LABEL, CASE_STATUS_LABEL, MODALITY_LABEL, TAX_ID_LABEL, annexFor 
 import { useCase } from './casesData.ts'
 import { CaseDocuments } from '../documents/CaseDocuments.tsx'
 import { caseAcceptsDocuments } from '../documents/documentsData.ts'
+import { PartialReportsSection } from '../reports/PartialReportsSection.tsx'
 import { TCE_STATUS_LABEL, fmtDate, type TceStatus } from '../tce/tceData.ts'
 import { PAE_STATUS_LABEL } from '../pae/paeData.ts'
 import type { PaeStatus } from '../pae/paeDocument.ts'
@@ -95,6 +96,8 @@ export function CasePage() {
           </p>
         </section>
       )}
+
+      {c.modality === 'conventional' && <PartialReportsSection kase={c} />}
 
       <CaseDocuments caseId={c.id} canUpload={caseAcceptsDocuments(c.status)} />
 
