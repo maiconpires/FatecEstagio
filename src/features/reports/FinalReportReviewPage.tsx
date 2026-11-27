@@ -8,6 +8,7 @@ import { CaseDocuments } from '../documents/CaseDocuments.tsx'
 import { caseAcceptsDocuments } from '../documents/documentsData.ts'
 import { hoursWarning } from './finalReportDocument.ts'
 import { REPORT_STATUS_LABEL } from './reportsData.ts'
+import { EvaluationPanel } from './EvaluationPanel.tsx'
 import {
   buildFinalReportBlob,
   downloadFinalReport,
@@ -21,6 +22,8 @@ export function FinalReportReviewPage() {
   const { id: caseId } = useParams()
   const report = useFinalReport(caseId)
   const kase = useCase(caseId)
+  // Processo encerrado/rescindido: os documentos não mudam mais (trava no banco).
+  const caseClosed = ['completed', 'terminated_early'].includes(kase.data?.status ?? '')
   const queryClient = useQueryClient()
   const [reason, setReason] = useState('')
   const r = report.data
@@ -32,6 +35,7 @@ export function FinalReportReviewPage() {
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['final-report', caseId] })
+    queryClient.invalidateQueries({ queryKey: ['case', caseId] })
     queryClient.invalidateQueries({ queryKey: ['coordinator-queue'] })
   }
   const approve = useMutation({ mutationFn: () => reviewFinalReport(r!.id, 'approve'), onSuccess: refresh })
@@ -98,7 +102,8 @@ export function FinalReportReviewPage() {
               {approve.isPending ? 'Aprovando…' : 'Aprovar o relatório final'}
             </button>
           )}
-          {(r.status === 'submitted' || r.status === 'approved') && (
+          {caseClosed && <p className="muted small">Processo encerrado: o documento não pode mais ser alterado.</p>}
+          {!caseClosed && (r.status === 'submitted' || r.status === 'approved') && (
             <form
               className="form"
               onSubmit={(e) => {
@@ -126,6 +131,8 @@ export function FinalReportReviewPage() {
           )}
         </aside>
       </div>
+
+      {kase.data && <EvaluationPanel kase={kase.data} role="coordinator" />}
 
       <CaseDocuments caseId={caseId!} canUpload={caseAcceptsDocuments(kase.data?.status)} />
     </>

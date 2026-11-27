@@ -13,6 +13,9 @@ export type CaseSummary = {
   /** Semestre (ou ano, em curso anual) informado na abertura; decide a obrigatoriedade. */
   student_period: number | null
   created_at: string
+  /** Parecer final do coordenador ao encerrar (RN-AVAL-01). */
+  final_result: 'approved' | 'rejected' | null
+  final_reason: string | null
   /** RN-PAE-01: início válido para a carga horária (PAE aprovado + TCE assinado). */
   valid_start_date: string | null
   /** TCE do processo, quando já existe (gravado pelo banco com o anexo derivado). */
@@ -21,7 +24,7 @@ export type CaseSummary = {
 }
 
 const CASE_SELECT =
-  'id, modality, is_mandatory, is_paid, status, is_pcd_exception, student_period, created_at, valid_start_date, tce_documents(annex_type, company_tax_id_type, status), pae_documents(status)'
+  'id, modality, is_mandatory, is_paid, status, is_pcd_exception, student_period, created_at, valid_start_date, final_result, final_reason, tce_documents(annex_type, company_tax_id_type, status), pae_documents(status)'
 
 type CaseRow = Omit<CaseSummary, 'tce' | 'pae'> & {
   tce_documents: CaseSummary['tce'][] | CaseSummary['tce']

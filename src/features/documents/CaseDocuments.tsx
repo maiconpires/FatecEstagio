@@ -44,7 +44,7 @@ export function CaseDocuments({ caseId, canUpload }: { caseId: string; canUpload
   const remove = useMutation({ mutationFn: (d: CaseDocument) => removeDocument(d), onSettled: refresh })
 
   const who = (d: CaseDocument) =>
-    d.uploaded_by === profile?.id ? 'você' : isStudent ? 'a coordenação de estágio' : 'o aluno'
+    d.uploaded_by === profile?.id ? 'por você' : isStudent ? 'pela coordenação de estágio' : 'pelo aluno'
   const full = (docs.data?.length ?? 0) >= MAX_DOCUMENTS_PER_CASE
 
   return (
@@ -66,7 +66,7 @@ export function CaseDocuments({ caseId, canUpload }: { caseId: string; canUpload
               <div>
                 <strong>{DOCUMENT_KIND_LABEL[d.kind]}</strong> — {d.file_name}{' '}
                 <span className="muted small">
-                  ({formatBytes(d.size_bytes)}, enviado por {who(d)} em {new Date(d.uploaded_at).toLocaleDateString('pt-BR')})
+                  ({formatBytes(d.size_bytes)}, enviado {who(d)} em {new Date(d.uploaded_at).toLocaleDateString('pt-BR')})
                 </span>
                 {d.note && <p className="small">{d.note}</p>}
               </div>

@@ -162,9 +162,13 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
       estágio for ≤ 6 meses, liberar o Relatório Final sem exigir Relatório Parcial
       prévio.
       Conferido em `submit_final_report` (vigência do TCE < 6 meses).
-- [ ] T035. Tabela `performance_evaluations` + form com os 12 critérios (I/R/B/O) e
+- [x] T035. Tabela `performance_evaluations` + form com os 12 critérios (I/R/B/O) e
       bloco de expectativas atendidas; distinguir claramente do parecer institucional
       (RN-AVAL-01).
+      Revisto (spec §8, 2026-11-27): critérios preenchidos no papel; documento
+      `templates/avaliacao-desempenho.docx` gerado do relatório final aprovado; o
+      coordenador registra só o resultado da empresa e encerra o estágio com o parecer
+      final (`close_internship`). Migração `20261127070000_evaluation_and_closing`.
 
 ## Fase 4 — Aditivo e Rescisão
 

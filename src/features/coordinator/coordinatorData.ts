@@ -65,12 +65,18 @@ export type QueueItem = {
   case_id: string
   status: 'submitted' | 'changes_requested' | 'approved' | 'signed'
   submitted_at: string | null
+  /** Situação do processo (o relatório final aprovado sai da fila quando o estágio é encerrado). */
+  case_status: string | null
   student: { full_name: string | null; ra: string | null } | null
 }
 
-type QueueRow = Omit<QueueItem, 'kind' | 'student'> & { case: { student: QueueItem['student'] } | null }
+type QueueRow = Omit<QueueItem, 'kind' | 'student' | 'case_status'> & {
+  case: { status: string; student: QueueItem['student'] } | null
+}
 
-const QUEUE_SELECT = 'id, case_id, status, submitted_at, case:internship_cases(student:profiles(full_name, ra))'
+// internship_cases tem duas FKs para profiles (student_id e closed_by): a ligação precisa ser explícita.
+const QUEUE_SELECT =
+  'id, case_id, status, submitted_at, case:internship_cases(status, student:profiles!internship_cases_student_id_fkey(full_name, ra))'
 
 /**
  * TCEs, PAEs e relatórios parciais do curso que já saíram do rascunho (T016/T017). O recorte por curso é da
@@ -91,7 +97,7 @@ export function useCoordinatorQueue(enabled: boolean) {
       if (reports.error) throw reports.error
       if (finals.error) throw finals.error
       const map = (kind: QueueItem['kind'], rows: unknown) =>
-        (rows as QueueRow[]).map(({ case: c, ...t }) => ({ ...t, kind, student: c?.student ?? null }))
+        (rows as QueueRow[]).map(({ case: c, ...t }) => ({ ...t, kind, case_status: c?.status ?? null, student: c?.student ?? null }))
       return [...map('tce', tces.data), ...map('pae', paes.data), ...map('report', reports.data), ...map('final', finals.data)]
     },
   })

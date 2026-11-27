@@ -4,6 +4,7 @@ import { useCase } from './casesData.ts'
 import { CaseDocuments } from '../documents/CaseDocuments.tsx'
 import { caseAcceptsDocuments } from '../documents/documentsData.ts'
 import { PartialReportsSection } from '../reports/PartialReportsSection.tsx'
+import { EvaluationPanel } from '../reports/EvaluationPanel.tsx'
 import { TCE_STATUS_LABEL, fmtDate, type TceStatus } from '../tce/tceData.ts'
 import { PAE_STATUS_LABEL } from '../pae/paeData.ts'
 import type { PaeStatus } from '../pae/paeDocument.ts'
@@ -98,6 +99,7 @@ export function CasePage() {
       )}
 
       {c.modality === 'conventional' && <PartialReportsSection kase={c} />}
+      {c.modality === 'conventional' && c.valid_start_date && <EvaluationPanel kase={c} role="student" />}
 
       <CaseDocuments caseId={c.id} canUpload={caseAcceptsDocuments(c.status)} />
 

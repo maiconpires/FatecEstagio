@@ -142,6 +142,7 @@ Leitura para qualquer usuário autenticado; escrita só pelo SQL Editor. Curso s
 | current_end_date | date | atualizado por cada TATCE (RN-TATCE-03) — aluno não altera |
 | is_pcd_exception | boolean | RN-TCE-04 |
 | pcd_justification | text | obrigatória quando `is_pcd_exception` (CHECK) |
+| final_result / final_reason / closed_at / closed_by | text / text / timestamptz / uuid | parecer final do coordenador ao encerrar (`close_internship`, RN-AVAL-01); `status = 'completed'` só por essa função, e processo encerrado não muda |
 | created_at / updated_at | timestamptz | |
 
 ### `tce_documents`
@@ -251,16 +252,18 @@ Rascunho nunca enviado pode ser apagado pelo aluno (libera o período).
 
 Departamento e supervisor vêm do PAE aprovado; concedente, da cópia do TCE.
 
-### `performance_evaluations`
+### `performance_evaluations` (T035 — spec §8, 2026-11-27)
+A avaliação é preenchida no papel pelo supervisor; o sistema guarda só o resultado,
+registrado pelo coordenador (`register_company_evaluation`). Sem escrita pelo cliente.
+
 | Coluna | Tipo | Notas |
 |---|---|---|
 | id | uuid PK | |
-| final_report_id | uuid FK → final_report | unique |
-| criteria_scores | jsonb | 12 critérios → `I`\|`R`\|`B`\|`O` (lista fixa, ver spec §3.6) |
-| extra_comments | text | |
-| expectations_met | text | `exceeded`\|`fully_met`\|`partially_met`\|`not_met` |
-| expectations_detail | text | obrigatório se `partially_met`/`not_met` |
-| company_result | text | `approved`\|`rejected` — resultado dado pela empresa (RN-AVAL-01, não é o parecer institucional) |
+| case_id | uuid FK → internship_cases | unique |
+| company_result | text | `approved`\|`rejected` — resultado dado pela empresa (RN-AVAL-01, informativo) |
+| evaluated_on | date | data da avaliação (não futura) |
+| note | text | observação opcional |
+| registered_by / registered_at | uuid / timestamptz | coordenador que registrou |
 
 ### `equivalence_requests`
 | Coluna | Tipo | Notas |

@@ -638,5 +638,19 @@ digitalizar documentos assinados para o processo andar.
 - Seção "Análise da estrutura organizacional (para empresa privada)": obrigatória;
   quando não se aplica, o aluno escreve "Não se aplica".
 
+### Avaliação de desempenho e encerramento (2026-11-27)
+
+- A **Avaliação de Desempenho** é preenchida **no papel** pelo supervisor: o sistema
+  gera o documento (depois do relatório final aprovado) com identificação e Termo de
+  Encerramento — nome, departamento, período e total de horas do relatório final — e
+  deixa em branco as letras I/R/B/O, as marcações S/N, os comentários e o "aprovado /
+  reprovado". Ao receber o papel, o coordenador registra no sistema **só o resultado
+  da empresa e a data** (pode corrigir enquanto o estágio estiver em andamento).
+- RN-AVAL-01: esse resultado é informativo. O coordenador **encerra o estágio** com
+  o **parecer final** (aprovado / reprovado, motivo obrigatório na reprovação), o que
+  exige o relatório final aprovado, a avaliação registrada e nenhum relatório parcial
+  em análise ou em correção. O processo vai a **Encerrado** e não muda mais (nem
+  anexos). Encerrar só é possível por essa ação.
+
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

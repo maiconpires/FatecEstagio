@@ -26,6 +26,7 @@ texto de exemplo.
 | `pae-anexo-a1.docx` | Anexo A1 – PAE | junto com qualquer TCE |
 | `relatorio-parcial.docx` | Relatório de Atividades Parcial | a cada período de até 6 meses |
 | `relatorio-final.docx` | Relatório Final de Estágio | encerramento |
+| `avaliacao-desempenho.docx` | Avaliação de Desempenho do Estagiário | acompanha o relatório final |
 
 Todos os valores são **texto já formatado** (datas `dd/mm/aaaa`, dinheiro `1.200,00`):
 quem formata é o docgen. Campo sem valor é erro de geração (constitution §7). Para um
@@ -100,6 +101,20 @@ fica, com `wp:docPr name="Organograma"`; o docgen troca a imagem pela enviada
 (`replacePicture`, cabendo em 16 × 20 cm, sem distorcer). O "Aceite do supervisor da
 Fatec Mococa" e sua data ficam em branco, para preencher à mão.
 
+## Avaliação de Desempenho
+
+Preenchida à mão pelo supervisor. O docgen só preenche:
+
+| Tag | Origem |
+|---|---|
+| `estagiario_ra`, `estagiario_nome`, `curso`, `semestre` | relatório final aprovado (`student_snapshot`, `student_period`) |
+| `setor_estagio`, `supervisor_nome` | PAE aprovado |
+| `periodo_inicio`, `periodo_fim`, `total_horas` | início válido e término/horas do relatório final (Termo de Encerramento) |
+| `concedente_nome` | cópia do TCE (rodapé) |
+| `espaco_comentarios`, `espaco_expectativas` | linhas em branco para escrever à mão |
+
+As 12 letras, as 4 marcações S/N e o "aprovado / reprovado" do termo ficam em branco.
+
 ## Divergências e pendências encontradas nos modelos oficiais
 
 Os modelos oficiais prevalecem (CLAUDE.md); estes pontos foram mantidos como estão e
@@ -134,3 +149,7 @@ ficam registrados para a coordenação:
 9. Relatório Parcial: "Este relatório é composto por **2** páginas rubricadas pelo
    supervisor" é texto fixo, mas o relatório gerado pode ter mais páginas conforme os
    textos e as atividades.
+10. Avaliação de Desempenho: o rodapé de assinaturas também é cópia do PAE
+    ("plano definido em", "PARECER: plano"); a data da declaração sai em branco. A
+    linha "Nome da empresa:" da identificação não tem campo no modelo (o documento é
+    impresso em papel timbrado da empresa) e foi mantida assim.

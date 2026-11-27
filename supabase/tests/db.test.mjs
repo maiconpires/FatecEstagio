@@ -433,7 +433,9 @@ ok((await as(u1, `delete from storage.objects where name = $1 returning id`, [do
   && (await as(u1, `delete from public.documents where storage_path = $1 returning id`, [docA])).rows.length === 1, 'quem enviou remove o arquivo e o registro')
 
 await sys(`select set_config('request.jwt.claim.sub', '', false)`)
+await sys(`select set_config('app.case_transition', 'on', false)`)
 await sys(`update public.internship_cases set status = 'completed' where id = $1`, [caseB])
+await sys(`select set_config('app.case_transition', 'off', false)`)
 ok(await asFails(u1, ...insDoc(docPath(caseB), caseB)) !== null, 'processo encerrado não recebe anexo')
 ok((await as(coord, `delete from public.documents where storage_path = $1 returning id`, [docC])).rows.length === 0, 'nem perde anexo')
 
@@ -445,7 +447,7 @@ const rq = (fn, n) => `select public.${fn}(${Array.from({ length: n }, (_, i) =>
 const insReport = (caseId, start, end, hours) =>
   [`insert into public.partial_reports (case_id, student_period, period_start, period_end, hours_logged) values ($1, 5, ${spToday} + ${start}, ${spToday} + ${end}, ${hours}) returning id`, [caseId]]
 
-ok(/em andamento/.test(await asFails(u1, `insert into public.partial_reports (case_id) values ($1)`, [caseB])), 'relatório só com o estágio em andamento (caseB está encerrado)')
+ok(/em andamento|Processo encerrado/.test(await asFails(u1, `insert into public.partial_reports (case_id) values ($1)`, [caseB])), 'relatório só com o estágio em andamento (caseB está encerrado)')
 ok(await asFails(u2, ...insReport(caseA.id, -300, -200, 10)) !== null, 'outro aluno não cria relatório no processo')
 ok(await asFails(coord, ...insReport(caseA.id, -300, -200, 10)) !== null, 'coordenador não cria relatório')
 ok(/partial_reports_period_max/.test(await asFails(u1, ...insReport(caseA.id, -300, -100, 10))), 'período de mais de 6 meses é recusado')
@@ -487,7 +489,7 @@ ok((await as(coord, `select count(*)::int n from public.partial_reports where ca
 
 console.log('\n# relatório final (T033/T034)')
 // caseA: em andamento, início válido = hoje − 300, TCE até hoje + 180, PAE aprovado, relatório parcial r1 aprovado (600 h).
-ok(/em andamento/.test(await asFails(u1, `insert into public.final_reports (case_id) values ($1)`, [caseB])), 'relatório final só com o estágio em andamento')
+ok(/em andamento|Processo encerrado/.test(await asFails(u1, `insert into public.final_reports (case_id) values ($1)`, [caseB])), 'relatório final só com o estágio em andamento')
 ok(await asFails(u2, `insert into public.final_reports (case_id) values ($1)`, [caseA.id]) !== null, 'outro aluno não cria')
 ok(await asFails(coord, `insert into public.final_reports (case_id) values ($1)`, [caseA.id]) !== null, 'coordenador não cria')
 const f1 = (await as(u1, `insert into public.final_reports (case_id, student_period) values ($1, 6) returning id`, [caseA.id])).rows[0].id
@@ -541,6 +543,47 @@ ok(fGen.status === 'approved' && fGen.report.generated_at, 'aprovado: o aluno im
 const fTrail = (await as(u1, `select from_status || '>' || to_status t from public.review_events where subject_id = $1 order by created_at, id`, [f1])).rows.map((x) => x.t).join(' ')
 ok(fTrail === 'draft>submitted submitted>changes_requested changes_requested>submitted submitted>approved', `review_events registra o fluxo do relatório final: ${fTrail}`)
 ok((await as(u2, `select count(*)::int n from public.final_reports`)).rows[0].n === 0, 'outro aluno não vê o relatório final')
+
+console.log('\n# avaliação da empresa e encerramento (T035)')
+// caseA: relatório final f1 aprovado, relatório parcial r1 aprovado.
+const evalSql = `select public.register_company_evaluation($1, $2, ${spToday}, $3)`
+ok(await asFails(u1, evalSql, [caseA.id, 'approved', null]) !== null, 'aluno não registra a avaliação da empresa')
+ok(/futura/.test(await asFails(coord, `select public.register_company_evaluation($1, 'approved', ${spToday} + 1)`, [caseA.id])), 'data futura é recusada')
+ok(/avaliação da empresa registrada/.test(await asFails(coord, `select public.close_internship($1, 'approved')`, [caseA.id])), 'encerrar exige a avaliação registrada')
+await as(coord, evalSql, [caseA.id, 'rejected', 'Supervisor marcou reprovado por engano'])
+await as(coord, evalSql, [caseA.id, 'approved', null])
+const ev = (await as(u1, `select company_result, evaluated_on from public.performance_evaluations where case_id = $1`, [caseA.id])).rows
+ok(ev.length === 1 && ev[0].company_result === 'approved', 'coordenador registra e corrige o resultado; aluno vê')
+ok(await asFails(u1, `insert into public.performance_evaluations (case_id, company_result, evaluated_on) values ($1, 'approved', current_date)`, [caseA.id]) !== null,
+  'cliente não grava a avaliação direto')
+
+ok(/parecer final/.test(await asFails(coord, `update public.internship_cases set status = 'completed' where id = $1`, [caseA.id])), 'encerramento não é feito por UPDATE direto')
+ok(await asFails(u1, `select public.close_internship($1, 'approved')`, [caseA.id]) !== null, 'aluno não encerra o estágio')
+ok(/motivo/.test(await asFails(coord, `select public.close_internship($1, 'rejected', ' ')`, [caseA.id])), 'reprovação exige motivo')
+const rPend = (await as(u1, ...insReport(caseA.id, -149, -100, 10))).rows[0].id
+await as(u1, `update public.partial_reports set hiring = 'H', schedule_progress = 'S', preparation = 'P', difficulties = 'D', course_knowledge = 'K', new_tools = 'N', activities = $2::jsonb where id = $1`,
+  [rPend, JSON.stringify([{ activity: 'A', comment: 'C' }])])
+await as(u1, rq('submit_partial_report', 1), [rPend])
+ok(/relatório parcial em análise/.test(await asFails(coord, `select public.close_internship($1, 'approved')`, [caseA.id])), 'relatório parcial em análise impede o encerramento')
+await as(coord, rq('review_partial_report', 2), [rPend, 'approve'])
+
+await as(coord, `select public.close_internship($1, 'approved')`, [caseA.id])
+const closed = (await as(u1, `select status, final_result, closed_at, closed_by from public.internship_cases where id = $1`, [caseA.id])).rows[0]
+ok(closed.status === 'completed' && closed.final_result === 'approved' && closed.closed_at && closed.closed_by === coord, 'coordenador encerra com parecer final (Encerrado)')
+const lastEv = (await as(u1, `select from_status, to_status, reason from public.review_events where case_id = $1 and subject_table = 'internship_cases' order by created_at desc, id desc limit 1`, [caseA.id])).rows[0]
+ok(lastEv.from_status === 'active' && lastEv.to_status === 'completed' && /Parecer final: aprovado/.test(lastEv.reason), 'encerramento vai para o histórico')
+ok(/encerrado/.test(await asFails(coord, `update public.internship_cases set is_pcd_exception = true, pcd_justification = 'x' where id = $1`, [caseA.id])), 'processo encerrado não é alterado')
+ok(/andamento/.test(await asFails(coord, `select public.close_internship($1, 'approved')`, [caseA.id])), 'não encerra duas vezes')
+ok(/andamento/.test(await asFails(coord, evalSql, [caseA.id, 'rejected', null])), 'avaliação não muda depois do encerramento')
+ok(await asFails(u1, ...insDoc(docPath(caseA.id), caseA.id)) !== null, 'processo encerrado não recebe anexos')
+
+// caseA está encerrado: nenhum documento muda, mas reimprimir continua possível.
+ok(/Processo encerrado/.test(await asFails(coord, `select public.review_final_report($1, 'request_changes', 'x')`, [f1])), 'encerrado: relatório final não é reaberto')
+ok(/Processo encerrado/.test(await asFails(coord, `select public.review_pae($1, 'request_changes', 'x')`, [caseA.id])), 'encerrado: PAE não é reaberto')
+ok(/Processo encerrado/.test(await asFails(coord, rq('review_partial_report', 3), [r1, 'request_changes', 'x'])), 'encerrado: relatório parcial não é reaberto')
+ok((await as(u1, `select public.generate_final_report($1) r`, [f1])).rows[0].r.status === 'approved', 'encerrado: relatório final pode ser reimpresso')
+ok((await as(u1, `select public.generate_tce($1) r`, [caseA.id])).rows[0].r.status === 'signed', 'encerrado: TCE pode ser reimpresso')
+ok((await sys(`select valid_start_date from public.internship_cases where id = $1`, [caseA.id])).rows[0].valid_start_date !== null, 'início válido preservado')
 
 console.log(fails ? `\n${fails} FALHA(S)` : '\nTudo ok')
 process.exit(fails ? 1 : 0)

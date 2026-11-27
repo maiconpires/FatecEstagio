@@ -33,7 +33,7 @@ export const caseAcceptsDocuments = (status: string | undefined) =>
   !!status && status !== 'completed' && status !== 'terminated_early'
 
 /** Tipos oferecidos no envio por enquanto (os demais entram com seus documentos). */
-export const UPLOAD_KINDS: DocumentKind[] = ['insurance_copy', 'tce_signed', 'pae_signed', 'other']
+export const UPLOAD_KINDS: DocumentKind[] = ['insurance_copy', 'tce_signed', 'pae_signed', 'evaluation_signed', 'other']
 
 export type CaseDocument = {
   id: string

@@ -34,6 +34,8 @@ export function TceReviewPage() {
   const tce = useTce(caseId)
   const events = useReviewEvents(caseId)
   const kase = useCase(caseId)
+  // Processo encerrado/rescindido: os documentos não mudam mais (trava no banco).
+  const caseClosed = ['completed', 'terminated_early'].includes(kase.data?.status ?? '')
   // Nome/RA para o cabeçalho: os mesmos dados do espelho.
   const header = useQuery({
     queryKey: ['tce-mirror', caseId, tce.data?.updated_at],
@@ -117,7 +119,8 @@ export function TceReviewPage() {
             </button>
           )}
 
-          {(status === 'submitted' || status === 'approved') && (
+          {caseClosed && <p className="muted small">Processo encerrado: o documento não pode mais ser alterado.</p>}
+          {!caseClosed && (status === 'submitted' || status === 'approved') && (
             <form
               className="form"
               onSubmit={(e) => {

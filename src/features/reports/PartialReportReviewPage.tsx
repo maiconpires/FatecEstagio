@@ -20,6 +20,8 @@ export function PartialReportReviewPage() {
   const { id: caseId, reportId } = useParams()
   const report = usePartialReport(reportId)
   const kase = useCase(caseId)
+  // Processo encerrado/rescindido: os documentos não mudam mais (trava no banco).
+  const caseClosed = ['completed', 'terminated_early'].includes(kase.data?.status ?? '')
   const queryClient = useQueryClient()
   const [reason, setReason] = useState('')
 
@@ -89,7 +91,8 @@ export function PartialReportReviewPage() {
               {approve.isPending ? 'Aprovando…' : 'Aprovar o relatório'}
             </button>
           )}
-          {(r.status === 'submitted' || r.status === 'approved') && (
+          {caseClosed && <p className="muted small">Processo encerrado: o documento não pode mais ser alterado.</p>}
+          {!caseClosed && (r.status === 'submitted' || r.status === 'approved') && (
             <form
               className="form"
               onSubmit={(e) => {

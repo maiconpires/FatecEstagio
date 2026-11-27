@@ -207,6 +207,34 @@ const FINAL = {
   paragraphs: [],
 }
 
+// Avaliação de Desempenho do Estagiário (T035). Preenchida à mão pelo supervisor: o
+// sistema só traz a identificação e os dados do Termo de Encerramento (do relatório
+// final aprovado). Letras, S/N, comentários e o "aprovado/reprovado" saem em branco.
+const AVALIACAO = {
+  fields: [
+    ['número RA', '{estagiario_ra}'],
+    ['nome completo', '{estagiario_nome}'],
+    [ESCOLHER, '{curso}'],
+    [ESCOLHER, '{semestre}'],
+    ['Local', '{setor_estagio}'],
+    ['nome completo', '{supervisor_nome}'],
+    ...Array.from({ length: 12 }, () => ['LETRA', '']),
+    [CLIQUE, '{espaco_comentarios}'],
+    ...Array.from({ length: 4 }, () => ['LETRA', '']),
+    [CLIQUE, '{espaco_expectativas}'],
+    ['nome completo', '{estagiario_nome}'],
+    ['Local', '{setor_estagio}'],
+    ['Data inicial ', '{periodo_inicio} '], // o espaço antes do "e" fica dentro do campo no modelo
+    ['Data final', '{periodo_fim}'],
+    ['X', '{total_horas}'],
+    [CLIQUE, '____________'],
+    ['Nome da Empresa', '{concedente_nome}'],
+    [X, X],
+    ['NOME DO ESTAGIÁRIO', '{estagiario_nome}'],
+  ],
+  paragraphs: [],
+}
+
 const TEMPLATES = {
   'tce-anexo-a.docx': {
     src: 'Modelo ANEXO A - Termo-de-Compromisso-de-Estagio-nao-Obrigatorio-Remunerado-3.docx',
@@ -239,6 +267,10 @@ const TEMPLATES = {
   'relatorio-final.docx': {
     src: 'Modelo Relatorio-Final.docx',
     ...FINAL,
+  },
+  'avaliacao-desempenho.docx': {
+    src: 'Modelo Avaliacao-Desempenho-do-Estagiario.docx',
+    ...AVALIACAO,
   },
 }
 

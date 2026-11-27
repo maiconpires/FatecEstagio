@@ -130,6 +130,7 @@ const QUEUE: { kind: QueueItem['kind']; status: QueueItem['status']; title: stri
   { kind: 'report', status: 'submitted', title: 'Relatórios parciais aguardando sua análise' },
   { kind: 'final', status: 'submitted', title: 'Relatórios finais aguardando sua análise' },
   { kind: 'tce', status: 'approved', title: 'TCEs aprovados — aguardando a entrega do TCE assinado' },
+  { kind: 'final', status: 'approved', title: 'Relatórios finais aprovados — aguardando avaliação e encerramento' },
   { kind: 'tce', status: 'changes_requested', title: 'TCEs com o aluno para correção' },
   { kind: 'pae', status: 'changes_requested', title: 'PAEs com o aluno para correção' },
   { kind: 'report', status: 'changes_requested', title: 'Relatórios parciais com o aluno para correção' },
@@ -144,7 +145,10 @@ function DocumentQueue() {
   return (
     <section className="card">
       {QUEUE.map(({ kind, status, title, empty }) => {
-        const items = queue.data.filter((t) => t.kind === kind && t.status === status)
+        // Relatório final aprovado só fica na fila até o estágio ser encerrado.
+        const items = queue.data.filter(
+          (t) => t.kind === kind && t.status === status && !(kind === 'final' && t.case_status === 'completed'),
+        )
         if (items.length === 0 && !empty) return null
         return (
           <div key={`${kind}-${status}`}>
