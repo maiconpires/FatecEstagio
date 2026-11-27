@@ -112,8 +112,9 @@ Não é um "formulário" preenchido, mas um anexo obrigatório (cópia da apóli
 exigido por lei (Lei 11.788/08, art. 9º, IV) e citado dentro do próprio TCE.
 
 **Regras de negócio**
-- RN-SEG-01: o sistema não libera o status "TCE completo" enquanto não houver (a) os
-  dados da apólice preenchidos no TCE **e** (b) o arquivo da cópia da apólice anexado.
+- RN-SEG-01: o TCE só pode ser enviado para análise com o número da apólice e a
+  seguradora preenchidos (são campos do documento). A cópia da apólice segue em papel
+  com o TCE; anexá-la no sistema é opcional (revisado em 2026-11-27 — ver §8).
 
 ### 3.4 Relatório de Atividades Parcial
 
@@ -403,13 +404,12 @@ RTCE), reconhecimento de firma quando exigido, e devolução à Secretaria. O si
 acompanha esse trâmite passo a passo — só registra o resultado quando alguém faz
 upload do documento assinado digitalizado.
 
-O **TCE**, o **TATCE** e o **RTCE** não têm "parecer de aprovação" dentro do sistema da
-mesma forma — eles representam assinatura física tripartite; o sistema trata o estado
-deles como **Gerado → Aguardando assinaturas → Assinado/Anexado**, confirmado quando o
-aluno ou o Coordenador de Estágio faz upload do documento assinado digitalizado. Ainda
-assim, o Coordenador de Estágio pode fazer uma **pré-análise** do TCE/PAE antes de
-liberar a geração do documento para impressão (ver RF-02/RF-03), equivalente a um
-"aprovado" informal que destrava o botão de gerar o arquivo.
+O **TCE** segue o fluxo próprio definido em §8 ("Fluxo do TCE", 2026-11-27): a
+análise do coordenador sobre o espelho no sistema é **obrigatória** e é ela que libera
+a impressão; a assinatura é registrada pelo coordenador, sem upload. (A redação
+anterior — "Gerado → Aguardando assinaturas → Assinado/Anexado", confirmado por
+upload — foi substituída.) TATCE e RTCE serão alinhados ao mesmo modelo quando forem
+implementados.
 
 ## 7. Requisitos funcionais
 
@@ -538,6 +538,46 @@ idem). Em aberto, para decisão do solicitante:
   CPS) — preferida; (2) primeiro acesso validando RA + CPF + data de nascimento contra
   `student_roster` e senha escolhida pelo aluno. **Descartado**: RA como senha (o RA
   não é segredo — permitiria um colega acessar dados pessoais de outro).
+
+### Fluxo do TCE e papel dos uploads (2026-11-27)
+
+O fluxo vai **do sistema para o papel**, não do papel para o sistema: ninguém precisa
+digitalizar documentos assinados para o processo andar.
+
+- **Estados do TCE**: Rascunho → **Em análise** (aluno envia; não edita mais) →
+  **Correção solicitada** (coordenador, motivo obrigatório; volta editável para o
+  aluno, que reenvia) ou **Aprovado** (coordenador dá o aval sobre o **espelho** — o
+  próprio documento renderizado no sistema). Só com o TCE aprovado o aluno baixa o
+  `.docx` para imprimir e colher assinaturas, carimbos e reconhecimentos de firma. O
+  coordenador pode reabrir um TCE aprovado pedindo correção. **Assinado**: o
+  coordenador registra a entrega do TCE assinado (data), sem upload.
+- **Estados do processo**: com o TCE registrado como assinado, o processo passa a
+  **Arquivado temporariamente** — o hiato entre a entrega do TCE e o fim das
+  atividades (status `active`; prorrogação = `extended`). **Encerrado** (`completed`)
+  só depois da entrega dos demais documentos: Relatório Parcial (quando o estágio
+  passa de 6 meses), Relatório Final e Avaliação do Supervisor.
+- **Uploads** (RF-04) continuam existindo, mas só como **apoio** à análise do
+  coordenador: nenhuma transição depende deles. Ao pedir correção, o coordenador pode
+  pedir que o aluno suba a digitalização de algum documento.
+- **Congelamento (RN-IMP-08)**: os dados do aluno e da concedente são copiados a cada
+  envio para análise e ficam definitivos na aprovação — o coordenador aprova
+  exatamente o que será impresso; reimpressões usam a cópia aprovada.
+- **Apólice (RN-SEG-01)**: no sistema, só número e seguradora (preenchem o TCE).
+
+### PAE (2026-11-27)
+
+- O PAE só fica disponível com o **TCE aprovado** (substitui a RN-PAE-02 "em
+  separado"): concedente, horário, bolsa, vigência (= período previsto) e dados do
+  aluno vêm da cópia aprovada do TCE. Se o coordenador reabrir o TCE, o PAE em análise
+  ou aprovado volta junto para correção.
+- Mesmo fluxo do TCE: Rascunho → Em análise → Correção solicitada (motivo obrigatório,
+  inclusive no "reprovado" da RN-PAE-03) ou Aprovado, que libera a impressão.
+- **Início válido (RN-PAE-01)**: a data mais tardia entre a aprovação do PAE e o início
+  da vigência do TCE, gravada automaticamente quando o PAE está aprovado **e** o TCE
+  assinado; reabrir o PAE apaga a data.
+- **Semestre**: informado pelo aluno no PAE (pré-preenchido pelo cadastro quando
+  houver), já que o SIGA não traz o dado.
+- **Período real de execução**: sai em branco no documento, para preencher à mão.
 
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

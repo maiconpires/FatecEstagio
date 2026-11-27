@@ -15,14 +15,23 @@ const TCE_COLS = [
 ] as const
 const TIME_COLS = new Set<string>(['work_start', 'work_end', 'break_start', 'break_end'])
 
-export type TceStatus = 'draft' | 'generated' | 'awaiting_signatures' | 'signed'
+/** Fluxo do TCE (spec §8, 2026-11-27; migração 20261127010000_tce_review_flow). */
+export type TceStatus = 'draft' | 'submitted' | 'changes_requested' | 'approved' | 'signed'
 
 export const TCE_STATUS_LABEL: Record<TceStatus, string> = {
   draft: 'Rascunho',
-  generated: 'Gerado',
-  awaiting_signatures: 'Aguardando assinaturas',
+  submitted: 'Em análise',
+  changes_requested: 'Correção solicitada',
+  approved: 'Aprovado para impressão',
   signed: 'Assinado',
 }
+
+/** "2027-02-01" ou timestamp → "01/02/2027" (data pura sem cair no dia anterior pelo fuso). */
+export const fmtDate = (iso: string) =>
+  new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('pt-BR')
+
+/** Só nesses estados o aluno edita (o banco recusa nos demais). */
+export const isEditableTce = (status: TceStatus | undefined) => !status || status === 'draft' || status === 'changes_requested'
 
 export type TceRecord = {
   id: string
@@ -30,8 +39,15 @@ export type TceRecord = {
   annex_type: Annex
   company_tax_id_type: TaxIdType
   status: TceStatus
-  /** 1ª geração (quando os dados do aluno foram congelados — RN-IMP-08). */
+  /** Motivo da última correção pedida pelo coordenador. */
+  review_note: string | null
+  submitted_at: string | null
+  approved_at: string | null
+  /** Data da assinatura, registrada pelo coordenador. */
+  signed_on: string | null
+  /** 1ª impressão do documento aprovado. */
   generated_at: string | null
+  updated_at: string
   company: { id: string } & Record<(typeof COMPANY_COLS)[number], string | null>
 } & Record<Exclude<(typeof TCE_COLS)[number], 'weekly_hours' | 'monthly_stipend'>, string | null> & {
   weekly_hours: number | null
@@ -46,7 +62,7 @@ export function useTce(caseId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase!
         .from('tce_documents')
-        .select(`id, case_id, annex_type, company_tax_id_type, status, generated_at, ${TCE_COLS.join(', ')}, company:companies(id, ${COMPANY_COLS.join(', ')})`)
+        .select(`id, case_id, annex_type, company_tax_id_type, status, review_note, submitted_at, approved_at, signed_on, generated_at, updated_at, ${TCE_COLS.join(', ')}, company:companies(id, ${COMPANY_COLS.join(', ')})`)
         .eq('case_id', caseId!)
         .maybeSingle()
       if (error) throw error
@@ -273,22 +289,75 @@ export function missingForGeneration(f: TceForm, annex: Annex | null): string[] 
   return missing
 }
 
-// ---------------------------------------------------------------- geração (T014)
+// ---------------------------------------------------------------- fluxo (T014/T016)
+const rpc = async (fn: string, args: Record<string, unknown>) => {
+  const { data, error } = await supabase!.rpc(fn, args)
+  if (error) throw error
+  return data
+}
+
+export type TceDocumentData = GeneratedTce & { pending: string[] }
+
 /**
- * Gera e baixa o .docx do TCE. A rpc confere as pendências no banco, congela os dados
- * do aluno na 1ª geração e devolve tudo o que o documento usa; o template é baixado
- * antes, para não marcar o TCE como gerado se o arquivo não puder ser montado.
+ * Dados do espelho, sem efeito colateral: em rascunho/correção, os atuais (com as
+ * pendências); nos demais estados, a cópia enviada/aprovada.
  */
-export async function generateTceDocument(caseId: string, current: Pick<TceRecord, 'annex_type' | 'company_tax_id_type'>) {
+export const fetchTceDocumentData = async (caseId: string) =>
+  (await rpc('tce_document_data', { p_case: caseId })) as TceDocumentData
+
+/** Aluno envia para análise (o banco confere pendências e vigência e copia os dados). */
+export const submitTce = (caseId: string) => rpc('submit_tce', { p_case: caseId })
+
+/** Coordenador: aprovar ou pedir correção (motivo obrigatório). */
+export const reviewTce = (caseId: string, decision: 'approve' | 'request_changes', reason?: string) =>
+  rpc('review_tce', { p_case: caseId, p_decision: decision, p_reason: reason ?? null })
+
+/** Coordenador registra a entrega do TCE assinado (processo vai a "Arquivado temporariamente"). */
+export const registerTceSigned = (caseId: string, signedOn: string) =>
+  rpc('register_tce_signed', { p_case: caseId, p_signed_on: signedOn })
+
+/** Preenche o template com os dados devolvidos pela rpc (docxtemplater sob demanda). */
+export async function buildTceBlob(data: GeneratedTce, today = new Date()) {
+  const doc = buildTceDocument(data, today)
+  const { fillTemplate, loadTemplate, toDocxBlob } = await import('../../lib/docgen/render.ts')
+  return { blob: toDocxBlob(fillTemplate(await loadTemplate(doc.templateFile), doc.data)), fileName: doc.fileName }
+}
+
+/** Baixa o .docx do TCE aprovado (a rpc recusa antes da aprovação). */
+export async function downloadTce(caseId: string, current: Pick<TceRecord, 'annex_type' | 'company_tax_id_type'>) {
   const expected = tceTemplateFile(current.annex_type, current.company_tax_id_type)
   if (!expected) throw new Error('Não há modelo oficial de TCE para esta combinação — procure a coordenação de estágio.')
-  // docxtemplater só é baixado quando alguém gera um documento.
+  // Template baixado antes da rpc, para não registrar a impressão se ele falhar.
   const { downloadBlob, fillTemplate, loadTemplate, toDocxBlob } = await import('../../lib/docgen/render.ts')
   const template = await loadTemplate(expected)
-
-  const { data, error } = await supabase!.rpc('generate_tce', { p_case: caseId })
-  if (error) throw error
-  const doc = buildTceDocument(data as GeneratedTce, new Date())
+  const data = (await rpc('generate_tce', { p_case: caseId })) as GeneratedTce
+  const doc = buildTceDocument(data, new Date())
   const content = doc.templateFile === expected ? template : await loadTemplate(doc.templateFile)
   downloadBlob(toDocxBlob(fillTemplate(content, doc.data)), doc.fileName)
+}
+
+export type ReviewEvent = {
+  id: string
+  from_status: string | null
+  to_status: string
+  reason: string | null
+  created_at: string
+  subject_table: 'tce_documents' | 'internship_cases'
+}
+
+/** Histórico do processo (RF-12), mais recente primeiro. */
+export function useReviewEvents(caseId: string | undefined) {
+  return useQuery({
+    queryKey: ['review-events', caseId],
+    enabled: !!caseId && !!supabase,
+    queryFn: async () => {
+      const { data, error } = await supabase!
+        .from('review_events')
+        .select('id, from_status, to_status, reason, created_at, subject_table')
+        .eq('case_id', caseId!)
+        .order('created_at', { ascending: false })
+      if (error) throw error
+      return data as ReviewEvent[]
+    },
+  })
 }

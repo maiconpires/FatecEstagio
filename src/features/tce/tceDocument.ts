@@ -5,14 +5,15 @@
 import { formatCnpj, formatCpf, formatMoney } from '../../lib/br.ts'
 import { moneyToWords, numberToWords } from '../../lib/docgen/extenso.ts'
 import { tceTemplateFile, type Annex, type TaxIdType } from '../cases/annex.ts'
+import type { TceStatus } from './tceData.ts'
 
 type Text = string | null
 
 export type GeneratedTce = {
   annex_type: Annex
   company_tax_id_type: TaxIdType
-  status: 'generated' | 'awaiting_signatures' | 'signed'
-  generated_at: string
+  status: TceStatus
+  generated_at: string | null
   student: {
     ra: string
     full_name: string
@@ -124,7 +125,7 @@ function req<T>(value: T | null | undefined, label: string): T {
 
 export type TceDocument = { templateFile: string; fileName: string; data: Record<string, string> }
 
-/** Monta o documento a partir do retorno da rpc. `today` = data da assinatura impressa. */
+/** Monta o documento a partir do retorno da rpc. `today` = data impressa no local da assinatura. */
 export function buildTceDocument(g: GeneratedTce, today: Date): TceDocument {
   const { student: s, company: c, tce: t, institution: inst } = g
   const templateFile = tceTemplateFile(g.annex_type, g.company_tax_id_type)
@@ -183,3 +184,6 @@ export function buildTceDocument(g: GeneratedTce, today: Date): TceDocument {
 
   return { templateFile, fileName: `TCE-Anexo-${g.annex_type}-${s.ra}.docx`, data }
 }
+
+// Reaproveitados pelos demais documentos (PAE…).
+export { hour as formatDocHour, date as formatDocDate, req as requireValue, MONTHS }

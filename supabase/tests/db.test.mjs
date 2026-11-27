@@ -193,21 +193,22 @@ ok((await as(u2, `insert into public.tce_documents (case_id, company_id, start_d
 const caseEq = (await as(u1, `insert into public.internship_cases (modality) values ('equivalence') returning id`)).rows[0].id
 ok(/convencional/.test(await asFails(u1, `insert into public.tce_documents (case_id, company_id) values ($1, $2)`, [caseEq, compA])), 'processo de equivalência não tem TCE')
 
-ok(/T016/.test(await asFails(u1, `update public.tce_documents set status = 'signed' where case_id = $1`, [caseA.id])), 'aluno não marca o TCE como assinado')
-
-console.log('\n# generate_tce (T014)')
-const genSql = `select public.generate_tce($1) r`
-ok(/botão de gerar/.test(await asFails(u1, `update public.tce_documents set status = 'generated' where case_id = $1`, [caseA.id])), 'aluno não marca "gerado" por UPDATE direto')
-ok(/botão de gerar/.test(await asFails(coord, `update public.tce_documents set status = 'generated' where case_id = $1`, [caseA.id])), 'nem o coordenador')
-ok(/sistema/.test(await asFails(u1, `update public.tce_documents set status = 'awaiting_signatures' where case_id = $1`, [caseA.id])), 'aluno não muda o status do TCE')
-ok(/configurados/.test(await asFails(u1, genSql, [caseA.id])), 'sem os dados da Fatec configurados, a geração é recusada')
+console.log('\n# fluxo do TCE: espelho, envio, análise, assinatura, impressão (T016/T020)')
+const q = (fn, n) => `select public.${fn}(${Array.from({ length: n }, (_, i) => `$${i + 1}`).join(', ')}) r`
+const tceRow = async () => (await sys(`select * from public.tce_documents where case_id = $1`, [caseA.id])).rows[0]
+ok((await asFails(u1, `update public.tce_documents set status = 'submitted' where case_id = $1`, [caseA.id])) !== null, 'aluno não muda o status por UPDATE (sem grant na coluna)')
+ok(await asFails(coord, `update public.tce_documents set status = 'approved' where case_id = $1`, [caseA.id]) !== null, 'nem o coordenador')
+ok(/configurados/.test(await asFails(u1, q('tce_document_data', 1), [caseA.id])), 'sem os dados da Fatec configurados, não há espelho')
 await sys(`insert into public.institution_settings (unit_coordinator_name, unit_coordinator_cpf, unit_coordinator_email) values ('Diretor Exemplo', '000.111.222-33', 'dir@fatec')`)
 ok(await asFails(u1, `select * from public.institution_settings`) !== null, 'cliente não lê institution_settings diretamente')
+ok(await asFails(u1, `select public.tce_pending(t, '{}', '{}') from public.tce_documents t`) !== null, 'funções internas não são chamáveis pelo cliente')
 
-const missingMsg = await asFails(u1, genSql, [caseA.id])
-ok(/Faltam dados/.test(missingMsg) && /Seguradora/.test(missingMsg) && /RG do aluno/.test(missingMsg) && /Endereço do aluno/.test(missingMsg) && !/bolsa/.test(missingMsg),
-  `geração com pendências é recusada e lista o que falta: ${missingMsg}`)
-ok((await as(u1, `select status, student_snapshot from public.tce_documents where case_id = $1`, [caseA.id])).rows[0].student_snapshot === null, 'geração recusada não grava snapshot')
+const draftData = (await as(u1, q('tce_document_data', 1), [caseA.id])).rows[0].r
+ok(draftData.pending.includes('Seguradora') && draftData.pending.includes('RG do aluno (cadastro da secretaria)') && !draftData.pending.some((p) => /bolsa/.test(p)),
+  `espelho do rascunho lista as pendências: ${draftData.pending.join('; ')}`)
+const missingMsg = await asFails(u1, q('submit_tce', 1), [caseA.id])
+ok(/Faltam dados para enviar/.test(missingMsg) && /Endereço do aluno/.test(missingMsg), 'envio com pendências é recusado')
+ok((await tceRow()).status === 'draft', 'envio recusado não muda nada')
 
 await sys(`update public.student_roster set rg = '11.111.111-1' where ra = '1'`)
 await as(u1, `update public.student_profile_details set address_street = 'Rua Um, 10', address_district = 'Centro' where profile_id = $1`, [u1])
@@ -219,41 +220,149 @@ ok((await asFails(u1, `update public.tce_documents set work_start = '08:00', wor
   'mesmo horário de 2ª a sábado (34h30) comporta 30h')
 await as(u1, `update public.tce_documents set work_start = '08:00', work_end = '14:15', break_start = '11:00', break_end = '11:15', last_weekday = 'fri', weekly_hours = 30, insurance_policy_number = 'AP-1', insurance_company = 'Seguradora X' where case_id = $1`, [caseA.id])
 
-// A vigência é relativa a hoje: o teste não pode depender da data em que roda.
-await as(u1, `update public.tce_documents set start_date = (now() at time zone 'America/Sao_Paulo')::date - 1, end_date = current_date + 180 where case_id = $1`, [caseA.id])
-ok(/já passou/.test(await asFails(u1, genSql, [caseA.id])), 'vigência começando antes de hoje: geração recusada (constitution §4)')
-await as(u1, `update public.tce_documents set start_date = current_date + 10 where case_id = $1`, [caseA.id])
+// Vigência relativa a hoje (fuso de São Paulo): o teste não depende da data em que roda.
+const spToday = `(now() at time zone 'America/Sao_Paulo')::date`
+await as(u1, `update public.tce_documents set start_date = ${spToday} - 1, end_date = ${spToday} + 180 where case_id = $1`, [caseA.id])
+ok(/já passou/.test(await asFails(u1, q('submit_tce', 1), [caseA.id])), 'vigência começando antes de hoje: envio recusado (constitution §4)')
+await as(u1, `update public.tce_documents set start_date = ${spToday} + 10 where case_id = $1`, [caseA.id])
 
-ok(await asFails(u2, genSql, [caseA.id]) !== null, 'aluno não gera TCE de outro')
-ok(await asFails(admin, genSql, [caseA.id]) !== null, 'admin não gera TCE')
-const gen1 = (await as(u1, genSql, [caseA.id])).rows[0].r
-ok(gen1.status === 'generated' && gen1.annex_type === 'C' && gen1.company_tax_id_type === 'cpf' && gen1.generated_at,
-  `1ª geração marca "gerado": ${JSON.stringify({ s: gen1.status, a: gen1.annex_type, t: gen1.company_tax_id_type })}`)
-ok(gen1.student.rg === '11.111.111-1' && gen1.student.full_name === 'Ana Silva' && gen1.student.address_street === 'Rua Um, 10' && gen1.student.course === 'DSM',
-  'snapshot do aluno = cadastro + dados complementares (RN-IMP-08)')
-ok(gen1.company.legal_name === 'Pessoa Física' && gen1.company.created_by === undefined && gen1.tce.insurance_company === 'Seguradora X',
-  'devolve concedente (sem campos internos) e dados do TCE')
-ok(gen1.institution.unit_coordinator_name === 'Diretor Exemplo' && gen1.institution.signature_place === 'Mococa/SP', 'devolve o bloco de assinatura da Fatec')
+ok((await as(u1, q('tce_document_data', 1), [caseA.id])).rows[0].r.pending.length === 0, 'espelho do rascunho completo não tem pendências')
+ok(/aprovado pelo coordenador/.test(await asFails(u1, q('generate_tce', 1), [caseA.id])), 'rascunho não é impresso')
+ok(await asFails(coord, q('submit_tce', 1), [caseA.id]) !== null, 'coordenador não envia pelo aluno')
+ok(await asFails(u2, q('submit_tce', 1), [caseA.id]) !== null, 'aluno não envia TCE de outro')
+await as(u1, q('submit_tce', 1), [caseA.id])
+let row = await tceRow()
+ok(row.status === 'submitted' && row.submitted_at && row.student_snapshot.rg === '11.111.111-1' && row.company_snapshot.address === 'Rua Dois, 20' && row.company_snapshot.created_by === undefined,
+  'envio: em análise, com cópia do aluno e da concedente')
+ok(/em análise/.test(await asFails(u1, `update public.tce_documents set weekly_hours = 20 where case_id = $1`, [caseA.id])), 'TCE em análise não é alterado pelo aluno')
+ok(/em análise/.test(await asFails(coord, `update public.tce_documents set weekly_hours = 20 where case_id = $1`, [caseA.id])), 'nem pelo coordenador')
+ok(/não mudam/.test(await asFails(u1, `update public.internship_cases set is_mandatory = false, is_paid = true where id = $1`, [caseA.id])), 'obrigatoriedade/remuneração travam em análise')
+ok(/já foi enviado/.test(await asFails(u1, q('submit_tce', 1), [caseA.id])), 'não reenvia o que já está em análise')
 
 await sys(`update public.student_roster set rg = '99.999.999-9' where ra = '1'`)
 await as(u1, `update public.companies set address = 'Rua Nova, 30' where id = $1`, [compCpf])
-await as(u1, `update public.tce_documents set weekly_hours = 20 where case_id = $1`, [caseA.id])
-const gen2 = (await as(coord, genSql, [caseA.id])).rows[0].r
-ok(gen2.student.rg === '11.111.111-1' && gen2.generated_at === gen1.generated_at, 'reemissão usa o snapshot do aluno da 1ª geração, não o cadastro atual')
-ok(gen2.company.address === 'Rua Nova, 30' && Number(gen2.tce.weekly_hours) === 20, 'antes de assinar, reemissão usa concedente e TCE atuais')
-ok(gen2.status === 'generated', 'coordenador do curso também gera')
+const mirror = (await as(coord, q('tce_document_data', 1), [caseA.id])).rows[0].r
+ok(mirror.student.rg === '11.111.111-1' && mirror.company.address === 'Rua Dois, 20' && mirror.institution.unit_coordinator_name === 'Diretor Exemplo',
+  'espelho do coordenador mostra a cópia enviada, não o cadastro atual')
+ok((await asFails(u2, q('tce_document_data', 1), [caseA.id])) !== null && (await asFails(admin, q('tce_document_data', 1), [caseA.id])) !== null,
+  'outro aluno e admin não veem o espelho')
 
-ok(/gerado/.test(await asFails(u1, `update public.internship_cases set is_mandatory = false, is_paid = true where id = $1`, [caseA.id])), 'obrigatoriedade/remuneração travam depois do TCE gerado')
-await as(coord, `update public.tce_documents set status = 'signed' where case_id = $1`, [caseA.id])
-await as(coord, `update public.internship_cases set status = 'active' where id = $1`, [caseA.id])
-ok((await as(u1, `select c.status cs, t.status ts from public.internship_cases c join public.tce_documents t on t.case_id = c.id where c.id = $1`, [caseA.id])).rows[0].ts === 'signed', 'coordenador marca TCE assinado e ativa o processo')
-ok(/assinado/.test(await asFails(u1, `update public.tce_documents set weekly_hours = 20 where case_id = $1`, [caseA.id])), 'TCE assinado não é alterado pelo aluno')
-await as(u1, `update public.companies set address = 'Endereço depois da assinatura' where id = $1`, [compCpf])
-const gen3 = (await as(u1, genSql, [caseA.id])).rows[0].r
-ok(gen3.status === 'signed' && gen3.company.address === 'Rua Nova, 30' && gen3.student.rg === '11.111.111-1', 'TCE assinado: reemissão devolve exatamente o que foi gravado')
-await sys(`select set_config('request.jwt.claim.sub', '', false)`)
-await sys(`update public.tce_documents set status = 'signed' where case_id = $1`, [caseU2])
-ok(/sem ter sido gerado/.test(await asFails(u2, genSql, [caseU2])), 'TCE assinado sem geração prévia não é reemitido')
+ok(await asFails(u1, q('review_tce', 2), [caseA.id, 'approve']) !== null, 'aluno não aprova o próprio TCE')
+ok(/motivo/.test(await asFails(coord, q('review_tce', 3), [caseA.id, 'request_changes', '  '])), 'correção exige motivo')
+await as(coord, q('review_tce', 3), [caseA.id, 'request_changes', 'Envie a apólice digitalizada e confira o endereço.'])
+row = await tceRow()
+ok(row.status === 'changes_requested' && row.review_note === 'Envie a apólice digitalizada e confira o endereço.', 'correção solicitada volta ao aluno com o motivo')
+await as(u1, `update public.tce_documents set insurance_policy_number = 'AP-2' where case_id = $1`, [caseA.id])
+ok((await tceRow()).insurance_policy_number === 'AP-2', 'em correção o aluno edita de novo')
+await as(u1, q('submit_tce', 1), [caseA.id])
+row = await tceRow()
+ok(row.status === 'submitted' && row.student_snapshot.rg === '99.999.999-9' && row.company_snapshot.address === 'Rua Nova, 30', 'reenvio copia os dados atuais de novo')
+
+await as(coord, q('review_tce', 2), [caseA.id, 'approve'])
+row = await tceRow()
+ok(row.status === 'approved' && row.approved_by === coord && row.approved_at && row.review_note === null, 'coordenador aprova')
+const gen1 = (await as(u1, q('generate_tce', 1), [caseA.id])).rows[0].r
+ok(gen1.status === 'approved' && gen1.annex_type === 'C' && gen1.company_tax_id_type === 'cpf' && gen1.generated_at && gen1.student.rg === '99.999.999-9' && gen1.tce.insurance_policy_number === 'AP-2',
+  'aprovado: aluno imprime a partir da cópia aprovada')
+await sys(`update public.student_roster set rg = '00.000.000-0' where ra = '1'`)
+const gen2 = (await as(coord, q('generate_tce', 1), [caseA.id])).rows[0].r
+ok(gen2.student.rg === '99.999.999-9' && gen2.generated_at === gen1.generated_at, 'reimpressão usa a mesma cópia; 1ª impressão fica registrada')
+
+ok(await asFails(u1, q('register_tce_signed', 2), [caseA.id, '2026-01-01']) !== null, 'aluno não registra a assinatura')
+ok(/futura/.test(await asFails(coord, `select public.register_tce_signed($1, ${spToday} + 1)`, [caseA.id])), 'assinatura com data futura é recusada')
+ok(/anterior à aprovação/.test(await asFails(coord, `select public.register_tce_signed($1, ${spToday} - 30)`, [caseA.id])), 'assinatura antes da aprovação é recusada')
+await as(coord, `select public.register_tce_signed($1, ${spToday})`, [caseA.id])
+const signedRow = (await as(u1, `select t.status ts, t.signed_on, c.status cs from public.tce_documents t join public.internship_cases c on c.id = t.case_id where c.id = $1`, [caseA.id])).rows[0]
+ok(signedRow.ts === 'signed' && signedRow.signed_on && signedRow.cs === 'active', 'assinatura registrada: TCE assinado e processo "arquivado temporariamente" (active)')
+ok(/assinado/.test(await asFails(u1, `update public.tce_documents set weekly_hours = 20 where case_id = $1`, [caseA.id])), 'TCE assinado não é alterado')
+ok(/aprovado/.test(await asFails(coord, q('review_tce', 3), [caseA.id, 'request_changes', 'x'])), 'TCE assinado não volta para correção')
+ok((await as(u1, q('generate_tce', 1), [caseA.id])).rows[0].r.status === 'signed', 'TCE assinado pode ser reimpresso')
+
+const events = (await as(u1, `select subject_table, from_status, to_status, reason, actor_id from public.review_events where case_id = $1 order by created_at, id`, [caseA.id])).rows
+const trail = events.map((e) => `${e.from_status}>${e.to_status}`).join(' ')
+ok(['draft>submitted', 'submitted>changes_requested', 'changes_requested>submitted', 'submitted>approved', 'approved>signed', 'open>active'].every((t) => trail.includes(t)),
+  `review_events registra cada transição: ${trail}`)
+ok(events.find((e) => e.to_status === 'changes_requested').reason.startsWith('Envie a apólice') && events.find((e) => e.to_status === 'submitted').actor_id === u1,
+  'evento guarda motivo e autor')
+ok((await as(u2, `select count(*)::int n from public.review_events`)).rows[0].n === 0, 'aluno não vê histórico de outro')
+ok(await asFails(u1, `insert into public.review_events (case_id, subject_table, subject_id, to_status, actor_id) values ($1, 'tce_documents', $1, 'approved', $2)`, [caseA.id, u1]) !== null,
+  'cliente não grava review_events')
+
+console.log('\n# PAE (T017) e início válido (T018)')
+const paeRow = async (cid) => (await sys(`select * from public.pae_documents where case_id = $1`, [cid])).rows[0]
+const validStart = async (cid) => (await sys(`select valid_start_date::text v from public.internship_cases where id = $1`, [cid])).rows[0].v
+const spDate = async (days) => (await sys(`select (${spToday} + ${days})::text d`)).rows[0].d
+const spMonth = async (days) => (await sys(`select to_char(${spToday} + ${days}, 'YYYY-MM') m`)).rows[0].m
+const paeFields = `student_semester = '4º', department = 'TI', supervisor_name = 'Sueli', supervisor_role = 'Analista', supervisor_phone = '(19) 3656-0001', supervisor_email = 'sueli@x.com', plan_defined_on = ${spToday}`
+const item = (start, end) => JSON.stringify([{ activity: 'Levantamento', description: 'Entrevistas', expected_result: 'Requisitos', period_start: start, period_end: end }])
+
+// caseB: obrigatório remunerado (Anexo B) com a concedente CNPJ do aluno.
+const caseB = (await as(u1, `insert into public.internship_cases (modality, is_mandatory, is_paid) values ('conventional', true, true) returning id`)).rows[0].id
+await as(u1, `update public.companies set address = 'Rua A, 1', address_district = 'Centro', address_zip = '13730-000', address_city = 'Mococa', address_state = 'SP', legal_rep_name = 'Rep A', legal_rep_role = 'Sócio' where id = $1`, [compA])
+await as(u1, `insert into public.tce_documents (case_id, company_id, monthly_stipend, start_date, end_date, work_start, work_end, break_start, break_end, last_weekday, weekly_hours, insurance_policy_number, insurance_company)
+  values ($1, $2, 1200, ${spToday} + 5, ${spToday} + 100, '08:00', '14:15', '11:00', '11:15', 'fri', 30, 'AP-B', 'Seg B')`, [caseB, compA])
+ok(/depois que o TCE for aprovado/.test(await asFails(u1, `insert into public.pae_documents (case_id) values ($1)`, [caseB])), 'PAE só existe depois do TCE aprovado')
+await as(u1, q('submit_tce', 1), [caseB])
+ok(/depois que o TCE for aprovado/.test(await asFails(u1, `insert into public.pae_documents (case_id) values ($1)`, [caseB])), 'nem com o TCE em análise')
+await as(coord, q('review_tce', 2), [caseB, 'approve'])
+ok(await asFails(coord, `insert into public.pae_documents (case_id) values ($1)`, [caseB]) !== null, 'coordenador não cria o PAE')
+ok(await asFails(u2, `insert into public.pae_documents (case_id) values ($1)`, [caseB]) !== null, 'outro aluno não cria o PAE')
+await as(u1, `insert into public.pae_documents (case_id) values ($1)`, [caseB])
+ok((await paeRow(caseB)).status === 'draft', 'aluno cria o PAE em rascunho com o TCE aprovado')
+
+const pData = (await as(u1, q('pae_document_data', 1), [caseB])).rows[0].r
+ok(pData.pending.includes('Nome do supervisor') && pData.pending.includes('Ao menos uma atividade no cronograma') && pData.pending.includes('Semestre que você está cursando'),
+  `espelho do PAE lista as pendências: ${pData.pending.join('; ')}`)
+ok(pData.company.legal_name === 'Empresa A' && pData.student.ra === '1' && pData.is_mandatory === true && Number(pData.tce.monthly_stipend) === 1200 && pData.annex_type === 'B',
+  'PAE usa os dados do TCE aprovado (concedente, aluno, bolsa)')
+ok((await asFails(u2, q('pae_document_data', 1), [caseB])) !== null && (await asFails(admin, q('pae_document_data', 1), [caseB])) !== null, 'outro aluno e admin não veem o PAE')
+
+const [mFirst, mLast, mAfter] = [await spMonth(5), await spMonth(100), await spMonth(400)]
+await as(u1, `update public.pae_documents set ${paeFields}, schedule_items = $2::jsonb where case_id = $1`, [caseB, item(mFirst, mAfter)])
+ok(/fora da vigência/.test(await asFails(u1, q('submit_pae', 1), [caseB])), 'atividade fora da vigência do TCE é recusada')
+await as(u1, `update public.pae_documents set schedule_items = $2::jsonb where case_id = $1`, [caseB, item(mLast, mFirst)])
+ok(mLast === mFirst || /antes do início/.test(await asFails(u1, q('submit_pae', 1), [caseB])), 'término antes do início é recusado')
+ok(/schedule_items/.test(await asFails(u1, `update public.pae_documents set schedule_items = '{}' where case_id = $1`, [caseB])), 'cronograma tem de ser uma lista')
+await as(u1, `update public.pae_documents set schedule_items = $2::jsonb where case_id = $1`, [caseB, item(mFirst, mLast)])
+ok(await asFails(coord, q('submit_pae', 1), [caseB]) !== null, 'coordenador não envia o PAE pelo aluno')
+await as(u1, q('submit_pae', 1), [caseB])
+ok((await paeRow(caseB)).status === 'submitted', 'aluno envia o PAE para análise')
+ok(/em análise/.test(await asFails(u1, `update public.pae_documents set department = 'X' where case_id = $1`, [caseB])), 'PAE em análise não é alterado')
+ok(await asFails(u1, `update public.pae_documents set status = 'approved' where case_id = $1`, [caseB]) !== null, 'aluno não muda o status do PAE')
+ok(await asFails(u1, q('review_pae', 2), [caseB, 'approve']) !== null, 'aluno não aprova o próprio PAE')
+ok(/aprovado pelo coordenador/.test(await asFails(u1, q('generate_pae', 1), [caseB])), 'PAE em análise não é impresso')
+await as(coord, q('review_pae', 2), [caseB, 'approve'])
+ok((await paeRow(caseB)).status === 'approved' && (await validStart(caseB)) === null, 'PAE aprovado com o TCE ainda não assinado: início válido continua vazio')
+const pGen = (await as(u1, q('generate_pae', 1), [caseB])).rows[0].r
+ok(pGen.status === 'approved' && pGen.pae.generated_at && pGen.pending.length === 0, 'PAE aprovado é impresso e a 1ª impressão fica registrada')
+
+await as(coord, q('review_tce', 3), [caseB, 'request_changes', 'Confira a bolsa.'])
+const reopened = await paeRow(caseB)
+ok(reopened.status === 'changes_requested' && /TCE foi reaberto/.test(reopened.review_note), 'reabrir o TCE devolve o PAE aprovado para correção')
+ok(/reaberto/.test(await asFails(u1, q('pae_document_data', 1), [caseB])), 'sem TCE aprovado não há espelho do PAE')
+ok(/TCE aprovado/.test(await asFails(u1, q('submit_pae', 1), [caseB])), 'PAE não é reenviado com o TCE reaberto')
+await as(u1, q('submit_tce', 1), [caseB])
+await as(coord, q('review_tce', 2), [caseB, 'approve'])
+await as(u1, q('submit_pae', 1), [caseB])
+await as(coord, q('review_pae', 2), [caseB, 'approve'])
+await as(coord, `select public.register_tce_signed($1, ${spToday})`, [caseB])
+ok((await validStart(caseB)) === (await spDate(5)), 'TCE assinado com o PAE já aprovado antes da vigência: início válido = início da vigência')
+await as(coord, q('review_pae', 3), [caseB, 'request_changes', 'Detalhe as atividades.'])
+ok((await validStart(caseB)) === null, 'PAE reaberto: início válido volta a vazio')
+ok(/em análise ou aprovado/.test(await asFails(coord, q('review_tce', 3), [caseB, 'request_changes', 'x'])), 'TCE assinado não volta para correção')
+
+// caseA: TCE já assinado; a vigência começou antes da aprovação do PAE.
+await sys(`select set_config('app.tce_transition', 'on', false)`)
+await sys(`update public.tce_documents set start_date = ${spToday} - 20 where case_id = $1`, [caseA.id])
+await sys(`select set_config('app.tce_transition', 'off', false)`)
+await as(u1, `insert into public.pae_documents (case_id) values ($1)`, [caseA.id])
+await as(u1, `update public.pae_documents set ${paeFields}, schedule_items = $2::jsonb where case_id = $1`, [caseA.id, item(await spMonth(-20), await spMonth(180))])
+await as(u1, q('submit_pae', 1), [caseA.id])
+await as(coord, q('review_pae', 2), [caseA.id, 'approve'])
+ok((await validStart(caseA.id)) === (await spDate(0)), 'PAE aprovado depois do início da vigência: início válido = data da aprovação (RN-PAE-01)')
+
+const paeTrail = (await as(u1, `select from_status || '>' || to_status t from public.review_events where case_id = $1 and subject_table = 'pae_documents' order by created_at, id`, [caseB])).rows.map((r) => r.t).join(' ')
+ok(paeTrail.startsWith('draft>submitted submitted>approved approved>changes_requested'), `review_events registra o fluxo do PAE: ${paeTrail}`)
 
 console.log('\n# student-photos (Storage)')
 ok((await sys(`select public from storage.buckets where id='student-photos'`)).rows[0]?.public === false, 'bucket de fotos existe e é privado')

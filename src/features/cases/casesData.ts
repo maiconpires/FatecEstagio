@@ -11,18 +11,28 @@ export type CaseSummary = {
   status: CaseStatus
   is_pcd_exception: boolean
   created_at: string
+  /** RN-PAE-01: início válido para a carga horária (PAE aprovado + TCE assinado). */
+  valid_start_date: string | null
   /** TCE do processo, quando já existe (gravado pelo banco com o anexo derivado). */
   tce: { annex_type: Annex; company_tax_id_type: TaxIdType; status: string } | null
+  pae: { status: string } | null
 }
 
 const CASE_SELECT =
-  'id, modality, is_mandatory, is_paid, status, is_pcd_exception, created_at, tce_documents(annex_type, company_tax_id_type, status)'
+  'id, modality, is_mandatory, is_paid, status, is_pcd_exception, created_at, valid_start_date, tce_documents(annex_type, company_tax_id_type, status), pae_documents(status)'
 
-type CaseRow = Omit<CaseSummary, 'tce'> & { tce_documents: CaseSummary['tce'][] | CaseSummary['tce'] }
+type CaseRow = Omit<CaseSummary, 'tce' | 'pae'> & {
+  tce_documents: CaseSummary['tce'][] | CaseSummary['tce']
+  pae_documents: CaseSummary['pae'][] | CaseSummary['pae']
+}
 
-const toSummary = ({ tce_documents, ...c }: CaseRow): CaseSummary => ({
+// 1:1 (case_id unique): o PostgREST pode devolver objeto ou lista.
+const one = <T,>(v: T[] | T | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v)
+
+const toSummary = ({ tce_documents, pae_documents, ...c }: CaseRow): CaseSummary => ({
   ...c,
-  tce: Array.isArray(tce_documents) ? (tce_documents[0] ?? null) : tce_documents,
+  tce: one(tce_documents),
+  pae: one(pae_documents),
 })
 
 /** Processos do aluno logado (a RLS só devolve os dele). */

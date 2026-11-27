@@ -9,7 +9,7 @@ const TEMPLATES_DIR = new URL('../../../templates/', import.meta.url)
 const base: GeneratedTce = {
   annex_type: 'B',
   company_tax_id_type: 'cnpj',
-  status: 'generated',
+  status: 'approved',
   generated_at: '2026-11-26T12:00:00Z',
   student: {
     ra: '1200482123099',

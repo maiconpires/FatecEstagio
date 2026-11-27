@@ -1,8 +1,11 @@
 import { Link, useParams } from 'react-router'
 import { ANNEX_LABEL, CASE_STATUS_LABEL, MODALITY_LABEL, TAX_ID_LABEL, annexFor } from './annex.ts'
 import { useCase } from './casesData.ts'
+import { TCE_STATUS_LABEL, fmtDate, type TceStatus } from '../tce/tceData.ts'
+import { PAE_STATUS_LABEL } from '../pae/paeData.ts'
+import type { PaeStatus } from '../pae/paeDocument.ts'
 
-/** Resumo do processo do aluno. Os passos (TCE, PAE…) entram nas próximas tarefas. */
+/** Resumo do processo do aluno: TCE e PAE (os demais passos entram nas próximas tarefas). */
 export function CasePage() {
   const { id } = useParams()
   const kase = useCase(id)
@@ -13,12 +16,14 @@ export function CasePage() {
 
   const c = kase.data
   const annex = c.tce?.annex_type ?? annexFor(c.is_mandatory, c.is_paid)
+  const tceApproved = c.tce?.status === 'approved' || c.tce?.status === 'signed'
 
   return (
     <>
       <h1>{MODALITY_LABEL[c.modality]}</h1>
       <p className="muted">
         Criado em {new Date(c.created_at).toLocaleDateString('pt-BR')} · {CASE_STATUS_LABEL[c.status]}
+        {c.valid_start_date && <> · início válido para a carga horária: {fmtDate(c.valid_start_date)}</>}
       </p>
 
       {c.modality === 'conventional' && (
@@ -41,6 +46,8 @@ export function CasePage() {
               <>
                 <dt>Concedente</dt>
                 <dd>{TAX_ID_LABEL[c.tce.company_tax_id_type]}</dd>
+                <dt>Situação</dt>
+                <dd>{TCE_STATUS_LABEL[c.tce.status as TceStatus]}</dd>
               </>
             )}
           </dl>
@@ -51,6 +58,30 @@ export function CasePage() {
           </p>
           <p className="muted small">
             Concedente, representante legal, jornada, vigência{c.is_paid ? ', bolsa' : ''} e apólice de seguro.
+          </p>
+        </section>
+      )}
+
+      {c.modality === 'conventional' && (
+        <section className="card">
+          <h2>Plano de Atividades de Estágio (PAE)</h2>
+          {c.pae && (
+            <p>
+              Situação: <strong>{PAE_STATUS_LABEL[c.pae.status as PaeStatus]}</strong>
+            </p>
+          )}
+          {tceApproved || c.pae ? (
+            <p>
+              <Link className="button-link" to={`/aluno/processos/${c.id}/pae`}>
+                {c.pae ? 'Ver / editar o PAE' : 'Preencher o PAE'}
+              </Link>
+            </p>
+          ) : (
+            <p className="muted small">Fica disponível depois que o coordenador aprovar o TCE.</p>
+          )}
+          <p className="muted small">
+            Supervisor, departamento e cronograma de atividades. A contagem oficial do estágio começa com o PAE aprovado
+            e o TCE assinado (RN-PAE-01).
           </p>
         </section>
       )}

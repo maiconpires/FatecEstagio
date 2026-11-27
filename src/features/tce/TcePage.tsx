@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -8,14 +8,18 @@ import { UFS, useOwnRoster, useProfileDetails } from '../student/studentData.ts'
 import { ANNEX_LABEL, TAX_ID_LABEL, annexFor } from '../cases/annex.ts'
 import { useCase } from '../cases/casesData.ts'
 import { officialCourseName } from './tceDocument.ts'
+import { TceMirror } from './TceMirror.tsx'
 import {
   TCE_STATUS_LABEL,
   dailyMinutes,
+  downloadTce,
   emptyTceForm,
+  fmtDate,
   formatMinutes,
-  generateTceDocument,
   generationBlockers,
+  isEditableTce,
   missingForGeneration,
+  submitTce,
   todayIso,
   weeklyHoursNote,
   saveTce,
@@ -25,7 +29,10 @@ import {
   type TceForm,
 } from './tceData.ts'
 
-/** T015: dados da concedente e do TCE, com o que falta para gerar o documento. */
+/**
+ * T015/T016: aluno preenche o TCE, confere o espelho e envia para análise; depois da
+ * aprovação do coordenador, baixa o .docx para imprimir (spec §8, 2026-11-27).
+ */
 export function TcePage() {
   const { id: caseId } = useParams()
   const { profile } = useAuth()
@@ -50,35 +57,30 @@ export function TcePage() {
   const values = useWatch({ control }) as TceForm
   const annex = tce.data?.annex_type ?? (kase.data ? annexFor(kase.data.is_mandatory, kase.data.is_paid) : null)
   const paid = annex === 'A' || annex === 'B'
-  const signed = tce.data?.status === 'signed'
+  const status = tce.data?.status
+  const editable = isEditableTce(status)
+  const [showMirror, setShowMirror] = useState(false)
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['tce', caseId] })
+    queryClient.invalidateQueries({ queryKey: ['case', caseId] })
+    queryClient.invalidateQueries({ queryKey: ['my-cases'] })
+  }
 
   const save = useMutation({
     mutationFn: (f: TceForm) => saveTce(caseId!, tce.data ?? null, f, annex),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['tce', caseId] })
-      queryClient.invalidateQueries({ queryKey: ['case', caseId] })
-      queryClient.invalidateQueries({ queryKey: ['my-cases'] })
-    },
+    onSuccess: refresh,
   })
-
-  const generate = useMutation({
-    mutationFn: () => generateTceDocument(caseId!, tce.data!),
-    // Também em erro: a geração pode ter gravado o status antes de o download falhar.
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['tce', caseId] })
-      queryClient.invalidateQueries({ queryKey: ['my-cases'] })
-    },
-  })
+  const submit = useMutation({ mutationFn: () => submitTce(caseId!), onSuccess: refresh })
+  const download = useMutation({ mutationFn: () => downloadTce(caseId!, tce.data!), onSettled: refresh })
 
   if (kase.isPending || tce.isPending) return <p>Carregando…</p>
   if (kase.error || tce.error) return <p role="alert" className="error">Não foi possível carregar o TCE.</p>
   if (!kase.data || kase.data.modality !== 'conventional') return <p>Processo não encontrado.</p>
 
   const missing = missingForGeneration(values, annex)
-  // Depois da 1ª geração os dados do aluno ficam congelados no TCE (RN-IMP-08).
-  const frozen = !!tce.data?.generated_at
+  // Fora do rascunho/correção, os dados do aluno são os da cópia enviada (RN-IMP-08).
   const course = roster.data?.course
-  const studentMissing = frozen
+  const studentMissing = !editable
     ? []
     : ([
         !roster.data?.rg && 'Seu RG (vem do cadastro da secretaria — procure a secretaria)',
@@ -87,8 +89,7 @@ export function TcePage() {
         !details.data?.address_street && 'Seu endereço (em “Meus dados”)',
         !details.data?.address_city && 'Sua cidade (em “Meus dados”)',
       ].filter(Boolean) as string[])
-  // TCE assinado só é reemitido com o que foi gravado: a data não bloqueia.
-  const blockers = signed ? [] : generationBlockers(values, todayIso())
+  const blockers = editable ? generationBlockers(values, todayIso()) : []
   const ready = !!tce.data && missing.length === 0 && studentMissing.length === 0 && blockers.length === 0
   const hoursNote = weeklyHoursNote(values)
   const daily = dailyMinutes(values)
@@ -99,9 +100,25 @@ export function TcePage() {
       <form className="form" onSubmit={handleSubmit((f) => save.mutate(f))}>
         <h1>Termo de Compromisso de Estágio</h1>
         {annex && <p className="muted">{ANNEX_LABEL[annex]}</p>}
-        {signed && <p className="notice">Este TCE já foi assinado e não pode mais ser alterado.</p>}
+        {status === 'changes_requested' && tce.data?.review_note && (
+          <div className="notice" role="status">
+            <strong>O coordenador de estágio pediu correção:</strong>
+            <p>{tce.data.review_note}</p>
+            <p className="small">Corrija, salve e envie para análise de novo.</p>
+          </div>
+        )}
+        {status === 'submitted' && (
+          <p className="notice">
+            Enviado para análise em {fmtDate(tce.data!.submitted_at!)}. Enquanto o coordenador analisa, o TCE não pode
+            ser alterado.
+          </p>
+        )}
+        {status === 'approved' && <p className="success">TCE aprovado pelo coordenador de estágio: já pode imprimir.</p>}
+        {status === 'signed' && (
+          <p className="notice">TCE assinado em {fmtDate(tce.data!.signed_on!)}. Não pode mais ser alterado.</p>
+        )}
 
-        <fieldset disabled={signed}>
+        <fieldset disabled={!editable}>
           <legend>Concedente (empresa ou pessoa onde será o estágio)</legend>
           <label>
             Nome / razão social
@@ -180,7 +197,7 @@ export function TcePage() {
           </label>
         </fieldset>
 
-        <fieldset disabled={signed}>
+        <fieldset disabled={!editable}>
           <legend>Representante legal da concedente (quem assina o TCE)</legend>
           <label>
             Nome
@@ -199,7 +216,7 @@ export function TcePage() {
           </div>
         </fieldset>
 
-        <fieldset disabled={signed}>
+        <fieldset disabled={!editable}>
           <legend>Jornada</legend>
           <div className="row">
             <label>
@@ -246,7 +263,7 @@ export function TcePage() {
           {hoursNote && <p className="notice small">{hoursNote}</p>}
         </fieldset>
 
-        <fieldset disabled={signed}>
+        <fieldset disabled={!editable}>
           <legend>Vigência{paid ? ', bolsa' : ''} e seguro</legend>
           <div className="row">
             <label>
@@ -286,55 +303,22 @@ export function TcePage() {
         )}
         {save.isSuccess && !isDirty && <p className="success">Rascunho salvo.</p>}
         <div className="actions">
-          <button type="submit" disabled={signed || save.isPending || (!isDirty && !!tce.data)}>
-            {save.isPending ? 'Salvando…' : 'Salvar rascunho'}
-          </button>
+          {editable && (
+            <button type="submit" disabled={save.isPending || (!isDirty && !!tce.data)}>
+              {save.isPending ? 'Salvando…' : 'Salvar rascunho'}
+            </button>
+          )}
           <Link to={`/aluno/processos/${caseId}`}>Voltar ao processo</Link>
         </div>
       </form>
 
       <aside className="card checklist" aria-live="polite">
-        <h2>Para gerar o TCE</h2>
-        {tce.data && (
-          <p className="small">
-            Situação: <strong>{TCE_STATUS_LABEL[tce.data.status]}</strong>
-            {frozen && ` — gerado pela 1ª vez em ${new Date(tce.data.generated_at!).toLocaleDateString('pt-BR')}`}
-          </p>
-        )}
-        {ready ? (
-          <>
-            {isDirty ? (
-              <p className="notice small">Salve o rascunho antes de gerar o documento.</p>
-            ) : (
-              <p className="success">Tudo preenchido.</p>
-            )}
-            <button type="button" onClick={() => generate.mutate()} disabled={isDirty || generate.isPending}>
-              {generate.isPending ? 'Gerando…' : frozen ? 'Gerar o TCE novamente (.docx)' : 'Gerar o TCE (.docx)'}
-            </button>
-            {generate.error && (
-              <p role="alert" className="error">
-                Não foi possível gerar: {generate.error.message}
-              </p>
-            )}
-            {generate.isSuccess && (
-              <p className="success small">
-                Documento baixado. Confira os dados, imprima e colete as assinaturas.
-              </p>
-            )}
-            {!frozen && (
-              <p className="muted small">
-                Ao gerar, seus dados pessoais (nome, RG, endereço, curso) ficam gravados neste TCE: uma nova geração
-                usa os mesmos dados, mesmo que você altere “Meus dados” depois.
-              </p>
-            )}
-            {frozen && !signed && (
-              <p className="muted small">
-                Corrigiu algo da concedente ou da jornada? Salve e gere de novo. Seus dados pessoais continuam os da 1ª
-                geração.
-              </p>
-            )}
-          </>
-        ) : (
+        <h2>Situação do TCE</h2>
+        <p className="small">
+          <strong>{TCE_STATUS_LABEL[status ?? 'draft']}</strong>
+        </p>
+
+        {editable && !ready && (
           <>
             {blockers.length > 0 && (
               <ul>
@@ -366,9 +350,65 @@ export function TcePage() {
                 <Link to="/aluno/dados">Completar meus dados</Link>
               </>
             )}
+            {!tce.data && <p className="muted small">Salve o rascunho para começar.</p>}
           </>
         )}
+
+        {editable && ready && (
+          <>
+            {isDirty ? (
+              <p className="notice small">Salve o rascunho antes de enviar.</p>
+            ) : (
+              <p className="success small">Tudo preenchido. Confira o espelho e envie para o coordenador analisar.</p>
+            )}
+            <button type="button" className="primary" onClick={() => submit.mutate()} disabled={isDirty || submit.isPending}>
+              {submit.isPending ? 'Enviando…' : 'Enviar para análise'}
+            </button>
+            <p className="muted small">
+              Depois de enviar, você só altera o TCE se o coordenador pedir correção. Seus dados pessoais (nome, RG,
+              endereço, curso) vão como estão agora em “Meus dados”.
+            </p>
+            {submit.error && (
+              <p role="alert" className="error">
+                Não foi possível enviar: {submit.error.message}
+              </p>
+            )}
+          </>
+        )}
+
+        {(status === 'approved' || status === 'signed') && (
+          <>
+            <button type="button" className="primary" onClick={() => download.mutate()} disabled={download.isPending}>
+              {download.isPending ? 'Gerando…' : 'Baixar o TCE para imprimir (.docx)'}
+            </button>
+            {download.error && (
+              <p role="alert" className="error">
+                Não foi possível gerar: {download.error.message}
+              </p>
+            )}
+            {status === 'approved' && (
+              <p className="muted small">
+                Imprima em 3 vias, colha as assinaturas (você, a concedente e a Fatec), os carimbos e os reconhecimentos
+                de firma exigidos, e entregue na Secretaria Acadêmica em até 5 dias úteis (RN-TCE-06).
+              </p>
+            )}
+          </>
+        )}
+
+        {tce.data && (!editable || (ready && !isDirty)) && (
+          <button type="button" className="secondary" onClick={() => setShowMirror((v) => !v)}>
+            {showMirror ? 'Fechar o espelho' : 'Ver o espelho do TCE'}
+          </button>
+        )}
       </aside>
+
+      {showMirror && tce.data && (
+        <section className="mirror-section">
+          <h2>Espelho do TCE</h2>
+          <p className="muted small">É o documento que será impresso, com a data de hoje no local da assinatura.</p>
+          <TceMirror caseId={caseId!} version={tce.data.updated_at} />
+        </section>
+      )}
     </div>
   )
 }

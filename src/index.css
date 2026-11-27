@@ -442,3 +442,32 @@ td {
     position: static;
   }
 }
+
+/* T016: ações principais que não são submit de formulário; secundárias neutras. */
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+button.secondary {
+  background: var(--bg);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.checklist button,
+.checklist form {
+  margin-top: 0.75rem;
+}
+
+/* Espelho do TCE (docx-preview): páginas A4 com rolagem quando a tela é estreita. */
+.mirror-section {
+  grid-column: 1 / -1;
+}
+
+.docx-mirror {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}

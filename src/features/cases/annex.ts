@@ -40,10 +40,11 @@ export type CaseStatus = 'open' | 'active' | 'extended' | 'terminated_early' | '
 
 export const CASE_STATUS_LABEL: Record<CaseStatus, string> = {
   open: 'Aberto',
-  active: 'Em andamento',
+  // spec §8 (2026-11-27): do TCE assinado entregue até o fim das atividades.
+  active: 'Arquivado temporariamente',
   extended: 'Prorrogado',
   terminated_early: 'Rescindido',
-  completed: 'Concluído',
+  completed: 'Encerrado',
 }
 
 export type Modality = 'conventional' | 'equivalence'

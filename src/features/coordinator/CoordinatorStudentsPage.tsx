@@ -1,7 +1,16 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { useAuth } from '../../app/auth/authContext.ts'
 import { useStudentPhotoUrls } from '../../lib/studentPhotos.ts'
-import { displayName, filterStudents, useCourseStudents, type CourseStudent } from './coordinatorData.ts'
+import { Link } from 'react-router'
+import {
+  displayName,
+  filterStudents,
+  useCoordinatorQueue,
+  useCourseStudents,
+  type CourseStudent,
+  type QueueItem,
+} from './coordinatorData.ts'
+import { fmtDate } from '../tce/tceData.ts'
 
 /** T019a: alunos do curso do coordenador, com foto, para identificação em atendimento remoto. */
 export function CoordinatorStudentsPage() {
@@ -27,6 +36,7 @@ export function CoordinatorStudentsPage() {
 
   return (
     <>
+      <DocumentQueue />
       <h1>Alunos do curso</h1>
       <p className="muted">
         {course}
@@ -112,4 +122,48 @@ function unique(values: (string | null)[]) {
 function initials(name: string) {
   const parts = name.split(/\s+/).filter(Boolean)
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
+}
+
+const QUEUE: { kind: QueueItem['kind']; status: QueueItem['status']; title: string; empty?: string }[] = [
+  { kind: 'tce', status: 'submitted', title: 'TCEs aguardando sua análise', empty: 'Nenhum TCE aguardando análise.' },
+  { kind: 'pae', status: 'submitted', title: 'PAEs aguardando sua análise', empty: 'Nenhum PAE aguardando análise.' },
+  { kind: 'tce', status: 'approved', title: 'TCEs aprovados — aguardando a entrega do TCE assinado' },
+  { kind: 'tce', status: 'changes_requested', title: 'TCEs com o aluno para correção' },
+  { kind: 'pae', status: 'changes_requested', title: 'PAEs com o aluno para correção' },
+]
+
+/** T016/T017: fila de documentos do curso por situação (a fila completa por prazo é a T019). */
+function DocumentQueue() {
+  const queue = useCoordinatorQueue(true)
+  if (queue.isPending) return null
+  if (queue.error) return <p role="alert" className="error">Não foi possível carregar os documentos.</p>
+  return (
+    <section className="card">
+      {QUEUE.map(({ kind, status, title, empty }) => {
+        const items = queue.data.filter((t) => t.kind === kind && t.status === status)
+        if (items.length === 0 && !empty) return null
+        return (
+          <div key={`${kind}-${status}`}>
+            <h2>
+              {title} ({items.length})
+            </h2>
+            {items.length === 0 ? (
+              <p className="muted small">{empty}</p>
+            ) : (
+              <ul>
+                {items.map((t) => (
+                  <li key={t.case_id}>
+                    <Link to={`/coordenador/processos/${t.case_id}/${kind}`}>
+                      {t.student?.full_name ?? 'Aluno'} {t.student?.ra && `(RA ${t.student.ra})`}
+                    </Link>
+                    {t.submitted_at && <span className="muted small"> · enviado em {fmtDate(t.submitted_at)}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )
+      })}
+    </section>
+  )
 }

@@ -1,0 +1,131 @@
+import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link, useParams } from 'react-router'
+import { fmtDate, useTce } from '../tce/tceData.ts'
+import { useCase } from '../cases/casesData.ts'
+import { PaeMirror } from './PaeMirror.tsx'
+import { PAE_STATUS_LABEL, downloadPae, reviewPae, usePae } from './paeData.ts'
+
+/** T017: o coordenador analisa o espelho do PAE e aprova ou pede correção (RN-PAE-03). */
+export function PaeReviewPage() {
+  const { id: caseId } = useParams()
+  const pae = usePae(caseId)
+  const tce = useTce(caseId)
+  const kase = useCase(caseId)
+  const queryClient = useQueryClient()
+  const [reason, setReason] = useState('')
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['pae', caseId] })
+    queryClient.invalidateQueries({ queryKey: ['case', caseId] })
+    queryClient.invalidateQueries({ queryKey: ['review-events', caseId] })
+    queryClient.invalidateQueries({ queryKey: ['coordinator-queue'] })
+  }
+  const approve = useMutation({ mutationFn: () => reviewPae(caseId!, 'approve'), onSuccess: refresh })
+  const requestChanges = useMutation({
+    mutationFn: () => reviewPae(caseId!, 'request_changes', reason),
+    onSuccess: () => {
+      setReason('')
+      refresh()
+    },
+  })
+  const download = useMutation({ mutationFn: () => downloadPae(caseId!), onSettled: refresh })
+
+  if (pae.isPending || tce.isPending) return <p>Carregando…</p>
+  if (pae.error) return <p role="alert" className="error">Não foi possível carregar o PAE.</p>
+  if (!pae.data) return <p>Este processo ainda não tem PAE.</p>
+
+  const p = pae.data
+  const tceOk = tce.data?.status === 'approved' || tce.data?.status === 'signed'
+  const busy = approve.isPending || requestChanges.isPending
+  const actionError = approve.error ?? requestChanges.error
+  const validStart = kase.data?.valid_start_date
+
+  return (
+    <>
+      <p>
+        <Link to="/coordenador">← Alunos e documentos do curso</Link> ·{' '}
+        <Link to={`/coordenador/processos/${caseId}/tce`}>TCE deste processo</Link>
+      </p>
+      <h1>Plano de Atividades de Estágio (PAE)</h1>
+
+      <div className="tce-layout">
+        <section>
+          <h2>Espelho</h2>
+          {tceOk ? (
+            <PaeMirror caseId={caseId!} version={p.updated_at} />
+          ) : (
+            <p className="notice">O TCE deste processo está reaberto para correção; o PAE volta a valer com o TCE aprovado.</p>
+          )}
+        </section>
+
+        <aside className="card checklist" aria-live="polite">
+          <h2>Situação</h2>
+          <p>
+            <strong>{PAE_STATUS_LABEL[p.status]}</strong>
+          </p>
+          {p.submitted_at && <p className="small">Enviado em {fmtDate(p.submitted_at)}</p>}
+          {p.approved_at && <p className="small">Aprovado em {fmtDate(p.approved_at)}</p>}
+          <p className="small">
+            Início válido para a carga horária (RN-PAE-01):{' '}
+            <strong>{validStart ? fmtDate(validStart) : 'ainda não definido'}</strong>
+          </p>
+          {!validStart && (
+            <p className="muted small">
+              É definido com o PAE aprovado e o TCE assinado: a data mais tardia entre a aprovação do PAE e o início da
+              vigência.
+            </p>
+          )}
+          {p.status === 'changes_requested' && p.review_note && (
+            <p className="small">
+              Correção pedida: <em>{p.review_note}</em>
+            </p>
+          )}
+
+          {p.status === 'submitted' && tceOk && (
+            <button type="button" className="primary" onClick={() => approve.mutate()} disabled={busy}>
+              {approve.isPending ? 'Aprovando…' : 'Aprovar o PAE'}
+            </button>
+          )}
+
+          {(p.status === 'submitted' || p.status === 'approved') && (
+            <form
+              className="form"
+              onSubmit={(e) => {
+                e.preventDefault()
+                requestChanges.mutate()
+              }}
+            >
+              <label>
+                {p.status === 'approved' ? 'Reabrir pedindo correção — motivo' : 'Reprovar / pedir correção — motivo'}
+                <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={4} />
+              </label>
+              <button type="submit" className="secondary" disabled={busy || reason.trim() === ''}>
+                {requestChanges.isPending ? 'Enviando…' : 'Pedir correção ao aluno'}
+              </button>
+            </form>
+          )}
+
+          {actionError && (
+            <p role="alert" className="error">
+              {actionError.message}
+            </p>
+          )}
+
+          {p.status === 'approved' && (
+            <>
+              <button type="button" className="secondary" onClick={() => download.mutate()} disabled={download.isPending}>
+                {download.isPending ? 'Gerando…' : 'Baixar o .docx'}
+              </button>
+              {download.error && (
+                <p role="alert" className="error">
+                  {download.error.message}
+                </p>
+              )}
+            </>
+          )}
+        </aside>
+      </div>
+    </>
+  )
+}

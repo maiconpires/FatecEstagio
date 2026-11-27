@@ -16,6 +16,7 @@
     "@hookform/resolvers": "^7.0.9",
     "@supabase/supabase-js": "^2.119.2",
     "@tanstack/react-query": "^5.108.4",
+    "docx-preview": "^0.4.1",
     "docxtemplater": "^3.71.1",
     "pizzip": "^3.3.0",
     "react": "^19.3.1",

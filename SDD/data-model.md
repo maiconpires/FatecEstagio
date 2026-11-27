@@ -147,11 +147,13 @@ documento.
 | monthly_stipend | numeric | null se não remunerado |
 | insurance_policy_number | text | |
 | insurance_company | text | |
-| insurance_copy_file_id | uuid FK → documents.id | RN-SEG-01 — entra com a tabela `documents` (T016) |
 | start_date / end_date | date | vigência original; máx. 2 anos salvo `is_pcd_exception` (RN-TCE-04). `generate_tce` recusa `start_date` anterior a hoje, no fuso de São Paulo (constitution §4: não começa antes da assinatura) |
-| status | text | `draft` \| `generated` \| `awaiting_signatures` \| `signed` — aluno não muda o status por UPDATE nem altera TCE assinado; `generated` só pela rpc `generate_tce` (T014) |
-| signed_file_id | uuid FK → documents.id | entra com a tabela `documents` (T016) |
-| student_snapshot / company_snapshot / generated_at | jsonb / jsonb / timestamptz | RN-IMP-08. Sem grant de escrita para o cliente: gravados pela rpc `generate_tce` (T014). `student_snapshot` e `generated_at` só na 1ª geração; `company_snapshot` é regravado a cada geração enquanto o TCE não está `signed` (o aluno pode corrigir a concedente) e fica congelado depois de assinado |
+| status | text | `draft` \| `submitted` \| `changes_requested` \| `approved` \| `signed` (spec §8, 2026-11-27). Sem grant de UPDATE na coluna: muda só pelas rpcs `submit_tce` (aluno), `review_tce` e `register_tce_signed` (coordenador). Conteúdo só é editável em `draft`/`changes_requested` |
+| submitted_at / approved_at / approved_by | timestamptz / timestamptz / uuid FK → profiles | último envio e aprovação |
+| review_note | text | motivo da última correção pedida (mostrado ao aluno) |
+| signed_on | date | data da assinatura, registrada pelo coordenador (sem upload); não pode ser posterior ao início da vigência |
+| student_snapshot / company_snapshot | jsonb / jsonb | RN-IMP-08. Sem grant de escrita para o cliente: copiados por `submit_tce` a cada envio para análise; definitivos a partir da aprovação. Espelho (`tce_document_data`) e impressão (`generate_tce`) usam a cópia |
+| generated_at | timestamptz | 1ª impressão do documento aprovado |
 
 ### `institution_settings` (bloco de assinatura da Fatec — T014)
 Linha única (`id boolean = true`). Preenchida/atualizada à mão no SQL Editor quando muda
@@ -191,16 +193,19 @@ o Coordenador de Unidade; sem grant para o cliente, só as funções de geraçã
 |---|---|---|
 | id | uuid PK | |
 | case_id | uuid FK → internship_cases | unique (1:1) |
-| schedule_items | jsonb | array de `{activity, description, expected_result, period_start, period_end}` |
+| schedule_items | jsonb | array (até 20) de `{activity, description, expected_result, period_start, period_end}`, períodos em mês `AAAA-MM` dentro da vigência do TCE (conferido no envio) |
+| student_semester | text | semestre informado pelo aluno (spec §8, PAE) |
 | department | text | divisão/departamento de aplicação do estágio (PAE) — T013 |
 | supervisor_name / supervisor_role / supervisor_phone / supervisor_email | text | supervisor na concedente (PAE) — T013 |
 | plan_defined_on | date | "DECLARAÇÃO: plano definido em" (PAE) |
-| planned_start / planned_end | date | |
-| actual_start / actual_end | date | |
-| status | text | ver §5 do spec.md (`draft`…`approved`) |
-| review_notes | text | |
-| reviewed_by | uuid FK → profiles | |
-| reviewed_at | timestamptz | |
+| status | text | `draft` \| `submitted` \| `changes_requested` \| `approved`. Só muda pelas rpcs `submit_pae` (aluno) e `review_pae` (coordenador); conteúdo editável só em `draft`/`changes_requested`. O PAE só pode ser criado com o TCE aprovado/assinado |
+| submitted_at / approved_at / approved_by | timestamptz / timestamptz / uuid FK → profiles | |
+| review_note | text | motivo da última correção (inclusive quando o TCE é reaberto) |
+| generated_at | timestamptz | 1ª impressão |
+
+Período previsto = vigência do TCE e período real = em branco no documento: não são
+colunas do PAE. O início válido (RN-PAE-01) fica em `internship_cases.valid_start_date`,
+calculado por `case_refresh_valid_start` (PAE aprovado + TCE assinado).
 
 ### `partial_reports`
 | Coluna | Tipo | Notas |
@@ -275,6 +280,7 @@ o Coordenador de Unidade; sem grant para o cliente, só as funções de geraçã
 | Coluna | Tipo | Notas |
 |---|---|---|
 | id | uuid PK | |
+| case_id | uuid FK → internship_cases | para a RLS (aluno do processo e coordenador do curso leem; ninguém grava pelo cliente) |
 | subject_table | text | nome da tabela do documento revisado |
 | subject_id | uuid | id do registro revisado |
 | from_status | text | |

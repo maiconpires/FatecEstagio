@@ -105,20 +105,32 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
       art. 10), vigência, bolsa (só A/B) e apólice; rascunho salva incompleto e o
       painel lista o que falta (`missingForGeneration`) + RG/endereço do aluno.
       O botão "Gerar o TCE" usa essa lista para bloquear (T014).
-- [ ] T016. Upload de TCE assinado + cópia da apólice (RN-SEG-01); status
-      `generated → awaiting_signatures → signed`.
-- [ ] T017. Implementar PAE (RF-03): pré-preencher dados do TCE; form de cronograma
+- [x] T016. Análise do TCE pelo coordenador (spec §8, 2026-11-27): rascunho → em
+      análise → correção solicitada/aprovado → assinado (registrado pelo coordenador,
+      sem upload; processo vai a "Arquivado temporariamente"). Espelho = o próprio
+      .docx renderizado (`docx-preview`); impressão só depois de aprovado. Migração
+      `20261127010000_tce_review_flow`; telas `TcePage` (aluno) e `TceReviewPage` +
+      fila em `/coordenador`.
+- [ ] T016b. Upload auxiliar de documentos pelo aluno (RF-04): só apoio à análise do
+      coordenador, nenhuma transição depende dele. Tabela `documents` + bucket privado.
+- [x] T017. Implementar PAE (RF-03): pré-preencher dados do TCE; form de cronograma
       (`schedule_items`); parecer do coordenador (aprovar/reprovar/correção).
-- [ ] T018. Regra RN-PAE-01: ao aprovar PAE, popular `internship_cases.valid_start_date`
+      Migração `20261127020000_pae`; telas `PaePage` (aluno) e `PaeReviewPage`; espelho
+      genérico em `src/lib/docgen/DocxMirror.tsx`; fila do coordenador com TCE e PAE.
+      Decisões em spec §8 ("PAE", 2026-11-27).
+- [x] T018. Regra RN-PAE-01: ao aprovar PAE, popular `internship_cases.valid_start_date`
       automaticamente (trigger de banco ou lógica de app + teste cobrindo os dois
       casos: aprovação imediata e aprovação tardia).
+      `case_refresh_valid_start`: mais tardia entre aprovação do PAE e início da
+      vigência, com PAE aprovado e TCE assinado (nas duas ordens); testes no `test:db`.
 - [~] T019a. Tela inicial do coordenador "Alunos do curso" (`/coordenador`): lista só
       leitura dos alunos do curso do coordenador (filtro pela RLS), com foto (URLs
       assinadas em lote), nome social prevalecendo, RA, e-mails, telefones, selo
       "acesso ativo" e busca sem acento por nome/RA/e-mail. Sem CPF/RG (minimização).
 - [ ] T019. Tela do coordenador: fila de processos por status/curso/prazo (RF-05).
       Mostrar a foto do aluno (`useStudentPhotoUrl`, T009f) para identificação.
-- [ ] T020. Registrar `review_events` em toda transição de parecer (RF-06, RF-12).
+- [~] T020. Registrar `review_events` em toda transição de parecer (RF-06, RF-12).
+      Tabela criada e usada nas transições do TCE (T016); falta nos demais documentos.
 
 ## Fase 3 — Relatórios e encerramento
 
