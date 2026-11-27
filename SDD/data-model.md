@@ -277,15 +277,25 @@ calculado por `case_refresh_valid_start` (PAE aprovado + TCE assinado).
 | period_start / period_end | date | |
 | file_id | uuid FK → documents.id | |
 
-### `documents` (arquivos genéricos)
+### `documents` (anexos de apoio — T016b, RF-04)
+Só apoio à análise do coordenador: nenhuma transição depende deles (spec §8,
+2026-11-27). Até 30 por processo; processo `completed`/`terminated_early` não recebe
+nem perde anexos.
+
 | Coluna | Tipo | Notas |
 |---|---|---|
 | id | uuid PK | |
 | case_id | uuid FK → internship_cases | |
 | kind | text | `tce_signed`\|`pae_signed`\|`insurance_copy`\|`partial_report_signed`\|`final_report_signed`\|`evaluation_signed`\|`tatce_signed`\|`rtce_signed`\|`equivalence_proof`\|`other` |
-| storage_path | text | caminho no Supabase Storage (bucket privado) |
-| uploaded_by | uuid FK → profiles | |
+| storage_path | text unique | `<case_id>/<uuid>` no bucket privado `case-documents` (CHECK) |
+| file_name / content_type / size_bytes | text / text / integer | PDF, JPG ou PNG, até 5 MB (CHECK + limites do bucket) |
+| note | text | observação opcional (até 500) |
+| uploaded_by | uuid FK → profiles | default `auth.uid()`; só quem enviou remove |
 | uploaded_at | timestamptz | |
+
+RLS: aluno do processo e coordenador do curso leem e anexam; sem UPDATE. O Storage só
+aceita, serve e apaga objetos que tenham linha visível ao usuário (a linha é gravada
+antes do upload), então a RLS de `documents` vale também para os arquivos.
 
 ### `review_events` (histórico/auditoria — RF-12)
 | Coluna | Tipo | Notas |

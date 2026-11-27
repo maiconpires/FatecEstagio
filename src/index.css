@@ -471,3 +471,23 @@ button.secondary {
   border: 1px solid var(--border);
   border-radius: 8px;
 }
+
+/* T016b: anexos do processo */
+.doc-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 1rem;
+}
+
+.doc-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.doc-list li p {
+  margin: 0.25rem 0 0;
+}

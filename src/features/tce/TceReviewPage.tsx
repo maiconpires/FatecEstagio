@@ -3,6 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { ANNEX_LABEL } from '../cases/annex.ts'
 import { TceMirror } from './TceMirror.tsx'
+import { useCase } from '../cases/casesData.ts'
+import { CaseDocuments } from '../documents/CaseDocuments.tsx'
+import { caseAcceptsDocuments } from '../documents/documentsData.ts'
 import {
   TCE_STATUS_LABEL,
   downloadTce,
@@ -30,6 +33,7 @@ export function TceReviewPage() {
   const { id: caseId } = useParams()
   const tce = useTce(caseId)
   const events = useReviewEvents(caseId)
+  const kase = useCase(caseId)
   // Nome/RA para o cabeçalho: os mesmos dados do espelho.
   const header = useQuery({
     queryKey: ['tce-mirror', caseId, tce.data?.updated_at],
@@ -187,6 +191,8 @@ export function TceReviewPage() {
           </ul>
         </aside>
       </div>
+
+      <CaseDocuments caseId={caseId!} canUpload={caseAcceptsDocuments(kase.data?.status)} />
     </>
   )
 }

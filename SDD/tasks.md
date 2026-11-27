@@ -111,8 +111,10 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
       .docx renderizado (`docx-preview`); impressão só depois de aprovado. Migração
       `20261127010000_tce_review_flow`; telas `TcePage` (aluno) e `TceReviewPage` +
       fila em `/coordenador`.
-- [ ] T016b. Upload auxiliar de documentos pelo aluno (RF-04): só apoio à análise do
+- [x] T016b. Upload auxiliar de documentos pelo aluno (RF-04): só apoio à análise do
       coordenador, nenhuma transição depende dele. Tabela `documents` + bucket privado.
+      Migração `20261127040000_case_documents`; componente `CaseDocuments` na página do
+      processo e nas telas de análise do coordenador (que também pode anexar).
 - [x] T017. Implementar PAE (RF-03): pré-preencher dados do TCE; form de cronograma
       (`schedule_items`); parecer do coordenador (aprovar/reprovar/correção).
       Migração `20261127020000_pae`; telas `PaePage` (aluno) e `PaeReviewPage`; espelho

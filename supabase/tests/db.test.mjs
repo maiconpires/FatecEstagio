@@ -396,5 +396,45 @@ ok((await as(u4, `select count(*)::int n from storage.objects`)).rows[0].n === 0
 ok(await asFails(u1, `insert into storage.objects (bucket_id, name) values ('student-photos','1x')`) !== null, 'aluno não envia foto')
 ok(await asFails(coord, `insert into storage.objects (bucket_id, name) values ('student-photos','3')`) !== null, 'coordenador não envia foto')
 
+console.log('\n# documentos anexados (T016b)')
+const docPath = (caseId) => `${caseId}/${crypto.randomUUID()}`
+const insDoc = (path, caseId, extra = {}) => {
+  const d = { kind: 'insurance_copy', file_name: 'apolice.pdf', content_type: 'application/pdf', size_bytes: 1000, ...extra }
+  return [`insert into public.documents (case_id, kind, storage_path, file_name, content_type, size_bytes) values ($1, $2, $3, $4, $5, $6) returning id`,
+    [caseId, d.kind, path, d.file_name, d.content_type, d.size_bytes]]
+}
+ok((await sys(`select public, file_size_limit from storage.buckets where id = 'case-documents'`)).rows[0]?.public === false, 'bucket de documentos existe e é privado')
+
+const docA = docPath(caseB)
+await as(u1, ...insDoc(docA, caseB))
+await as(u1, `insert into storage.objects (bucket_id, name) values ('case-documents', $1)`, [docA])
+ok((await as(u1, `select count(*)::int n from storage.objects where bucket_id = 'case-documents'`)).rows[0].n === 1, 'aluno anexa e vê o próprio arquivo')
+ok((await as(coord, `select count(*)::int n from public.documents where case_id = $1`, [caseB])).rows[0].n === 1
+  && (await as(coord, `select count(*)::int n from storage.objects where bucket_id = 'case-documents'`)).rows[0].n === 1, 'coordenador do curso vê o anexo e o arquivo')
+ok((await as(u2, `select count(*)::int n from public.documents`)).rows[0].n === 0
+  && (await as(u2, `select count(*)::int n from storage.objects where bucket_id = 'case-documents'`)).rows[0].n === 0, 'outro aluno não vê')
+ok((await as(admin, `select count(*)::int n from storage.objects where bucket_id = 'case-documents'`)).rows[0].n === 0, 'admin não vê documentos dos processos')
+
+ok(await asFails(u1, `insert into storage.objects (bucket_id, name) values ('case-documents', $1)`, [docPath(caseB)]) !== null, 'arquivo sem registro em documents é recusado')
+ok(await asFails(u2, ...insDoc(docPath(caseB), caseB)) !== null, 'aluno não anexa no processo de outro')
+ok(/documents_path_in_case/.test(await asFails(u1, ...insDoc(docPath(caseU2), caseB))), 'caminho do arquivo tem de ser do próprio processo')
+ok(await asFails(u1, ...insDoc(docPath(caseB), caseB, { size_bytes: 6 * 1024 * 1024 })) !== null, 'arquivo acima de 5 MB é recusado')
+ok(await asFails(u1, ...insDoc(docPath(caseB), caseB, { content_type: 'image/gif' })) !== null, 'só PDF, JPG ou PNG')
+ok(await asFails(u1, `update public.documents set kind = 'other' where storage_path = $1`, [docA]) !== null, 'anexo não é alterado (remove e envia de novo)')
+
+const docC = docPath(caseB)
+await as(coord, ...insDoc(docC, caseB, { kind: 'other', file_name: 'obs.png', content_type: 'image/png' }))
+await as(coord, `insert into storage.objects (bucket_id, name) values ('case-documents', $1)`, [docC])
+ok((await as(u1, `select count(*)::int n from public.documents where case_id = $1`, [caseB])).rows[0].n === 2, 'coordenador também anexa; aluno vê')
+ok((await as(u1, `delete from public.documents where storage_path = $1 returning id`, [docC])).rows.length === 0, 'aluno não remove o anexo do coordenador')
+ok((await as(u1, `delete from storage.objects where name = $1 returning id`, [docC])).rows.length === 0, 'nem o arquivo dele')
+ok((await as(u1, `delete from storage.objects where name = $1 returning id`, [docA])).rows.length === 1
+  && (await as(u1, `delete from public.documents where storage_path = $1 returning id`, [docA])).rows.length === 1, 'quem enviou remove o arquivo e o registro')
+
+await sys(`select set_config('request.jwt.claim.sub', '', false)`)
+await sys(`update public.internship_cases set status = 'completed' where id = $1`, [caseB])
+ok(await asFails(u1, ...insDoc(docPath(caseB), caseB)) !== null, 'processo encerrado não recebe anexo')
+ok((await as(coord, `delete from public.documents where storage_path = $1 returning id`, [docC])).rows.length === 0, 'nem perde anexo')
+
 console.log(fails ? `\n${fails} FALHA(S)` : '\nTudo ok')
 process.exit(fails ? 1 : 0)

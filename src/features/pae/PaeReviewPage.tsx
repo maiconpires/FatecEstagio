@@ -4,6 +4,8 @@ import { Link, useParams } from 'react-router'
 import { fmtDate, useTce } from '../tce/tceData.ts'
 import { useCase } from '../cases/casesData.ts'
 import { PaeMirror } from './PaeMirror.tsx'
+import { CaseDocuments } from '../documents/CaseDocuments.tsx'
+import { caseAcceptsDocuments } from '../documents/documentsData.ts'
 import { PAE_STATUS_LABEL, downloadPae, reviewPae, usePae } from './paeData.ts'
 
 /** T017: o coordenador analisa o espelho do PAE e aprova ou pede correção (RN-PAE-03). */
@@ -130,6 +132,8 @@ export function PaeReviewPage() {
           )}
         </aside>
       </div>
+
+      <CaseDocuments caseId={caseId!} canUpload={caseAcceptsDocuments(kase.data?.status)} />
     </>
   )
 }

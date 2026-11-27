@@ -115,7 +115,10 @@ export function TcePage() {
           <div className="notice" role="status">
             <strong>O coordenador de estágio pediu correção:</strong>
             <p>{tce.data.review_note}</p>
-            <p className="small">Corrija, salve e envie para análise de novo.</p>
+            <p className="small">
+              Corrija, salve e envie para análise de novo. Se o coordenador pediu algum documento,{' '}
+              <Link to={`/aluno/processos/${caseId}`}>anexe na página do processo</Link>.
+            </p>
           </div>
         )}
         {status === 'submitted' && (

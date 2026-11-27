@@ -119,6 +119,9 @@ export function PaePage() {
           <div className="notice" role="status">
             <strong>O coordenador de estágio pediu correção:</strong>
             <p>{pae.data.review_note}</p>
+            <p className="small">
+              Se ele pediu algum documento, <Link to={`/aluno/processos/${caseId}`}>anexe na página do processo</Link>.
+            </p>
           </div>
         )}
         {status === 'submitted' && (
