@@ -619,5 +619,24 @@ digitalizar documentos assinados para o processo andar.
   "PARECER: plano"); mantido como está, com a data da declaração **em branco** para a
   empresa preencher à mão. Divergência registrada em `templates/README.md`.
 
+### Relatório Final (2026-11-27)
+
+- Um por processo, disponível com o estágio em andamento. **Período**: do início
+  válido ao término informado pelo aluno (até o fim da vigência); pode ser preenchido
+  durante o estágio, mas **só é enviado depois do término**.
+- RN-RF-01: envio exige o PAE aprovado e ao menos um relatório parcial aprovado,
+  exceto quando a vigência do TCE tem no máximo 6 meses. RN-RF-02: total de horas
+  acima do máximo pelo TCE no período é **bloqueado**; divergência com a soma dos
+  relatórios parciais aprovados (mais o máximo possível depois do último) é só
+  **aviso**.
+- **Organograma**: o aluno envia uma imagem JPG/PNG, que o sistema insere no
+  documento (o espelho já mostra); não pode ser apagada com o relatório enviado.
+- **Coordenador da Fatec Mococa** na capa: nome do **Coordenador de Curso**, digitado
+  pelo aluno (não tem conta no sistema).
+- Datas da capa (mês/ano) e da assinatura: as do dia da geração; o "Aceite do
+  supervisor da Fatec Mococa" e sua data ficam para preencher à mão.
+- Seção "Análise da estrutura organizacional (para empresa privada)": obrigatória;
+  quando não se aplica, o aluno escreve "Não se aplica".
+
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

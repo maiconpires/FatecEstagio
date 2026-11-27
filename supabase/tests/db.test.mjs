@@ -485,5 +485,62 @@ ok((await as(u2, `select count(*)::int n from public.partial_reports`)).rows[0].
   'outro aluno e admin não veem relatórios')
 ok((await as(coord, `select count(*)::int n from public.partial_reports where case_id = $1`, [caseA.id])).rows[0].n === 1, 'coordenador do curso vê')
 
+console.log('\n# relatório final (T033/T034)')
+// caseA: em andamento, início válido = hoje − 300, TCE até hoje + 180, PAE aprovado, relatório parcial r1 aprovado (600 h).
+ok(/em andamento/.test(await asFails(u1, `insert into public.final_reports (case_id) values ($1)`, [caseB])), 'relatório final só com o estágio em andamento')
+ok(await asFails(u2, `insert into public.final_reports (case_id) values ($1)`, [caseA.id]) !== null, 'outro aluno não cria')
+ok(await asFails(coord, `insert into public.final_reports (case_id) values ($1)`, [caseA.id]) !== null, 'coordenador não cria')
+const f1 = (await as(u1, `insert into public.final_reports (case_id, student_period) values ($1, 6) returning id`, [caseA.id])).rows[0].id
+ok(await asFails(u1, `insert into public.final_reports (case_id) values ($1)`, [caseA.id]) !== null, 'um relatório final por processo')
+ok(/antes do início válido/.test(await asFails(u1, `update public.final_reports set period_end = ${spToday} - 301 where id = $1`, [f1])), 'término antes do início válido é recusado')
+ok(/fim da vigência/.test(await asFails(u1, `update public.final_reports set period_end = ${spToday} + 181 where id = $1`, [f1])), 'término depois da vigência é recusado')
+// 300 dias (de hoje − 300 a hoje − 1) = 43 semanas começadas × 30 h = 1290 h
+ok(/no máximo 1290 horas/.test(await asFails(u1, `update public.final_reports set period_end = ${spToday} - 1, total_hours = 1291 where id = $1`, [f1])), 'total de horas acima do máximo pelo TCE é recusado')
+
+const orgPath = docPath(caseA.id)
+const orgDoc = (await as(u1, ...insDoc(orgPath, caseA.id, { kind: 'org_chart', file_name: 'org.png', content_type: 'image/png' }))).rows[0].id
+const pdfDoc = (await as(u1, ...insDoc(docPath(caseA.id), caseA.id, { kind: 'other' }))).rows[0].id
+ok(/organograma/.test(await asFails(u1, `update public.final_reports set org_chart_document_id = $2 where id = $1`, [f1, pdfDoc])), 'organograma tem de ser imagem do tipo organograma')
+await as(u1, `update public.final_reports set org_chart_document_id = $2, period_end = ${spToday} + 1, total_hours = 900 where id = $1`, [f1, orgDoc])
+
+const fq = (fn) => `select public.${fn}($1) r`
+const fData = (await as(u1, fq('final_report_document_data'), [f1])).rows[0].r
+ok(fData.pending.includes('Histórico da empresa') && fData.pending.includes('Nome do Coordenador de Curso') && !fData.pending.includes('Organograma da área (imagem)'),
+  `espelho lista pendências: ${fData.pending.join('; ')}`)
+ok(fData.org_chart.storage_path === orgPath && fData.department === 'TI' && fData.supervisor_name === 'Sueli' && fData.company_name === 'Pessoa Física' && fData.pae_approved === true,
+  'dados vêm do PAE aprovado, do TCE e do organograma enviado')
+ok(fData.hours_check.partial_hours === 600 && fData.hours_check.max_after_partials === 660 && fData.rf01.short_internship === false && fData.rf01.has_approved_partial === true,
+  `checagens de horas e RN-RF-01: ${JSON.stringify({ h: fData.hours_check, r: fData.rf01 })}`)
+
+const texts = `course_coordinator_name = 'Prof. Fulano', company_history = 'H', main_products = 'P', company_objectives = 'O', company_mission = 'M', economic_sector = 'S',
+  area_functions = 'F', related_courses = 'D', equipment = 'E', activities_description = 'A', suggestions = 'Su', conclusion = 'C'`
+await as(u1, `update public.final_reports set ${texts} where id = $1`, [f1])
+ok((await as(u1, fq('final_report_document_data'), [f1])).rows[0].r.pending.length === 0, 'relatório completo não tem pendências (outras descrições é opcional)')
+ok(/depois do término/.test(await asFails(u1, fq('submit_final_report'), [f1])), 'só é enviado depois do término informado')
+await as(u1, `update public.final_reports set period_end = ${spToday} - 1 where id = $1`, [f1])
+
+await as(coord, rq('review_partial_report', 3), [r1, 'request_changes', 'Revisar'])
+ok(/relatório parcial aprovado/.test(await asFails(u1, fq('submit_final_report'), [f1])), 'sem relatório parcial aprovado o final é recusado (RN-RF-01)')
+await as(u1, rq('submit_partial_report', 1), [r1])
+await as(coord, rq('review_partial_report', 2), [r1, 'approve'])
+
+ok(await asFails(u2, fq('submit_final_report'), [f1]) !== null, 'outro aluno não envia')
+await as(u1, fq('submit_final_report'), [f1])
+ok((await sys(`select status, student_snapshot ->> 'ra' ra from public.final_reports where id = $1`, [f1])).rows[0].ra === '1', 'envio copia os dados do aluno')
+ok(/em análise/.test(await asFails(u1, `update public.final_reports set conclusion = 'x' where id = $1`, [f1])), 'relatório em análise não é alterado')
+ok((await as(u1, `delete from public.documents where id = $1 returning id`, [orgDoc])).rows.length === 0
+  && (await as(u1, `delete from storage.objects where name = $1 returning id`, [orgPath])).rows.length === 0, 'organograma de relatório enviado não é apagado')
+ok(await asFails(u1, fq('review_final_report').replace('($1)', '($1, $2)'), [f1, 'approve']) !== null, 'aluno não aprova')
+ok(/aprovado pelo coordenador/.test(await asFails(u1, fq('generate_final_report'), [f1])), 'relatório em análise não é impresso')
+await as(coord, `select public.review_final_report($1, 'request_changes', 'Detalhe as atividades.')`, [f1])
+ok((await as(u1, `delete from public.documents where id = $1 returning id`, [pdfDoc])).rows.length === 1, 'em correção os anexos comuns seguem removíveis')
+await as(u1, fq('submit_final_report'), [f1])
+await as(coord, `select public.review_final_report($1, 'approve')`, [f1])
+const fGen = (await as(u1, fq('generate_final_report'), [f1])).rows[0].r
+ok(fGen.status === 'approved' && fGen.report.generated_at, 'aprovado: o aluno imprime')
+const fTrail = (await as(u1, `select from_status || '>' || to_status t from public.review_events where subject_id = $1 order by created_at, id`, [f1])).rows.map((x) => x.t).join(' ')
+ok(fTrail === 'draft>submitted submitted>changes_requested changes_requested>submitted submitted>approved', `review_events registra o fluxo do relatório final: ${fTrail}`)
+ok((await as(u2, `select count(*)::int n from public.final_reports`)).rows[0].n === 0, 'outro aluno não vê o relatório final')
+
 console.log(fails ? `\n${fails} FALHA(S)` : '\nTudo ok')
 process.exit(fails ? 1 : 0)

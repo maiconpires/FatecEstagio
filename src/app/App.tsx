@@ -15,6 +15,8 @@ import { PaePage } from '../features/pae/PaePage.tsx'
 import { PaeReviewPage } from '../features/pae/PaeReviewPage.tsx'
 import { PartialReportPage } from '../features/reports/PartialReportPage.tsx'
 import { PartialReportReviewPage } from '../features/reports/PartialReportReviewPage.tsx'
+import { FinalReportPage } from '../features/reports/FinalReportPage.tsx'
+import { FinalReportReviewPage } from '../features/reports/FinalReportReviewPage.tsx'
 import { RequireRole } from './auth/RequireRole.tsx'
 
 const queryClient = new QueryClient()
@@ -51,6 +53,7 @@ export function App() {
                 <Route path="processos/:id/tce" element={<TcePage />} />
                 <Route path="processos/:id/pae" element={<PaePage />} />
                 <Route path="processos/:id/relatorios/:reportId" element={<PartialReportPage />} />
+                <Route path="processos/:id/relatorio-final" element={<FinalReportPage />} />
               </Route>
               <Route
                 path="coordenador"
@@ -64,6 +67,7 @@ export function App() {
                 <Route path="processos/:id/tce" element={<TceReviewPage />} />
                 <Route path="processos/:id/pae" element={<PaeReviewPage />} />
                 <Route path="processos/:id/relatorios/:reportId" element={<PartialReportReviewPage />} />
+                <Route path="processos/:id/relatorio-final" element={<FinalReportReviewPage />} />
               </Route>
               <Route
                 path="admin/*"

@@ -19,6 +19,10 @@ const SRC = join(ROOT, 'SDD', 'Documentação Oficial de estágio da fatec mococ
 const OUT = join(ROOT, 'templates')
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 const REMOVE_ROW = '§REMOVER-LINHA§'
+// Campo de imagem do Word: o content control sai, o desenho de exemplo fica, com
+// docPr name="Organograma"; o docgen troca a imagem pela enviada (T033).
+const PICTURE = '§IMAGEM§'
+export const PICTURE_NAME = 'Organograma'
 
 // ---------------------------------------------------------------- campos
 // [texto de exemplo no modelo oficial, conteúdo que substitui o campo]
@@ -160,6 +164,49 @@ const PARCIAL = {
   numberedLoop: '{#atividades}',
 }
 
+// Relatório Final (T033). Datas da capa e da assinatura: data da geração; o "Aceite
+// do supervisor da Fatec" e sua data ficam para preencher à mão.
+const FINAL = {
+  fields: [
+    [ESCOLHER, '{curso}'],
+    [CLIQUE, '{estagiario_nome}'],
+    [CLIQUE, '{concedente_nome}'],
+    [CLIQUE, '{setor_estagio}'],
+    [CLIQUE, '{supervisor_nome}'],
+    [CLIQUE, '{supervisor_cargo}'],
+    [CLIQUE, '{coordenador_curso}'],
+    ['xx/xx/20xx', '{periodo_inicio}'],
+    ['xx/xx/20xx', '{periodo_fim}'],
+    ['xx', '{total_horas}'],
+    ['MÊS/ANO', '{mes_ano}'],
+    [CLIQUE, '{historico_empresa}'],
+    [CLIQUE, '{produtos}'],
+    [CLIQUE, '{objetivos}'],
+    [CLIQUE, '{politica_missao}'],
+    [CLIQUE, '{setor_economico}'],
+    ['', PICTURE],
+    [CLIQUE, '{funcoes_area}'],
+    [CLIQUE, '{disciplinas}'],
+    [CLIQUE, '{equipamentos}'],
+    [CLIQUE, '{outras_descricoes}'],
+    [CLIQUE, '{atividades}'],
+    [CLIQUE, '{sugestoes}'],
+    [CLIQUE, '{conclusao}'],
+    ['Mococa/SP', '{local_assinatura}'],
+    ['00', '{data_dia}'],
+    ['janeiro', '{data_mes}'],
+    ['202_', '{data_ano}'],
+    ['número RA', '{estagiario_ra}'],
+    ['nome completo', '{estagiario_nome}'],
+    [ESCOLHER, '{curso}'],
+    [ESCOLHER, '{semestre}'],
+    ['Local', '{concedente_nome}'],
+    ['Local', '{setor_estagio}'],
+    ['nome completo', '{supervisor_nome}'],
+  ],
+  paragraphs: [],
+}
+
 const TEMPLATES = {
   'tce-anexo-a.docx': {
     src: 'Modelo ANEXO A - Termo-de-Compromisso-de-Estagio-nao-Obrigatorio-Remunerado-3.docx',
@@ -189,6 +236,10 @@ const TEMPLATES = {
     src: 'Modelo Relatorio-de-Atividades-Parcial.docx',
     ...PARCIAL,
   },
+  'relatorio-final.docx': {
+    src: 'Modelo Relatorio-Final.docx',
+    ...FINAL,
+  },
 }
 
 // ---------------------------------------------------------------- xml
@@ -196,8 +247,20 @@ const els = (node, name) => Array.from(node.getElementsByTagNameNS(W, name))
 const textOf = (node) => els(node, 't').map((t) => t.textContent).join('')
 const child = (node, name) => Array.from(node.childNodes).find((c) => c.namespaceURI === W && c.localName === name)
 
+/** Campo de imagem: tira o content control e marca o desenho de exemplo pelo nome. */
+function unwrapPicture(sdt) {
+  const content = child(sdt, 'sdtContent')
+  const docPr = content && Array.from(content.getElementsByTagNameNS('*', 'docPr'))[0]
+  if (!docPr || !child(child(sdt, 'sdtPr'), 'picture')) throw new Error('campo de imagem fora do padrão')
+  docPr.setAttribute('name', PICTURE_NAME)
+  docPr.setAttribute('descr', PICTURE_NAME)
+  for (const node of Array.from(content.childNodes)) sdt.parentNode.insertBefore(node, sdt)
+  sdt.parentNode.removeChild(sdt)
+}
+
 /** Troca o content control por um único run com o texto dado, sem o estilo cinza de placeholder. */
 function replaceSdt(sdt, text) {
+  if (text === PICTURE) return unwrapPicture(sdt)
   const content = child(sdt, 'sdtContent')
   const nodes = content ? Array.from(content.childNodes).filter((c) => c.nodeType === 1) : []
   // Marcas de revisão ortográfica e marcadores não têm conteúdo: podem sair.

@@ -128,10 +128,12 @@ const QUEUE: { kind: QueueItem['kind']; status: QueueItem['status']; title: stri
   { kind: 'tce', status: 'submitted', title: 'TCEs aguardando sua análise', empty: 'Nenhum TCE aguardando análise.' },
   { kind: 'pae', status: 'submitted', title: 'PAEs aguardando sua análise', empty: 'Nenhum PAE aguardando análise.' },
   { kind: 'report', status: 'submitted', title: 'Relatórios parciais aguardando sua análise' },
+  { kind: 'final', status: 'submitted', title: 'Relatórios finais aguardando sua análise' },
   { kind: 'tce', status: 'approved', title: 'TCEs aprovados — aguardando a entrega do TCE assinado' },
   { kind: 'tce', status: 'changes_requested', title: 'TCEs com o aluno para correção' },
   { kind: 'pae', status: 'changes_requested', title: 'PAEs com o aluno para correção' },
   { kind: 'report', status: 'changes_requested', title: 'Relatórios parciais com o aluno para correção' },
+  { kind: 'final', status: 'changes_requested', title: 'Relatórios finais com o aluno para correção' },
 ]
 
 /** T016/T017/T031: fila de documentos do curso por situação (a fila completa por prazo é a T019). */
@@ -155,7 +157,7 @@ function DocumentQueue() {
               <ul>
                 {items.map((t) => (
                   <li key={t.id}>
-                    <Link to={`/coordenador/processos/${t.case_id}/${kind === 'report' ? `relatorios/${t.id}` : kind}`}>
+                    <Link to={`/coordenador/processos/${t.case_id}/${kind === 'report' ? `relatorios/${t.id}` : kind === 'final' ? 'relatorio-final' : kind}`}>
                       {t.student?.full_name ?? 'Aluno'} {t.student?.ra && `(RA ${t.student.ra})`}
                     </Link>
                     {t.submitted_at && <span className="muted small"> · enviado em {fmtDate(t.submitted_at)}</span>}

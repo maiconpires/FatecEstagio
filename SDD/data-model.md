@@ -235,15 +235,21 @@ calculado por `case_refresh_valid_start` (PAE aprovado + TCE assinado).
 
 Rascunho nunca enviado pode ser apagado pelo aluno (libera o período).
 
-### `final_report`
+### `final_reports` (T033/T034 — spec §3.5 e §8, 2026-11-27)
 | Coluna | Tipo | Notas |
 |---|---|---|
 | id | uuid PK | |
-| case_id | uuid FK → internship_cases | unique |
-| sections | jsonb | introdução, estrutura organizacional, caracterização da área, metodologias, atividades, sugestões, conclusão |
-| total_hours | numeric | RN-RF-02 |
-| supervisor_acceptance_date | date | |
-| status | text | fluxo de aprovação |
+| case_id | uuid FK → internship_cases | unique; só com o processo `active`/`extended` e início válido |
+| student_period | smallint | semestre/ano confirmado pelo aluno |
+| period_end | date | término (≥ início válido, ≤ fim da vigência); envio só depois dele |
+| total_hours | integer | ≤ `max_hours_in_period(início válido, término)` (bloqueia); divergência com os parciais é aviso (RN-RF-02) |
+| course_coordinator_name | text | nome do Coordenador de Curso, digitado |
+| company_history / main_products / company_objectives / company_mission / economic_sector / area_functions / related_courses / equipment / activities_description / suggestions / conclusion | text | seções do modelo oficial (obrigatórias) |
+| other_descriptions | text | opcional |
+| org_chart_document_id | uuid FK → documents (`kind = 'org_chart'`, JPG/PNG do processo) | imagem inserida no documento; não pode ser apagada com o relatório enviado/aprovado (`document_locked`) |
+| status / student_snapshot / submitted_at / review_note / approved_at / approved_by / generated_at | — | como nos demais documentos |
+
+Departamento e supervisor vêm do PAE aprovado; concedente, da cópia do TCE.
 
 ### `performance_evaluations`
 | Coluna | Tipo | Notas |

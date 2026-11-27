@@ -153,11 +153,15 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
 - [x] T032. Notificação/sugestão de novo relatório parcial ao se aproximar 6 meses
       desde `valid_start_date` sem relatório cobrindo o período (RN-RP-01).
       Aviso na página do processo (`nextReportSuggestion`), 30 dias antes.
-- [ ] T033. Tabela `final_report` + form com as seções do modelo oficial; cálculo de
+- [x] T033. Tabela `final_report` + form com as seções do modelo oficial; cálculo de
       aviso de divergência de horas (RN-RF-02).
-- [ ] T034. Implementar a exceção confirmada da RN-RF-01: se a duração total do
+      Migração `20261127060000_final_reports`; `templates/relatorio-final.docx` com o
+      organograma inserido como imagem (`src/lib/docgen/image.ts`); telas
+      `FinalReportPage` / `FinalReportReviewPage`; decisões em spec §8.
+- [x] T034. Implementar a exceção confirmada da RN-RF-01: se a duração total do
       estágio for ≤ 6 meses, liberar o Relatório Final sem exigir Relatório Parcial
       prévio.
+      Conferido em `submit_final_report` (vigência do TCE < 6 meses).
 - [ ] T035. Tabela `performance_evaluations` + form com os 12 critérios (I/R/B/O) e
       bloco de expectativas atendidas; distinguir claramente do parecer institucional
       (RN-AVAL-01).

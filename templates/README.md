@@ -25,6 +25,7 @@ texto de exemplo.
 | `tce-anexo-c-crea.docx` | Anexo C – CREA | obrigatório, não remunerado, concedente com registro no CREA |
 | `pae-anexo-a1.docx` | Anexo A1 – PAE | junto com qualquer TCE |
 | `relatorio-parcial.docx` | Relatório de Atividades Parcial | a cada período de até 6 meses |
+| `relatorio-final.docx` | Relatório Final de Estágio | encerramento |
 
 Todos os valores são **texto já formatado** (datas `dd/mm/aaaa`, dinheiro `1.200,00`):
 quem formata é o docgen. Campo sem valor é erro de geração (constitution §7). Para um
@@ -81,6 +82,23 @@ modelo, para preenchimento e assinatura à mão; o parecer digital fica no siste
 | `concedente_nome` | `tce_documents.company_snapshot` |
 
 A data da declaração da empresa fica `__/___/___` no template (preenchida à mão).
+
+## Relatório Final
+
+| Tag | Origem |
+|---|---|
+| `curso`, `estagiario_nome`, `estagiario_ra`, `semestre` | `final_reports.student_snapshot` / `student_period` |
+| `concedente_nome` | `tce_documents.company_snapshot` |
+| `setor_estagio`, `supervisor_nome`, `supervisor_cargo` | `pae_documents` (aprovado) |
+| `coordenador_curso` | `final_reports.course_coordinator_name` (digitado) |
+| `periodo_inicio`, `periodo_fim`, `total_horas` | início válido do processo, `period_end`, `total_hours` |
+| `mes_ano`, `local_assinatura`, `data_dia`, `data_mes`, `data_ano` | data da geração (`DEZEMBRO/2027`, `Mococa/SP`, `20`, `dezembro`, `2027`) |
+| `historico_empresa`, `produtos`, `objetivos`, `politica_missao`, `setor_economico`, `funcoes_area`, `disciplinas`, `equipamentos`, `outras_descricoes`, `atividades`, `sugestoes`, `conclusao` | seções de `final_reports` (`outras_descricoes` vazio → `—`) |
+
+**Organograma**: o campo de imagem do Word sai do template, mas o desenho de exemplo
+fica, com `wp:docPr name="Organograma"`; o docgen troca a imagem pela enviada
+(`replacePicture`, cabendo em 16 × 20 cm, sem distorcer). O "Aceite do supervisor da
+Fatec Mococa" e sua data ficam em branco, para preencher à mão.
 
 ## Divergências e pendências encontradas nos modelos oficiais
 

@@ -12,7 +12,7 @@ export const MAX_DOCUMENTS_PER_CASE = 30
 
 export type DocumentKind =
   | 'tce_signed' | 'pae_signed' | 'insurance_copy' | 'partial_report_signed' | 'final_report_signed'
-  | 'evaluation_signed' | 'tatce_signed' | 'rtce_signed' | 'equivalence_proof' | 'other'
+  | 'evaluation_signed' | 'tatce_signed' | 'rtce_signed' | 'equivalence_proof' | 'org_chart' | 'other'
 
 export const DOCUMENT_KIND_LABEL: Record<DocumentKind, string> = {
   insurance_copy: 'Cópia da apólice de seguro',
@@ -24,6 +24,7 @@ export const DOCUMENT_KIND_LABEL: Record<DocumentKind, string> = {
   tatce_signed: 'Termo aditivo assinado',
   rtce_signed: 'Rescisão assinada',
   equivalence_proof: 'Comprovante de equivalência',
+  org_chart: 'Organograma (relatório final)',
   other: 'Outro documento',
 }
 
