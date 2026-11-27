@@ -16,7 +16,6 @@ export function CasePage() {
 
   const c = kase.data
   const annex = c.tce?.annex_type ?? annexFor(c.is_mandatory, c.is_paid)
-  const tceApproved = c.tce?.status === 'approved' || c.tce?.status === 'signed'
 
   return (
     <>
@@ -70,14 +69,14 @@ export function CasePage() {
               Situação: <strong>{PAE_STATUS_LABEL[c.pae.status as PaeStatus]}</strong>
             </p>
           )}
-          {tceApproved || c.pae ? (
+          {c.tce || c.pae ? (
             <p>
               <Link className="button-link" to={`/aluno/processos/${c.id}/pae`}>
                 {c.pae ? 'Ver / editar o PAE' : 'Preencher o PAE'}
               </Link>
             </p>
           ) : (
-            <p className="muted small">Fica disponível depois que o coordenador aprovar o TCE.</p>
+            <p className="muted small">Fica disponível depois que você salvar o TCE.</p>
           )}
           <p className="muted small">
             Supervisor, departamento e cronograma de atividades. A contagem oficial do estágio começa com o PAE aprovado

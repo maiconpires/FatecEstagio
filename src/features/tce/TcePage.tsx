@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { useAuth } from '../../app/auth/authContext.ts'
+import { maskCep, maskCnpj, maskCpf, maskMoney, maskPhone, withMask } from '../../lib/masks.ts'
 import { UFS, useOwnRoster, useProfileDetails } from '../student/studentData.ts'
 import { ANNEX_LABEL, TAX_ID_LABEL, annexFor } from '../cases/annex.ts'
 import { useCase } from '../cases/casesData.ts'
@@ -21,8 +22,8 @@ import {
   missingForGeneration,
   submitTce,
   todayIso,
-  weeklyHoursNote,
   saveTce,
+  weeklyFromSchedule,
   tceFormSchema,
   toForm,
   useTce,
@@ -48,7 +49,12 @@ export function TcePage() {
     reset,
     control,
     formState: { errors, isDirty },
-  } = useForm<TceForm>({ resolver: zodResolver(tceFormSchema), defaultValues: emptyTceForm })
+  } = useForm<TceForm>({
+    resolver: zodResolver(tceFormSchema),
+    defaultValues: emptyTceForm,
+    // Valida ao sair do campo (e daí em diante a cada digitação), não só ao salvar.
+    mode: 'onTouched',
+  })
 
   useEffect(() => {
     if (tce.data) reset(toForm(tce.data))
@@ -60,6 +66,10 @@ export function TcePage() {
   const status = tce.data?.status
   const editable = isEditableTce(status)
   const [showMirror, setShowMirror] = useState(false)
+  const mirrorRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (showMirror) mirrorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [showMirror])
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['tce', caseId] })
     queryClient.invalidateQueries({ queryKey: ['case', caseId] })
@@ -91,7 +101,8 @@ export function TcePage() {
       ].filter(Boolean) as string[])
   const blockers = editable ? generationBlockers(values, todayIso()) : []
   const ready = !!tce.data && missing.length === 0 && studentMissing.length === 0 && blockers.length === 0
-  const hoursNote = weeklyHoursNote(values)
+  const weekly = weeklyFromSchedule(values)
+  const taxMask = values.tax_id_type === 'cnpj' ? maskCnpj : values.tax_id_type === 'cpf' ? maskCpf : (v: string) => v
   const daily = dailyMinutes(values)
   const err = (k: keyof TceForm) => errors[k] && <span className="error">{errors[k]?.message}</span>
 
@@ -138,7 +149,7 @@ export function TcePage() {
             </label>
             <label className="grow">
               Número
-              <input {...register('tax_id_value')} inputMode="numeric" />
+              <input {...withMask(register('tax_id_value'), taxMask)} inputMode={values.tax_id_type === 'crea' ? 'text' : 'numeric'} />
               {err('tax_id_value')}
             </label>
           </div>
@@ -159,7 +170,7 @@ export function TcePage() {
             </label>
             <label>
               CEP
-              <input {...register('address_zip')} inputMode="numeric" placeholder="00000-000" />
+              <input {...withMask(register('address_zip'), maskCep)} inputMode="numeric" placeholder="00000-000" />
               {err('address_zip')}
             </label>
           </div>
@@ -182,11 +193,11 @@ export function TcePage() {
           </div>
           <div className="row">
             <label className="grow">
-              Telefone
-              <input {...register('phone')} type="tel" />
+              Telefone (opcional)
+              <input {...withMask(register('phone'), maskPhone)} type="tel" placeholder="(19) 3656-0000" />
             </label>
             <label className="grow">
-              E-mail
+              E-mail (opcional)
               <input {...register('email')} type="email" />
               {err('email')}
             </label>
@@ -210,7 +221,7 @@ export function TcePage() {
             </label>
             <label>
               CPF
-              <input {...register('legal_rep_cpf')} inputMode="numeric" placeholder="000.000.000-00" />
+              <input {...withMask(register('legal_rep_cpf'), maskCpf)} inputMode="numeric" placeholder="000.000.000-00" />
               {err('legal_rep_cpf')}
             </label>
           </div>
@@ -229,12 +240,12 @@ export function TcePage() {
               {err('work_end')}
             </label>
             <label>
-              Intervalo — início
+              Intervalo — início (opcional)
               <input type="time" {...register('break_start')} />
               {err('break_start')}
             </label>
             <label>
-              Intervalo — fim
+              Intervalo — fim (opcional)
               <input type="time" {...register('break_end')} />
               {err('break_end')}
             </label>
@@ -247,20 +258,26 @@ export function TcePage() {
                 <option value="fri">2ª a 6ª feira</option>
                 <option value="sat">2ª a sábado</option>
               </select>
+              {err('last_weekday')}
             </label>
-            <label>
-              Horas semanais
-              <input {...register('weekly_hours')} inputMode="numeric" />
-              {err('weekly_hours')}
-            </label>
+            <div>
+              <span className="label">Horas semanais</span>
+              <p>
+                <strong>{weekly !== null && weekly % 60 === 0 ? `${weekly / 60} horas` : '—'}</strong>
+              </p>
+            </div>
           </div>
           {daily !== null && (
             <p className="muted small">
-              {formatMinutes(daily)} de atividade por dia (máx. 6h). Em
-              períodos de avaliação, a carga horária deve ser reduzida pelo menos à metade (RN-TCE-05).
+              {formatMinutes(daily)} de atividade por dia (máx. 6h), sem o intervalo. As horas semanais são calculadas
+              pelo horário e precisam fechar em horas inteiras (máx. 30). Em períodos de avaliação, a carga horária deve
+              ser reduzida pelo menos à metade (RN-TCE-05).
             </p>
           )}
-          {hoursNote && <p className="notice small">{hoursNote}</p>}
+          <p className="muted small">
+            O intervalo é opcional; se houver, informe início e fim (mínimo de 10 minutos). Sem intervalo, o TCE sai com
+            “--h--” nesse trecho.
+          </p>
         </fieldset>
 
         <fieldset disabled={!editable}>
@@ -278,7 +295,7 @@ export function TcePage() {
             {paid && (
               <label>
                 Bolsa mensal (R$)
-                <input {...register('monthly_stipend')} inputMode="decimal" placeholder="1.200,00" />
+                <input {...withMask(register('monthly_stipend'), maskMoney)} inputMode="numeric" placeholder="1.200,00" />
                 {err('monthly_stipend')}
               </label>
             )}
@@ -403,7 +420,7 @@ export function TcePage() {
       </aside>
 
       {showMirror && tce.data && (
-        <section className="mirror-section">
+        <section className="mirror-section" ref={mirrorRef}>
           <h2>Espelho do TCE</h2>
           <p className="muted small">É o documento que será impresso, com a data de hoje no local da assinatura.</p>
           <TceMirror caseId={caseId!} version={tce.data.updated_at} />

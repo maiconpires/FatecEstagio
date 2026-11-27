@@ -12,8 +12,9 @@ export const PAE_STATUS_LABEL: Record<PaeStatus, string> = {
 
 export const isEditablePae = (status: PaeStatus | undefined) => !status || status === 'draft' || status === 'changes_requested'
 
+// O semestre/ano vem do processo (internship_cases.student_period), não do PAE.
 const PAE_COLS = [
-  'student_semester', 'department', 'supervisor_name', 'supervisor_role', 'supervisor_phone', 'supervisor_email',
+  'department', 'supervisor_name', 'supervisor_role', 'supervisor_phone', 'supervisor_email',
   'plan_defined_on',
 ] as const
 
@@ -66,7 +67,6 @@ export const scheduleItemSchema = z
 
 /** Formato dos campos; o que falta para enviar fica em paeMissing (como no TCE). */
 export const paeFormSchema = z.object({
-  student_semester: text,
   department: text,
   supervisor_name: text,
   supervisor_role: text,
@@ -83,13 +83,13 @@ export const emptyScheduleItem: ScheduleItem = {
 }
 
 export const emptyPaeForm: PaeForm = {
-  student_semester: '', department: '', supervisor_name: '', supervisor_role: '', supervisor_phone: '',
+  department: '', supervisor_name: '', supervisor_role: '', supervisor_phone: '',
   supervisor_email: '', plan_defined_on: '', schedule_items: [{ ...emptyScheduleItem }],
 }
 
-/** Registro do banco → formulário. `semester` = semestre do cadastro, se houver. */
-export function toPaeForm(p: PaeRecord | null, semester?: string | null): PaeForm {
-  if (!p) return { ...emptyPaeForm, student_semester: semester ?? '' }
+/** Registro do banco → formulário. */
+export function toPaeForm(p: PaeRecord | null): PaeForm {
+  if (!p) return { ...emptyPaeForm, schedule_items: [{ ...emptyScheduleItem }] }
   const form = { ...emptyPaeForm }
   for (const k of PAE_COLS) form[k] = p[k] ?? ''
   form.schedule_items = p.schedule_items.length ? p.schedule_items.map((i) => ({ ...emptyScheduleItem, ...i })) : [{ ...emptyScheduleItem }]
@@ -116,7 +116,6 @@ export async function savePae(caseId: string, existing: PaeRecord | null, f: Pae
 
 // ---------------------------------------------------------------- completude
 const REQUIRED: [keyof Omit<PaeForm, 'schedule_items'>, string][] = [
-  ['student_semester', 'Semestre que você está cursando'],
   ['department', 'Divisão ou departamento do estágio'],
   ['supervisor_name', 'Nome do supervisor'],
   ['supervisor_role', 'Cargo do supervisor'],

@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { useAuth } from '../../app/auth/authContext.ts'
 import { useOwnRoster } from '../student/studentData.ts'
+import { maskPhone, withMask } from '../../lib/masks.ts'
+import { periodLabel, useCase, useCourseRule } from '../cases/casesData.ts'
 import { fmtDate, useTce } from '../tce/tceData.ts'
 import { PaeMirror } from './PaeMirror.tsx'
 import {
@@ -23,8 +25,9 @@ import {
 } from './paeData.ts'
 
 /**
- * T017: Plano de Atividades de Estágio. Só com o TCE aprovado; concedente, horário,
- * bolsa e vigência vêm do TCE. Mesmo fluxo do TCE: rascunho → análise → aprovado.
+ * T017: Plano de Atividades de Estágio. Pode ser preenchido desde que o TCE esteja
+ * salvo; concedente, horário, bolsa e vigência vêm sempre do TCE (os atuais, enquanto o
+ * TCE é editável). Envio exige o TCE enviado; aprovação, o TCE aprovado.
  */
 export function PaePage() {
   const { id: caseId } = useParams()
@@ -32,6 +35,9 @@ export function PaePage() {
   const tce = useTce(caseId)
   const pae = usePae(caseId)
   const roster = useOwnRoster(profile?.ra)
+  const kase = useCase(caseId)
+  const rule = useCourseRule(roster.isPending ? undefined : (roster.data?.course ?? null))
+  const mirrorRef = useRef<HTMLElement>(null)
   const queryClient = useQueryClient()
   const [showMirror, setShowMirror] = useState(false)
 
@@ -41,13 +47,16 @@ export function PaePage() {
     reset,
     control,
     formState: { errors, isDirty },
-  } = useForm<PaeForm>({ resolver: zodResolver(paeFormSchema), defaultValues: emptyPaeForm })
+  } = useForm<PaeForm>({ resolver: zodResolver(paeFormSchema), defaultValues: emptyPaeForm, mode: 'onTouched' })
   const items = useFieldArray({ control, name: 'schedule_items' })
 
   useEffect(() => {
-    // Sem cadastro (erro), o semestre só não vem pré-preenchido.
-    if (pae.isSuccess && !roster.isPending) reset(toPaeForm(pae.data, roster.data?.semester))
-  }, [pae.isSuccess, pae.data, roster.isPending, roster.data, reset])
+    if (pae.isSuccess) reset(toPaeForm(pae.data))
+  }, [pae.isSuccess, pae.data, reset])
+
+  useEffect(() => {
+    if (showMirror) mirrorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [showMirror])
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['pae', caseId] })
@@ -63,12 +72,15 @@ export function PaePage() {
   if (tce.isPending || pae.isPending) return <p>Carregando…</p>
   if (tce.error || pae.error) return <p role="alert" className="error">Não foi possível carregar o PAE.</p>
 
-  const tceOk = tce.data?.status === 'approved' || tce.data?.status === 'signed'
-  if (!tceOk && !pae.data) {
+  // O coordenador recebe TCE e PAE juntos: o PAE só é enviado com o TCE já enviado.
+  const tceSent = ['submitted', 'approved', 'signed'].includes(tce.data?.status ?? '')
+  if (!tce.data) {
     return (
       <>
         <h1>Plano de Atividades de Estágio</h1>
-        <p className="notice">O PAE fica disponível depois que o coordenador de estágio aprovar o seu TCE.</p>
+        <p className="notice">
+          Salve o TCE antes de começar o PAE: o PAE usa a concedente, o horário e a vigência informados no TCE.
+        </p>
         <p>
           <Link to={`/aluno/processos/${caseId}`}>Voltar ao processo</Link>
         </p>
@@ -80,7 +92,9 @@ export function PaePage() {
   const editable = isEditablePae(status)
   const vigencia = tce.data?.start_date && tce.data.end_date ? { start: tce.data.start_date, end: tce.data.end_date } : null
   const missing = paeMissing(values, vigencia)
-  const ready = !!pae.data && tceOk && missing.length === 0
+  const ready = !!pae.data && tceSent && missing.length === 0
+  const period = kase.data?.student_period
+  const periodText = period && rule.data ? periodLabel(period, rule.data.period_kind) : null
   const err = (msg?: string) => msg && <span className="error">{msg}</span>
   const monthMin = vigencia?.start.slice(0, 7)
   const monthMax = vigencia?.end.slice(0, 7)
@@ -95,10 +109,10 @@ export function PaePage() {
             bolsa vêm do TCE aprovado.
           </p>
         )}
-        {!tceOk && (
+        {!tceSent && editable && (
           <p className="notice">
-            O TCE foi reaberto para correção. O PAE pode ser editado, mas só pode ser enviado quando o TCE for aprovado de
-            novo.
+            Você pode preencher o PAE agora; ele é enviado para análise depois do TCE (o coordenador analisa os dois
+            juntos). Mudanças no TCE aparecem no PAE automaticamente.
           </p>
         )}
         {status === 'changes_requested' && pae.data?.review_note && (
@@ -114,16 +128,14 @@ export function PaePage() {
 
         <fieldset disabled={!editable}>
           <legend>Estágio</legend>
-          <div className="row">
-            <label>
-              Semestre que você está cursando
-              <input {...register('student_semester')} placeholder="Ex.: 4º" />
-            </label>
-            <label className="grow">
-              Divisão ou departamento do estágio
-              <input {...register('department')} />
-            </label>
-          </div>
+          <p className="small">
+            Semestre/ano: <strong>{periodText ?? '—'}</strong>{' '}
+            <span className="muted">(informado na abertura do processo)</span>
+          </p>
+          <label>
+            Divisão ou departamento do estágio
+            <input {...register('department')} />
+          </label>
         </fieldset>
 
         <fieldset disabled={!editable}>
@@ -141,7 +153,7 @@ export function PaePage() {
           <div className="row">
             <label className="grow">
               Telefone
-              <input {...register('supervisor_phone')} type="tel" />
+              <input {...withMask(register('supervisor_phone'), maskPhone)} type="tel" placeholder="(19) 3656-0000" />
             </label>
             <label className="grow">
               E-mail
@@ -269,7 +281,7 @@ export function PaePage() {
           </>
         )}
 
-        {pae.data && tceOk && (!editable || (ready && !isDirty)) && (
+        {pae.data && (!editable || (missing.length === 0 && !isDirty)) && (
           <button type="button" className="secondary" onClick={() => setShowMirror((v) => !v)}>
             {showMirror ? 'Fechar o espelho' : 'Ver o espelho do PAE'}
           </button>
@@ -277,9 +289,9 @@ export function PaePage() {
       </aside>
 
       {showMirror && pae.data && (
-        <section className="mirror-section">
+        <section className="mirror-section" ref={mirrorRef}>
           <h2>Espelho do PAE</h2>
-          <PaeMirror caseId={caseId!} version={pae.data.updated_at} />
+          <PaeMirror caseId={caseId!} version={`${pae.data.updated_at}|${tce.data.updated_at}`} />
         </section>
       )}
     </div>

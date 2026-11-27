@@ -3,7 +3,6 @@ import { emptyPaeForm, emptyScheduleItem, paeFormSchema, paeMissing, toPaeForm, 
 
 const item = { activity: 'A', description: 'D', expected_result: 'R', period_start: '2027-02', period_end: '2027-03' }
 const complete: PaeForm = {
-  student_semester: '4º',
   department: 'TI',
   supervisor_name: 'Sueli',
   supervisor_role: 'Analista',
@@ -21,7 +20,6 @@ describe('paeMissing (espelha pae_pending)', () => {
 
   it('lista campos e exige ao menos uma atividade', () => {
     const m = paeMissing(emptyPaeForm, vig)
-    expect(m).toContain('Semestre que você está cursando')
     expect(m).toContain('E-mail do supervisor')
     expect(m).toContain('Ao menos uma atividade no cronograma')
   })
@@ -55,8 +53,8 @@ describe('formulário', () => {
     expect(row.department).toBeNull()
   })
 
-  it('PAE novo vem com o semestre do cadastro e uma atividade em branco', () => {
-    expect(toPaeForm(null, '3º')).toMatchObject({ student_semester: '3º', schedule_items: [emptyScheduleItem] })
+  it('PAE novo vem com uma atividade em branco', () => {
+    expect(toPaeForm(null)).toMatchObject({ department: '', schedule_items: [emptyScheduleItem] })
     const record = { ...Object.fromEntries(Object.keys(complete).map((k) => [k, null])), schedule_items: [item], status: 'draft' } as unknown as PaeRecord
     expect(toPaeForm(record).schedule_items).toEqual([item])
   })

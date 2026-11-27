@@ -97,6 +97,11 @@ const MONTHS = [
 
 /** "08:00:00" → "08h00" */
 const hour = (t: string) => `${t.slice(0, 2)}h${t.slice(3, 5)}`
+/**
+ * Intervalo é opcional, mas o modelo oficial tem fixo "com intervalo das refeições das
+ * … às …": sem intervalo sai "--h--" (spec §8, ajustes de 2026-11-27).
+ */
+const breakHour = (t: Text) => (t ? hour(t) : '--h--')
 /** "2027-02-01" → "01/02/2027" */
 const date = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`
 
@@ -158,8 +163,8 @@ export function buildTceDocument(g: GeneratedTce, today: Date): TceDocument {
     curso: course,
     horario_inicio: hour(req(t.work_start, 'o horário de entrada')),
     horario_fim: hour(req(t.work_end, 'o horário de saída')),
-    intervalo_inicio: hour(req(t.break_start, 'o início do intervalo')),
-    intervalo_fim: hour(req(t.break_end, 'o fim do intervalo')),
+    intervalo_inicio: breakHour(t.break_start),
+    intervalo_fim: breakHour(t.break_end),
     jornada_ultimo_dia: req(t.last_weekday, 'os dias da semana') === 'sat' ? 'sábado' : '6ª feira',
     horas_semanais: Number.isInteger(weekly)
       ? `${weekly} (${numberToWords(weekly)})`
@@ -186,4 +191,4 @@ export function buildTceDocument(g: GeneratedTce, today: Date): TceDocument {
 }
 
 // Reaproveitados pelos demais documentos (PAE…).
-export { hour as formatDocHour, date as formatDocDate, req as requireValue, MONTHS }
+export { hour as formatDocHour, breakHour as formatBreakHour, date as formatDocDate, req as requireValue, MONTHS }

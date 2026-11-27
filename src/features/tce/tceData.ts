@@ -102,7 +102,6 @@ export const tceFormSchema = z
     break_start: optionalTime,
     break_end: optionalTime,
     last_weekday: z.enum(['', 'fri', 'sat']),
-    weekly_hours: text.refine((v) => v === '' || (/^\d{1,2}$/.test(v) && +v > 0 && +v <= 30), 'Até 30 horas semanais (Lei 11.788, art. 10)'),
     monthly_stipend: text.refine((v) => v === '' || parseMoney(v) !== null, 'Valor no formato 1.200,00'),
     insurance_policy_number: text,
     insurance_company: text,
@@ -115,27 +114,34 @@ export const tceFormSchema = z
       if (v.tax_id_type === 'cnpj' && !isValidCnpj(v.tax_id_value)) issue('tax_id_value', 'CNPJ inválido')
       if (v.tax_id_type === 'cpf' && !isValidCpf(v.tax_id_value)) issue('tax_id_value', 'CPF inválido')
     }
-    // Só confere horas semanais × horário quando o horário em si está coerente.
+    // Só confere a soma semanal quando o horário em si está coerente.
     let timesOk = true
     const timeIssue = (path: string, message: string) => {
       issue(path, message)
       timesOk = false
     }
     if (v.work_start && v.work_end && v.work_end <= v.work_start) timeIssue('work_end', 'Saída deve ser depois da entrada')
+    // Intervalo é opcional (Lei 11.788 não exige): os dois horários ou nenhum, mínimo 10 min.
+    if (v.break_start && !v.break_end) timeIssue('break_end', 'Informe o fim do intervalo (ou deixe os dois em branco)')
+    if (!v.break_start && v.break_end) timeIssue('break_start', 'Informe o início do intervalo (ou deixe os dois em branco)')
     if (v.break_start && v.break_end && v.break_end <= v.break_start) timeIssue('break_end', 'Fim do intervalo deve ser depois do início')
+    else if (HHMM.test(v.break_start) && HHMM.test(v.break_end) && minutes(v.break_end) - minutes(v.break_start) < MIN_BREAK) {
+      timeIssue('break_end', `Intervalo de no mínimo ${MIN_BREAK} minutos`)
+    }
     if (v.break_start && v.work_start && v.break_start < v.work_start) timeIssue('break_start', 'Intervalo fora do horário')
     if (v.break_end && v.work_end && v.break_end > v.work_end) timeIssue('break_end', 'Intervalo fora do horário')
-    const daily = dailyMinutes(v)
+    // Com o intervalo pela metade a jornada diária ainda não é conhecida.
+    const daily = timesOk ? dailyMinutes(v) : null
     if (daily !== null && daily > 6 * 60) timeIssue('work_end', 'Jornada acima de 6 horas diárias (Lei 11.788, art. 10)')
-    // Espelha a constraint tce_documents_weekly_vs_daily: o TCE impresso diz "das X às Y,
-    // de 2ª a …, perfazendo N horas semanais", então N não pode passar do horário.
+    // Horas semanais são calculadas (o banco faz a mesma conta): precisam fechar em
+    // horas inteiras e não passar de 30 (Lei 11.788, art. 10).
     const weekly = weeklyFromSchedule(v)
-    const weeklyOk = /^\d{1,2}$/.test(v.weekly_hours) && +v.weekly_hours > 0 && +v.weekly_hours <= 30
-    if (timesOk && weeklyOk && weekly !== null && Number(v.weekly_hours) * 60 > weekly) {
-      issue(
-        'weekly_hours',
-        `Acima do horário informado: ${formatMinutes(daily!)} por dia × ${workdays(v.last_weekday)} dias = ${formatMinutes(weekly)} por semana`,
-      )
+    if (timesOk && weekly !== null) {
+      if (weekly % 60 !== 0) {
+        issue('last_weekday', `O horário soma ${formatMinutes(weekly)} por semana: a jornada semanal precisa fechar em horas inteiras`)
+      } else if (weekly > 30 * 60) {
+        issue('last_weekday', `O horário soma ${weekly / 60} horas por semana: o máximo é 30 (Lei 11.788, art. 10)`)
+      }
     }
     if (v.start_date && v.end_date && v.end_date <= v.start_date) issue('end_date', 'Término deve ser depois do início')
   })
@@ -143,6 +149,9 @@ export const tceFormSchema = z
 export type TceForm = z.infer<typeof tceFormSchema>
 
 const minutes = (hhmm: string) => +hhmm.slice(0, 2) * 60 + +hhmm.slice(3, 5)
+
+/** Intervalo mínimo, quando há intervalo (constraint tce_documents_break_min). */
+export const MIN_BREAK = 10
 
 /** 360 → "6h00" */
 export const formatMinutes = (m: number) => `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`
@@ -156,16 +165,6 @@ export function weeklyFromSchedule(v: Pick<TceForm, 'work_start' | 'work_end' | 
   return daily === null || !v.last_weekday ? null : daily * workdays(v.last_weekday)
 }
 
-/**
- * Aviso não bloqueante: horas semanais menores do que o horário soma. O documento sai,
- * mas o texto "das X às Y, de 2ª a …, perfazendo N horas" não fecha a conta.
- */
-export function weeklyHoursNote(v: TceForm): string | null {
-  const weekly = weeklyFromSchedule(v)
-  if (weekly === null || !/^\d{1,2}$/.test(v.weekly_hours) || Number(v.weekly_hours) * 60 >= weekly) return null
-  return `O horário informado soma ${formatMinutes(weekly)} por semana, mais do que as ${v.weekly_hours} horas semanais informadas. Confira se as horas semanais estão certas.`
-}
-
 /** Minutos de atividade por dia (sem o intervalo), ou null se faltar horário. */
 export function dailyMinutes(v: Pick<TceForm, 'work_start' | 'work_end' | 'break_start' | 'break_end'>): number | null {
   if (!HHMM.test(v.work_start) || !HHMM.test(v.work_end)) return null
@@ -177,8 +176,7 @@ export const emptyTceForm: TceForm = {
   legal_name: '', tax_id_type: 'cnpj', tax_id_value: '', address: '', address_district: '', address_zip: '',
   address_city: '', address_state: '', phone: '', email: '', website: '', legal_rep_name: '', legal_rep_role: '',
   legal_rep_cpf: '', work_start: '', work_end: '', break_start: '', break_end: '', last_weekday: '',
-  weekly_hours: '', monthly_stipend: '', insurance_policy_number: '', insurance_company: '', start_date: '',
-  end_date: '',
+  monthly_stipend: '', insurance_policy_number: '', insurance_company: '', start_date: '', end_date: '',
 }
 
 /** Registro do banco → valores do formulário. */
@@ -187,7 +185,7 @@ export function toForm(t: TceRecord): TceForm {
   const form = { ...emptyTceForm }
   for (const k of COMPANY_COLS) (form as Record<string, string>)[k] = s(t.company[k])
   for (const k of TCE_COLS) {
-    if (k === 'weekly_hours') form.weekly_hours = t.weekly_hours === null ? '' : String(t.weekly_hours)
+    if (k === 'weekly_hours') continue // calculada pelo banco, não é campo do formulário
     else if (k === 'monthly_stipend') form.monthly_stipend = t.monthly_stipend === null ? '' : formatMoney(t.monthly_stipend)
     // O Postgres devolve time como "08:00:00": o formulário usa "08:00".
     else (form as Record<string, string>)[k] = TIME_COLS.has(k) ? s(t[k]).slice(0, 5) : s(t[k])
@@ -212,7 +210,6 @@ export function toTceRow(f: TceForm, annex: Annex | null) {
     break_start: nullIfEmpty(f.break_start),
     break_end: nullIfEmpty(f.break_end),
     last_weekday: nullIfEmpty(f.last_weekday),
-    weekly_hours: f.weekly_hours === '' ? null : Number(f.weekly_hours),
     // Anexo C não tem bolsa (o banco recusa): nunca envia valor.
     monthly_stipend: annex === 'C' || f.monthly_stipend === '' ? null : parseMoney(f.monthly_stipend),
     insurance_policy_number: nullIfEmpty(f.insurance_policy_number),
@@ -242,6 +239,7 @@ export async function saveTce(caseId: string, existing: TceRecord | null, f: Tce
 }
 
 // ---------------------------------------------------------------- completude
+// Intervalo é opcional e as horas semanais são calculadas (migração 20261127030000).
 const REQUIRED: [keyof TceForm, string][] = [
   ['legal_name', 'Nome da concedente'],
   ['tax_id_value', 'Número do documento da concedente'],
@@ -255,10 +253,7 @@ const REQUIRED: [keyof TceForm, string][] = [
   ['legal_rep_cpf', 'CPF do representante legal'],
   ['work_start', 'Horário de entrada'],
   ['work_end', 'Horário de saída'],
-  ['break_start', 'Início do intervalo'],
-  ['break_end', 'Fim do intervalo'],
   ['last_weekday', 'Dias da semana'],
-  ['weekly_hours', 'Horas semanais'],
   ['start_date', 'Início da vigência'],
   ['end_date', 'Fim da vigência'],
   ['insurance_policy_number', 'Número da apólice de seguro'],

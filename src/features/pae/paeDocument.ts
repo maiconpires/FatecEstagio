@@ -8,6 +8,7 @@ import { moneyToWords } from '../../lib/docgen/extenso.ts'
 import type { Annex } from '../cases/annex.ts'
 import {
   MONTHS,
+  formatBreakHour,
   formatDocDate,
   formatDocHour,
   officialCourseName,
@@ -30,7 +31,10 @@ type Text = string | null
 
 export type PaeDocumentData = {
   status: PaeStatus
+  tce_status: string
   is_mandatory: boolean
+  /** Semestre (ou ano, em curso anual como o ADS AMS) informado na abertura do processo. */
+  period: { number: number | null; kind: 'semester' | 'year' }
   annex_type: Annex
   student: GeneratedTce['student'] & {
     semester: Text
@@ -44,7 +48,6 @@ export type PaeDocumentData = {
   company: GeneratedTce['company'] & { phone: Text; email: Text; website: Text }
   tce: GeneratedTce['tce']
   pae: {
-    student_semester: Text
     department: Text
     supervisor_name: Text
     supervisor_role: Text
@@ -56,6 +59,10 @@ export type PaeDocumentData = {
   }
   pending: string[]
 }
+
+/** "4º" (semestre) ou "2º ano" (curso anual). */
+export const formatPeriodOfStudy = (p: PaeDocumentData['period']) =>
+  p.number === null ? null : p.kind === 'year' ? `${p.number}º ano` : `${p.number}º`
 
 /** Campo opcional do modelo: traço quando vazio (templates/README.md). */
 const opt = (v: Text) => (v && v.trim() ? v.trim() : '—')
@@ -87,7 +94,7 @@ export function buildPaeDocument(d: PaeDocumentData): PaeDocument {
     estagiario_ra: s.ra,
     estagiario_nome: req(s.full_name, 'o nome do aluno').trim(),
     curso: course,
-    semestre: req(p.student_semester, 'o semestre').trim(),
+    semestre: req(formatPeriodOfStudy(d.period), 'o semestre (ou ano) do processo'),
     estagiario_endereco: req(s.address_street, 'o endereço do aluno').trim(),
     estagiario_bairro: opt(s.address_district),
     estagiario_telefone: opt(s.preferred_phone || s.phone1 || s.phone2),
@@ -119,8 +126,8 @@ export function buildPaeDocument(d: PaeDocumentData): PaeDocument {
     periodo_real_fim: HAND,
     horario_inicio: formatDocHour(req(t.work_start, 'o horário de entrada')),
     horario_fim: formatDocHour(req(t.work_end, 'o horário de saída')),
-    intervalo_inicio: formatDocHour(req(t.break_start, 'o início do intervalo')),
-    intervalo_fim: formatDocHour(req(t.break_end, 'o fim do intervalo')),
+    intervalo_inicio: formatBreakHour(t.break_start),
+    intervalo_fim: formatBreakHour(t.break_end),
     jornada_ultimo_dia: req(t.last_weekday, 'os dias da semana') === 'sat' ? 'sábado' : '6ª feira',
     atividades: p.schedule_items.map((i) => ({
       atividade: req(i.activity, 'o nome da atividade').trim(),

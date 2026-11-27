@@ -3,9 +3,9 @@ import {
   dailyMinutes,
   emptyTceForm,
   generationBlockers,
+  weeklyFromSchedule,
   missingForGeneration,
   todayIso,
-  weeklyHoursNote,
   tceFormSchema,
   toForm,
   toTceRow,
@@ -31,7 +31,6 @@ const complete: TceForm = {
   break_start: '11:00',
   break_end: '11:15',
   last_weekday: 'fri',
-  weekly_hours: '30',
   monthly_stipend: '1.200,00',
   insurance_policy_number: 'AP-1',
   insurance_company: 'Seguradora X',
@@ -61,7 +60,8 @@ describe('tceFormSchema', () => {
   })
 
   it('aplica os limites da Lei 11.788: 30 h semanais e 6 h diárias', () => {
-    expect(errorsOf({ ...complete, weekly_hours: '31' })).toEqual(['weekly_hours: Até 30 horas semanais (Lei 11.788, art. 10)'])
+    // 6h × 6 dias = 36h
+    expect(errorsOf({ ...complete, last_weekday: 'sat' })).toEqual(['last_weekday: O horário soma 36 horas por semana: o máximo é 30 (Lei 11.788, art. 10)'])
     expect(errorsOf({ ...complete, work_end: '14:30' })).toEqual(['work_end: Jornada acima de 6 horas diárias (Lei 11.788, art. 10)'])
   })
 
@@ -73,27 +73,30 @@ describe('tceFormSchema', () => {
   })
 })
 
-describe('horas semanais × horário (constraint tce_documents_weekly_vs_daily)', () => {
-  // 08h00–14h00 com 15 min de intervalo = 5h45 por dia.
-  const shorter = { ...complete, work_end: '14:00' }
-
-  it('recusa horas semanais acima de horas por dia × dias', () => {
-    expect(errorsOf(shorter)).toEqual(['weekly_hours: Acima do horário informado: 5h45 por dia × 5 dias = 28h45 por semana'])
+describe('horas semanais calculadas (trigger tce_documents_derive)', () => {
+  it('o horário precisa fechar em horas inteiras por semana', () => {
+    // 08h00–14h00 com 15 min de intervalo = 5h45 por dia; × 5 = 28h45.
+    expect(errorsOf({ ...complete, work_end: '14:00' })).toEqual([
+      'last_weekday: O horário soma 28h45 por semana: a jornada semanal precisa fechar em horas inteiras',
+    ])
+    expect(weeklyFromSchedule(complete)).toBe(30 * 60)
   })
 
-  it('de 2ª a sábado o mesmo horário comporta 30 h', () => {
-    expect(errorsOf({ ...shorter, last_weekday: 'sat' })).toEqual([])
+  it('intervalo é opcional: sem intervalo, 08h00–13h00 de 2ª a sábado = 30h', () => {
+    const noBreak = { ...complete, work_end: '13:00', break_start: '', break_end: '', last_weekday: 'sat' as const }
+    expect(errorsOf(noBreak)).toEqual([])
+    expect(weeklyFromSchedule(noBreak)).toBe(30 * 60)
+    expect(missingForGeneration(noBreak, 'B')).toEqual([])
   })
 
-  it('não confere enquanto o próprio horário estiver errado', () => {
+  it('intervalo: os dois horários ou nenhum, e no mínimo 10 minutos', () => {
+    expect(errorsOf({ ...complete, break_end: '' })).toEqual(['break_end: Informe o fim do intervalo (ou deixe os dois em branco)'])
+    expect(errorsOf({ ...complete, break_start: '' })).toEqual(['break_start: Informe o início do intervalo (ou deixe os dois em branco)'])
+    expect(errorsOf({ ...complete, work_end: '14:05', break_end: '11:05' })).toEqual(['break_end: Intervalo de no mínimo 10 minutos'])
+  })
+
+  it('não confere a soma enquanto o próprio horário estiver errado', () => {
     expect(errorsOf({ ...complete, break_start: '07:30' })).toEqual(['break_start: Intervalo fora do horário'])
-  })
-
-  it('avisa (sem bloquear) quando as horas semanais são menores que o horário', () => {
-    expect(weeklyHoursNote(complete)).toBeNull()
-    expect(weeklyHoursNote({ ...complete, weekly_hours: '20' })).toMatch(/soma 30h00 por semana, mais do que as 20 horas/)
-    expect(errorsOf({ ...complete, weekly_hours: '20' })).toEqual([])
-    expect(weeklyHoursNote({ ...complete, last_weekday: '' })).toBeNull()
   })
 })
 
@@ -150,7 +153,6 @@ describe('conversões', () => {
       work_start: '08:00',
       break_end: '11:15',
       monthly_stipend: '1.200,00',
-      weekly_hours: '30',
       insurance_policy_number: 'AP-123456789',
       insurance_company: 'Seguradora Exemplo S.A.',
       legal_name: 'Empresa',

@@ -98,6 +98,11 @@ describe('buildTceDocument', () => {
     expect(text).toContain('de 2ª a sábado, perfazendo 20 (vinte) horas semanais')
   })
 
+  it('sem intervalo: o trecho do modelo fica com "--h--"', () => {
+    const { text } = renderText({ ...base, tce: { ...base.tce, work_end: '13:00:00', break_start: null, break_end: null, last_weekday: 'sat' } })
+    expect(text).toContain('das 08h00 às 13h00, com intervalo das refeições das --h-- às --h--, de 2ª a sábado')
+  })
+
   it('campo obrigatório vazio bloqueia o documento', () => {
     expect(() => buildTceDocument({ ...base, student: { ...base.student, rg: ' ' } }, TODAY)).toThrow(/RG do aluno/)
     expect(() => buildTceDocument({ ...base, tce: { ...base.tce, monthly_stipend: null } }, TODAY)).toThrow(/bolsa/)

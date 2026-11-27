@@ -8,7 +8,9 @@ const TEMPLATE = new URL('../../../templates/pae-anexo-a1.docx', import.meta.url
 
 const base: PaeDocumentData = {
   status: 'approved',
+  tce_status: 'approved',
   is_mandatory: true,
+  period: { number: 4, kind: 'semester' },
   annex_type: 'B',
   student: {
     ra: '1200482123099',
@@ -57,7 +59,6 @@ const base: PaeDocumentData = {
     end_date: '2027-07-31',
   },
   pae: {
-    student_semester: '4º',
     department: 'Tecnologia da Informação',
     supervisor_name: 'Sueli Supervisora',
     supervisor_role: 'Analista Sênior',
@@ -96,6 +97,16 @@ describe('buildPaeDocument', () => {
     expect(text).toContain('DesenvolvimentoTelasProtótipomar/2027 a mai/2027')
     expect(text).toContain('plano definido em20/01/2027')
     expect(text).not.toMatch(/\{[#/]?[a-z_]+\}/)
+  })
+
+  it('curso anual (ADS AMS): "2º ano"; sem intervalo: "--h--"', () => {
+    const { text } = render({
+      ...base,
+      period: { number: 2, kind: 'year' },
+      tce: { ...base.tce, work_end: '13:00:00', break_start: null, break_end: null },
+    })
+    expect(text).toContain('Semestre 2º ano')
+    expect(text).toContain('das 08h00 às 13h00, com intervalo das refeições das --h-- às --h--, de 2ª a 6ª feira')
   })
 
   it('não remunerado e não obrigatório', () => {

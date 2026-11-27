@@ -566,18 +566,40 @@ digitalizar documentos assinados para o processo andar.
 
 ### PAE (2026-11-27)
 
-- O PAE só fica disponível com o **TCE aprovado** (substitui a RN-PAE-02 "em
-  separado"): concedente, horário, bolsa, vigência (= período previsto) e dados do
-  aluno vêm da cópia aprovada do TCE. Se o coordenador reabrir o TCE, o PAE em análise
-  ou aprovado volta junto para correção.
+- ~~O PAE só fica disponível com o TCE aprovado~~ (revisto no mesmo dia, ver
+  "Ajustes após o teste completo"): o PAE pode ser preenchido desde que o TCE esteja
+  salvo, é enviado só com o TCE enviado e aprovado só com o TCE aprovado. Concedente,
+  horário, bolsa, vigência (= período previsto) e dados do aluno vêm sempre do TCE.
+  Se o coordenador reabrir o TCE, o PAE em análise ou aprovado volta junto para
+  correção.
 - Mesmo fluxo do TCE: Rascunho → Em análise → Correção solicitada (motivo obrigatório,
   inclusive no "reprovado" da RN-PAE-03) ou Aprovado, que libera a impressão.
 - **Início válido (RN-PAE-01)**: a data mais tardia entre a aprovação do PAE e o início
   da vigência do TCE, gravada automaticamente quando o PAE está aprovado **e** o TCE
   assinado; reabrir o PAE apaga a data.
-- **Semestre**: informado pelo aluno no PAE (pré-preenchido pelo cadastro quando
-  houver), já que o SIGA não traz o dado.
+- **Semestre**: ~~informado pelo aluno no PAE~~ informado na abertura do processo
+  (ver "Ajustes após o teste completo"), já que o SIGA não traz o dado.
 - **Período real de execução**: sai em branco no documento, para preencher à mão.
+
+### Ajustes após o teste completo (2026-11-27)
+
+- **Obrigatoriedade pelo período**: o aluno informa o semestre (ou ano) na abertura do
+  processo e o sistema deriva a obrigatoriedade — cursos semestrais: obrigatório a
+  partir do 4º semestre (1º ao 3º: não obrigatório, logo remunerado); **ADS AMS** é
+  anual, com 2 anos: obrigatório a partir do 2º ano. Regras por curso em
+  `course_settings` (curso sem linha = semestral, 6 semestres, a partir do 4º).
+  **Pendente**: confirmar a regra de "SIST.INTERNET (ANUAL)" e dos demais cursos quando
+  forem importados.
+- **Jornada**: horas semanais calculadas (horas por dia sem o intervalo × dias da
+  semana) e obrigatoriamente **inteiras**, com ou sem intervalo; máximo 30 h.
+  Intervalo **opcional** (a Lei 11.788 não exige); se houver, início e fim, mínimo de
+  **10 minutos**. Sem intervalo, o trecho do modelo oficial ("com intervalo das
+  refeições das … às …") é mantido com `--h--` (TCE e PAE).
+- **PAE**: preenchível desde o TCE salvo, mostrando os dados atuais do TCE enquanto
+  este é editável; envio só com o TCE ao menos enviado (o coordenador recebe os dois
+  juntos); aprovação só com o TCE aprovado.
+- **Formulários**: máscaras de CNPJ, CPF, CEP, telefone e valor; e-mails validados ao
+  sair do campo e no banco; telefone e e-mail da concedente marcados como opcionais.
 
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

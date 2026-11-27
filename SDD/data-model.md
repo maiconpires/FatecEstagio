@@ -101,6 +101,17 @@ RLS em `storage.objects`: admin lê/grava; o aluno lê a própria; o
 `student_snapshot` (RN-IMP-08): serve para identificar o aluno, não aparece em
 documento.
 
+### `course_settings` (regras por curso — spec §8, ajustes de 2026-11-27)
+| Coluna | Tipo | Notas |
+|---|---|---|
+| course | text PK | como vem do SIGA (`student_roster.course`) |
+| period_kind | text | `semester` \| `year` |
+| period_count | smallint | duração do curso |
+| mandatory_from | smallint | período a partir do qual o estágio é obrigatório |
+
+Leitura para qualquer usuário autenticado; escrita só pelo SQL Editor. Curso sem linha
+= semestral, 6 períodos, obrigatório a partir do 4º (`course_rule()`).
+
 ### `companies`
 | Coluna | Tipo | Notas |
 |---|---|---|
@@ -123,7 +134,8 @@ documento.
 | id | uuid PK | |
 | student_id | uuid FK → profiles | |
 | modality | text | `conventional` \| `equivalence` |
-| is_mandatory | boolean | null até definido (só para `conventional`); CHECK: não existe "não obrigatório e não remunerado" |
+| student_period | smallint | semestre (ou ano, em curso anual) informado na abertura; obrigatório para `conventional` (spec §8, ajustes de 2026-11-27) |
+| is_mandatory | boolean | **derivado** de `student_period` pela regra do curso (`course_settings`), trigger `internship_cases_derive`; sem grant de escrita. CHECK: não existe "não obrigatório e não remunerado" |
 | is_paid | boolean | null até definido; obrigatoriedade/remuneração travam quando o TCE sai de `draft` |
 | status | text | `open` \| `active` \| `extended` \| `terminated_early` \| `completed` — aluno não altera (trigger) |
 | valid_start_date | date | RN-PAE-01: preenchido só quando PAE aprovado — aluno não altera |
@@ -140,9 +152,9 @@ documento.
 | company_id | uuid FK → companies | a concedente tem que ser do próprio aluno (trigger) |
 | annex_type | text | `A` \| `B` \| `C` — **derivado pelo banco** de `is_mandatory`/`is_paid` (RN-TCE-01), recalculado se as respostas mudarem com o TCE em rascunho; A/B exigem concedente CNPJ |
 | company_tax_id_type | text | copiado de `companies` pelo banco a cada gravação (RN-TCE-02, sub-variante do anexo C) |
-| weekly_hours | numeric | não passa de (horas por dia sem o intervalo) × dias (`last_weekday`): constraint `tce_documents_weekly_vs_daily` |
+| weekly_hours | numeric | **calculado** pelo trigger: (horas por dia sem o intervalo) × dias (`last_weekday`); precisa ser inteiro. Sem grant de escrita |
 | work_start / work_end | time | horário do estágio (TCE e PAE: "das 08h00 às 14h00") — T013 |
-| break_start / break_end | time | intervalo de refeição |
+| break_start / break_end | time | intervalo de refeição, opcional: os dois ou nenhum, mínimo 10 min (`tce_documents_break_pair`/`_min`) |
 | last_weekday | text | último dia da jornada: `fri` (2ª a 6ª) \| `sat` (2ª a sábado) |
 | monthly_stipend | numeric | null se não remunerado |
 | insurance_policy_number | text | |
@@ -194,7 +206,6 @@ o Coordenador de Unidade; sem grant para o cliente, só as funções de geraçã
 | id | uuid PK | |
 | case_id | uuid FK → internship_cases | unique (1:1) |
 | schedule_items | jsonb | array (até 20) de `{activity, description, expected_result, period_start, period_end}`, períodos em mês `AAAA-MM` dentro da vigência do TCE (conferido no envio) |
-| student_semester | text | semestre informado pelo aluno (spec §8, PAE) |
 | department | text | divisão/departamento de aplicação do estágio (PAE) — T013 |
 | supervisor_name / supervisor_role / supervisor_phone / supervisor_email | text | supervisor na concedente (PAE) — T013 |
 | plan_defined_on | date | "DECLARAÇÃO: plano definido em" (PAE) |

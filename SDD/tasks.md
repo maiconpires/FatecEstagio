@@ -123,6 +123,11 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
       casos: aprovação imediata e aprovação tardia).
       `case_refresh_valid_start`: mais tardia entre aprovação do PAE e início da
       vigência, com PAE aprovado e TCE assinado (nas duas ordens); testes no `test:db`.
+- [x] T018a. Ajustes após o teste completo (spec §8, 2026-11-27; migração
+      `20261127030000_post_test_adjustments`): obrigatoriedade derivada do período
+      informado na abertura (`course_settings`; ADS AMS anual), horas semanais
+      calculadas e inteiras, intervalo opcional (mín. 10 min, `--h--` no documento),
+      PAE desde o TCE salvo, máscaras (`src/lib/masks.ts`) e e-mails validados.
 - [~] T019a. Tela inicial do coordenador "Alunos do curso" (`/coordenador`): lista só
       leitura dos alunos do curso do coordenador (filtro pela RLS), com foto (URLs
       assinadas em lote), nome social prevalecendo, RA, e-mails, telefones, selo

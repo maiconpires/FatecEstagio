@@ -93,3 +93,6 @@ ficam registrados para a coordenação:
 6. Endereço da concedente: o modelo diz "situada **à rua** {endereço}". O docgen tira
    um "Rua"/"R." do começo do endereço digitado (para não sair "à rua Rua das Flores");
    avenidas, rodovias etc. saem como digitadas ("à rua Avenida Central, 5").
+7. Intervalo: o modelo tem fixo "com intervalo das refeições das {início} às {fim}",
+   mas o intervalo é opcional (spec §8, 2026-11-27). Sem intervalo, o texto do modelo é
+   mantido e os horários saem como `--h--` (TCE e PAE).

@@ -52,11 +52,12 @@ export function PaeReviewPage() {
       <div className="tce-layout">
         <section>
           <h2>Espelho</h2>
-          {tceOk ? (
-            <PaeMirror caseId={caseId!} version={p.updated_at} />
-          ) : (
-            <p className="notice">O TCE deste processo está reaberto para correção; o PAE volta a valer com o TCE aprovado.</p>
+          {!tceOk && (
+            <p className="notice small">
+              O TCE deste processo ainda não está aprovado: o espelho mostra os dados atuais do TCE.
+            </p>
           )}
+          <PaeMirror caseId={caseId!} version={`${p.updated_at}|${tce.data?.updated_at ?? ''}`} />
         </section>
 
         <aside className="card checklist" aria-live="polite">
@@ -86,6 +87,9 @@ export function PaeReviewPage() {
             <button type="button" className="primary" onClick={() => approve.mutate()} disabled={busy}>
               {approve.isPending ? 'Aprovando…' : 'Aprovar o PAE'}
             </button>
+          )}
+          {p.status === 'submitted' && !tceOk && (
+            <p className="muted small">Aprove o TCE deste processo para poder aprovar o PAE.</p>
           )}
 
           {(p.status === 'submitted' || p.status === 'approved') && (
