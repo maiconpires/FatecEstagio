@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   dailyMinutes,
   emptyTceForm,
+  generationBlockers,
   missingForGeneration,
+  todayIso,
+  weeklyHoursNote,
   tceFormSchema,
   toForm,
   toTceRow,
@@ -67,6 +70,43 @@ describe('tceFormSchema', () => {
     expect(errorsOf({ ...complete, break_start: '07:30' })).toEqual(['break_start: Intervalo fora do horário'])
     expect(errorsOf({ ...complete, end_date: '2027-01-01' })).toEqual(['end_date: Término deve ser depois do início'])
     expect(errorsOf({ ...complete, monthly_stipend: '12,345' })).toEqual(['monthly_stipend: Valor no formato 1.200,00'])
+  })
+})
+
+describe('horas semanais × horário (constraint tce_documents_weekly_vs_daily)', () => {
+  // 08h00–14h00 com 15 min de intervalo = 5h45 por dia.
+  const shorter = { ...complete, work_end: '14:00' }
+
+  it('recusa horas semanais acima de horas por dia × dias', () => {
+    expect(errorsOf(shorter)).toEqual(['weekly_hours: Acima do horário informado: 5h45 por dia × 5 dias = 28h45 por semana'])
+  })
+
+  it('de 2ª a sábado o mesmo horário comporta 30 h', () => {
+    expect(errorsOf({ ...shorter, last_weekday: 'sat' })).toEqual([])
+  })
+
+  it('não confere enquanto o próprio horário estiver errado', () => {
+    expect(errorsOf({ ...complete, break_start: '07:30' })).toEqual(['break_start: Intervalo fora do horário'])
+  })
+
+  it('avisa (sem bloquear) quando as horas semanais são menores que o horário', () => {
+    expect(weeklyHoursNote(complete)).toBeNull()
+    expect(weeklyHoursNote({ ...complete, weekly_hours: '20' })).toMatch(/soma 30h00 por semana, mais do que as 20 horas/)
+    expect(errorsOf({ ...complete, weekly_hours: '20' })).toEqual([])
+    expect(weeklyHoursNote({ ...complete, last_weekday: '' })).toBeNull()
+  })
+})
+
+describe('generationBlockers (constitution §4)', () => {
+  it('vigência começando antes de hoje impede gerar; hoje ou depois, não', () => {
+    expect(generationBlockers({ ...complete, start_date: '2027-01-31' }, '2027-02-01')).toHaveLength(1)
+    expect(generationBlockers({ ...complete, start_date: '2027-02-01' }, '2027-02-01')).toEqual([])
+    expect(generationBlockers({ ...complete, start_date: '' }, '2027-02-01')).toEqual([])
+  })
+
+  it('hoje no fuso de Mococa', () => {
+    // 01h00 UTC de 1º/fev ainda é 31/jan em São Paulo (UTC−3).
+    expect(todayIso(new Date('2027-02-01T01:00:00Z'))).toBe('2027-01-31')
   })
 })
 

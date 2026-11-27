@@ -81,10 +81,15 @@ ficam registrados para a coordenação:
    Desenvolvimento de Sistemas, Gestão da Tecnologia da Informação, Gestão de Recursos
    Humanos, Gestão Empresarial, Sistemas para Internet), mas o SIGA usa siglas e
    variações (`ANÁLISE E DESENV. DE SISTEMAS`, `ADS AMS`, `GESTAO RH`,
-   `SIST.INTERNET (ANUAL)`…). O docgen (T014) precisa de uma tabela de-para.
+   `SIST.INTERNET (ANUAL)`…). De-para em `officialCourseName()`
+   (`src/features/tce/tceDocument.ts`); `ADS AMS` vira Análise e Desenvolvimento de
+   Sistemas. Curso fora da tabela bloqueia a geração.
 4. O PAE pede dados que o `data-model.md` ainda não tinha (bairro/CEP/cidade/UF/
    telefone/e-mail/site da concedente, setor do estágio e dados do supervisor) — o
    data-model foi atualizado para a T010.
 5. Nome do estagiário: **decidido em 2026-11-25 — documentos usam o nome civil**
    (`student_snapshot.full_name`), nunca o nome social. O nome social segue valendo nas
    telas do sistema (spec §8).
+6. Endereço da concedente: o modelo diz "situada **à rua** {endereço}". O docgen tira
+   um "Rua"/"R." do começo do endereço digitado (para não sair "à rua Rua das Flores");
+   avenidas, rodovias etc. saem como digitadas ("à rua Avenida Central, 5").

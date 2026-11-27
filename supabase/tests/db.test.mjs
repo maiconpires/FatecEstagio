@@ -194,12 +194,66 @@ const caseEq = (await as(u1, `insert into public.internship_cases (modality) val
 ok(/convencional/.test(await asFails(u1, `insert into public.tce_documents (case_id, company_id) values ($1, $2)`, [caseEq, compA])), 'processo de equivalência não tem TCE')
 
 ok(/T016/.test(await asFails(u1, `update public.tce_documents set status = 'signed' where case_id = $1`, [caseA.id])), 'aluno não marca o TCE como assinado')
-await as(u1, `update public.tce_documents set status = 'generated' where case_id = $1`, [caseA.id])
+
+console.log('\n# generate_tce (T014)')
+const genSql = `select public.generate_tce($1) r`
+ok(/botão de gerar/.test(await asFails(u1, `update public.tce_documents set status = 'generated' where case_id = $1`, [caseA.id])), 'aluno não marca "gerado" por UPDATE direto')
+ok(/botão de gerar/.test(await asFails(coord, `update public.tce_documents set status = 'generated' where case_id = $1`, [caseA.id])), 'nem o coordenador')
+ok(/sistema/.test(await asFails(u1, `update public.tce_documents set status = 'awaiting_signatures' where case_id = $1`, [caseA.id])), 'aluno não muda o status do TCE')
+ok(/configurados/.test(await asFails(u1, genSql, [caseA.id])), 'sem os dados da Fatec configurados, a geração é recusada')
+await sys(`insert into public.institution_settings (unit_coordinator_name, unit_coordinator_cpf, unit_coordinator_email) values ('Diretor Exemplo', '000.111.222-33', 'dir@fatec')`)
+ok(await asFails(u1, `select * from public.institution_settings`) !== null, 'cliente não lê institution_settings diretamente')
+
+const missingMsg = await asFails(u1, genSql, [caseA.id])
+ok(/Faltam dados/.test(missingMsg) && /Seguradora/.test(missingMsg) && /RG do aluno/.test(missingMsg) && /Endereço do aluno/.test(missingMsg) && !/bolsa/.test(missingMsg),
+  `geração com pendências é recusada e lista o que falta: ${missingMsg}`)
+ok((await as(u1, `select status, student_snapshot from public.tce_documents where case_id = $1`, [caseA.id])).rows[0].student_snapshot === null, 'geração recusada não grava snapshot')
+
+await sys(`update public.student_roster set rg = '11.111.111-1' where ra = '1'`)
+await as(u1, `update public.student_profile_details set address_street = 'Rua Um, 10', address_district = 'Centro' where profile_id = $1`, [u1])
+await as(u1, `update public.companies set tax_id_value = '111.444.777-35', address = 'Rua Dois, 20', address_district = 'Centro', address_zip = '13730-000', address_city = 'Mococa', address_state = 'SP', legal_rep_name = 'Rep', legal_rep_role = 'Titular', legal_rep_cpf = '111.444.777-35' where id = $1`, [compCpf])
+// 08h00–14h00 com 15 min de intervalo = 5h45 por dia; × 5 dias = 28h45 < 30h.
+ok(/weekly_vs_daily/.test(await asFails(u1, `update public.tce_documents set work_start = '08:00', work_end = '14:00', break_start = '11:00', break_end = '11:15', last_weekday = 'fri', weekly_hours = 30 where case_id = $1`, [caseA.id])),
+  'horas semanais acima de horas por dia × dias são recusadas')
+ok((await asFails(u1, `update public.tce_documents set work_start = '08:00', work_end = '14:00', break_start = '11:00', break_end = '11:15', last_weekday = 'sat', weekly_hours = 30 where case_id = $1`, [caseA.id])) === null,
+  'mesmo horário de 2ª a sábado (34h30) comporta 30h')
+await as(u1, `update public.tce_documents set work_start = '08:00', work_end = '14:15', break_start = '11:00', break_end = '11:15', last_weekday = 'fri', weekly_hours = 30, insurance_policy_number = 'AP-1', insurance_company = 'Seguradora X' where case_id = $1`, [caseA.id])
+
+// A vigência é relativa a hoje: o teste não pode depender da data em que roda.
+await as(u1, `update public.tce_documents set start_date = (now() at time zone 'America/Sao_Paulo')::date - 1, end_date = current_date + 180 where case_id = $1`, [caseA.id])
+ok(/já passou/.test(await asFails(u1, genSql, [caseA.id])), 'vigência começando antes de hoje: geração recusada (constitution §4)')
+await as(u1, `update public.tce_documents set start_date = current_date + 10 where case_id = $1`, [caseA.id])
+
+ok(await asFails(u2, genSql, [caseA.id]) !== null, 'aluno não gera TCE de outro')
+ok(await asFails(admin, genSql, [caseA.id]) !== null, 'admin não gera TCE')
+const gen1 = (await as(u1, genSql, [caseA.id])).rows[0].r
+ok(gen1.status === 'generated' && gen1.annex_type === 'C' && gen1.company_tax_id_type === 'cpf' && gen1.generated_at,
+  `1ª geração marca "gerado": ${JSON.stringify({ s: gen1.status, a: gen1.annex_type, t: gen1.company_tax_id_type })}`)
+ok(gen1.student.rg === '11.111.111-1' && gen1.student.full_name === 'Ana Silva' && gen1.student.address_street === 'Rua Um, 10' && gen1.student.course === 'DSM',
+  'snapshot do aluno = cadastro + dados complementares (RN-IMP-08)')
+ok(gen1.company.legal_name === 'Pessoa Física' && gen1.company.created_by === undefined && gen1.tce.insurance_company === 'Seguradora X',
+  'devolve concedente (sem campos internos) e dados do TCE')
+ok(gen1.institution.unit_coordinator_name === 'Diretor Exemplo' && gen1.institution.signature_place === 'Mococa/SP', 'devolve o bloco de assinatura da Fatec')
+
+await sys(`update public.student_roster set rg = '99.999.999-9' where ra = '1'`)
+await as(u1, `update public.companies set address = 'Rua Nova, 30' where id = $1`, [compCpf])
+await as(u1, `update public.tce_documents set weekly_hours = 20 where case_id = $1`, [caseA.id])
+const gen2 = (await as(coord, genSql, [caseA.id])).rows[0].r
+ok(gen2.student.rg === '11.111.111-1' && gen2.generated_at === gen1.generated_at, 'reemissão usa o snapshot do aluno da 1ª geração, não o cadastro atual')
+ok(gen2.company.address === 'Rua Nova, 30' && Number(gen2.tce.weekly_hours) === 20, 'antes de assinar, reemissão usa concedente e TCE atuais')
+ok(gen2.status === 'generated', 'coordenador do curso também gera')
+
 ok(/gerado/.test(await asFails(u1, `update public.internship_cases set is_mandatory = false, is_paid = true where id = $1`, [caseA.id])), 'obrigatoriedade/remuneração travam depois do TCE gerado')
 await as(coord, `update public.tce_documents set status = 'signed' where case_id = $1`, [caseA.id])
 await as(coord, `update public.internship_cases set status = 'active' where id = $1`, [caseA.id])
 ok((await as(u1, `select c.status cs, t.status ts from public.internship_cases c join public.tce_documents t on t.case_id = c.id where c.id = $1`, [caseA.id])).rows[0].ts === 'signed', 'coordenador marca TCE assinado e ativa o processo')
 ok(/assinado/.test(await asFails(u1, `update public.tce_documents set weekly_hours = 20 where case_id = $1`, [caseA.id])), 'TCE assinado não é alterado pelo aluno')
+await as(u1, `update public.companies set address = 'Endereço depois da assinatura' where id = $1`, [compCpf])
+const gen3 = (await as(u1, genSql, [caseA.id])).rows[0].r
+ok(gen3.status === 'signed' && gen3.company.address === 'Rua Nova, 30' && gen3.student.rg === '11.111.111-1', 'TCE assinado: reemissão devolve exatamente o que foi gravado')
+await sys(`select set_config('request.jwt.claim.sub', '', false)`)
+await sys(`update public.tce_documents set status = 'signed' where case_id = $1`, [caseU2])
+ok(/sem ter sido gerado/.test(await asFails(u2, genSql, [caseU2])), 'TCE assinado sem geração prévia não é reemitido')
 
 console.log('\n# student-photos (Storage)')
 ok((await sys(`select public from storage.buckets where id='student-photos'`)).rows[0]?.public === false, 'bucket de fotos existe e é privado')

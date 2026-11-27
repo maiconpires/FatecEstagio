@@ -7,10 +7,17 @@ import { useAuth } from '../../app/auth/authContext.ts'
 import { UFS, useOwnRoster, useProfileDetails } from '../student/studentData.ts'
 import { ANNEX_LABEL, TAX_ID_LABEL, annexFor } from '../cases/annex.ts'
 import { useCase } from '../cases/casesData.ts'
+import { officialCourseName } from './tceDocument.ts'
 import {
+  TCE_STATUS_LABEL,
   dailyMinutes,
   emptyTceForm,
+  formatMinutes,
+  generateTceDocument,
+  generationBlockers,
   missingForGeneration,
+  todayIso,
+  weeklyHoursNote,
   saveTce,
   tceFormSchema,
   toForm,
@@ -54,16 +61,36 @@ export function TcePage() {
     },
   })
 
+  const generate = useMutation({
+    mutationFn: () => generateTceDocument(caseId!, tce.data!),
+    // Também em erro: a geração pode ter gravado o status antes de o download falhar.
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['tce', caseId] })
+      queryClient.invalidateQueries({ queryKey: ['my-cases'] })
+    },
+  })
+
   if (kase.isPending || tce.isPending) return <p>Carregando…</p>
   if (kase.error || tce.error) return <p role="alert" className="error">Não foi possível carregar o TCE.</p>
   if (!kase.data || kase.data.modality !== 'conventional') return <p>Processo não encontrado.</p>
 
   const missing = missingForGeneration(values, annex)
-  const studentMissing = [
-    !roster.data?.rg && 'Seu RG (vem do cadastro da secretaria — procure a secretaria)',
-    !details.data?.address_street && 'Seu endereço (em “Meus dados”)',
-    !details.data?.address_city && 'Sua cidade (em “Meus dados”)',
-  ].filter(Boolean) as string[]
+  // Depois da 1ª geração os dados do aluno ficam congelados no TCE (RN-IMP-08).
+  const frozen = !!tce.data?.generated_at
+  const course = roster.data?.course
+  const studentMissing = frozen
+    ? []
+    : ([
+        !roster.data?.rg && 'Seu RG (vem do cadastro da secretaria — procure a secretaria)',
+        !course && 'Seu curso (vem do cadastro da secretaria — procure a secretaria)',
+        course && !officialCourseName(course) && `O curso “${course}” ainda não tem nome oficial no sistema — avise a coordenação de estágio`,
+        !details.data?.address_street && 'Seu endereço (em “Meus dados”)',
+        !details.data?.address_city && 'Sua cidade (em “Meus dados”)',
+      ].filter(Boolean) as string[])
+  // TCE assinado só é reemitido com o que foi gravado: a data não bloqueia.
+  const blockers = signed ? [] : generationBlockers(values, todayIso())
+  const ready = !!tce.data && missing.length === 0 && studentMissing.length === 0 && blockers.length === 0
+  const hoursNote = weeklyHoursNote(values)
   const daily = dailyMinutes(values)
   const err = (k: keyof TceForm) => errors[k] && <span className="error">{errors[k]?.message}</span>
 
@@ -212,10 +239,11 @@ export function TcePage() {
           </div>
           {daily !== null && (
             <p className="muted small">
-              {Math.floor(daily / 60)}h{String(daily % 60).padStart(2, '0')} de atividade por dia (máx. 6h). Em
+              {formatMinutes(daily)} de atividade por dia (máx. 6h). Em
               períodos de avaliação, a carga horária deve ser reduzida pelo menos à metade (RN-TCE-05).
             </p>
           )}
+          {hoursNote && <p className="notice small">{hoursNote}</p>}
         </fieldset>
 
         <fieldset disabled={signed}>
@@ -267,10 +295,56 @@ export function TcePage() {
 
       <aside className="card checklist" aria-live="polite">
         <h2>Para gerar o TCE</h2>
-        {missing.length === 0 && studentMissing.length === 0 ? (
-          <p className="success">Tudo preenchido. Salve o rascunho; a geração do documento vem a seguir.</p>
+        {tce.data && (
+          <p className="small">
+            Situação: <strong>{TCE_STATUS_LABEL[tce.data.status]}</strong>
+            {frozen && ` — gerado pela 1ª vez em ${new Date(tce.data.generated_at!).toLocaleDateString('pt-BR')}`}
+          </p>
+        )}
+        {ready ? (
+          <>
+            {isDirty ? (
+              <p className="notice small">Salve o rascunho antes de gerar o documento.</p>
+            ) : (
+              <p className="success">Tudo preenchido.</p>
+            )}
+            <button type="button" onClick={() => generate.mutate()} disabled={isDirty || generate.isPending}>
+              {generate.isPending ? 'Gerando…' : frozen ? 'Gerar o TCE novamente (.docx)' : 'Gerar o TCE (.docx)'}
+            </button>
+            {generate.error && (
+              <p role="alert" className="error">
+                Não foi possível gerar: {generate.error.message}
+              </p>
+            )}
+            {generate.isSuccess && (
+              <p className="success small">
+                Documento baixado. Confira os dados, imprima e colete as assinaturas.
+              </p>
+            )}
+            {!frozen && (
+              <p className="muted small">
+                Ao gerar, seus dados pessoais (nome, RG, endereço, curso) ficam gravados neste TCE: uma nova geração
+                usa os mesmos dados, mesmo que você altere “Meus dados” depois.
+              </p>
+            )}
+            {frozen && !signed && (
+              <p className="muted small">
+                Corrigiu algo da concedente ou da jornada? Salve e gere de novo. Seus dados pessoais continuam os da 1ª
+                geração.
+              </p>
+            )}
+          </>
         ) : (
           <>
+            {blockers.length > 0 && (
+              <ul>
+                {blockers.map((b) => (
+                  <li key={b} className="error">
+                    {b}
+                  </li>
+                ))}
+              </ul>
+            )}
             {missing.length > 0 && (
               <>
                 <p className="muted small">Falta preencher:</p>

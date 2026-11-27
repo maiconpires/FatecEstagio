@@ -140,7 +140,7 @@ documento.
 | company_id | uuid FK → companies | a concedente tem que ser do próprio aluno (trigger) |
 | annex_type | text | `A` \| `B` \| `C` — **derivado pelo banco** de `is_mandatory`/`is_paid` (RN-TCE-01), recalculado se as respostas mudarem com o TCE em rascunho; A/B exigem concedente CNPJ |
 | company_tax_id_type | text | copiado de `companies` pelo banco a cada gravação (RN-TCE-02, sub-variante do anexo C) |
-| weekly_hours | numeric | |
+| weekly_hours | numeric | não passa de (horas por dia sem o intervalo) × dias (`last_weekday`): constraint `tce_documents_weekly_vs_daily` |
 | work_start / work_end | time | horário do estágio (TCE e PAE: "das 08h00 às 14h00") — T013 |
 | break_start / break_end | time | intervalo de refeição |
 | last_weekday | text | último dia da jornada: `fri` (2ª a 6ª) \| `sat` (2ª a sábado) |
@@ -148,10 +148,19 @@ documento.
 | insurance_policy_number | text | |
 | insurance_company | text | |
 | insurance_copy_file_id | uuid FK → documents.id | RN-SEG-01 — entra com a tabela `documents` (T016) |
-| start_date / end_date | date | vigência original; máx. 2 anos salvo `is_pcd_exception` (RN-TCE-04) |
-| status | text | `draft` \| `generated` \| `awaiting_signatures` \| `signed` — aluno não marca `signed` nem altera TCE assinado |
+| start_date / end_date | date | vigência original; máx. 2 anos salvo `is_pcd_exception` (RN-TCE-04). `generate_tce` recusa `start_date` anterior a hoje, no fuso de São Paulo (constitution §4: não começa antes da assinatura) |
+| status | text | `draft` \| `generated` \| `awaiting_signatures` \| `signed` — aluno não muda o status por UPDATE nem altera TCE assinado; `generated` só pela rpc `generate_tce` (T014) |
 | signed_file_id | uuid FK → documents.id | entra com a tabela `documents` (T016) |
-| student_snapshot / company_snapshot / generated_at | jsonb / jsonb / timestamptz | RN-IMP-08; `company_snapshot` congela também a concedente. Sem grant de escrita para o cliente: gravados por função do servidor na 1ª geração (T014) |
+| student_snapshot / company_snapshot / generated_at | jsonb / jsonb / timestamptz | RN-IMP-08. Sem grant de escrita para o cliente: gravados pela rpc `generate_tce` (T014). `student_snapshot` e `generated_at` só na 1ª geração; `company_snapshot` é regravado a cada geração enquanto o TCE não está `signed` (o aluno pode corrigir a concedente) e fica congelado depois de assinado |
+
+### `institution_settings` (bloco de assinatura da Fatec — T014)
+Linha única (`id boolean = true`). Preenchida/atualizada à mão no SQL Editor quando muda
+o Coordenador de Unidade; sem grant para o cliente, só as funções de geração leem.
+
+| Coluna | Tipo | Notas |
+|---|---|---|
+| unit_coordinator_name / unit_coordinator_cpf / unit_coordinator_email | text | tags `unidade_coordenador_*` dos TCEs |
+| signature_place | text | default `Mococa/SP` (tag `local_assinatura`) |
 
 ### `tce_amendments` (TATCE)
 | Coluna | Tipo | Notas |

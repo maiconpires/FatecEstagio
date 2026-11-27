@@ -84,18 +84,27 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
       exemplo), testados em `src/lib/docgen/templates.test.ts` e comparados
       visualmente (LibreOffice) com os originais. Tags, origem dos dados e divergências
       dos modelos oficiais em `templates/README.md`.
-- [ ] T014. Implementar `docgen` (docxtemplater) para gerar o TCE preenchido a partir
+- [x] T014. Implementar `docgen` (docxtemplater) para gerar o TCE preenchido a partir
       de `tce_documents` + `companies` + `internship_cases`. Os dados do aluno vêm
       sempre de `student_snapshot`, gravado na primeira geração (RN-IMP-08); esse
       padrão vale para todos os documentos gerados nas fases seguintes.
-- [~] T015. Form de TCE com validação `zod` espelhando campos obrigatórios (jornada,
+      rpc `generate_tce` (migração `20261126000000_tce_generation`): confere as
+      pendências no banco, congela `student_snapshot` na 1ª geração, regrava
+      `company_snapshot` até o TCE ser assinado e é o único caminho para o status
+      `generated`. Bloco de assinatura da Fatec em `institution_settings` (preenchida no
+      SQL Editor). Front: `src/lib/docgen/` (render sob demanda, extenso) e
+      `src/features/tce/tceDocument.ts` (tags + de-para SIGA → nome oficial do curso).
+      Depois da conferência do 1º TCE gerado (migração `20261127000000_tce_hours_and_start`):
+      horas semanais não passam de horas por dia × dias (constraint + form; aviso quando
+      menores) e a geração recusa vigência começando antes de hoje (constitution §4).
+- [x] T015. Form de TCE com validação `zod` espelhando campos obrigatórios (jornada,
       vigência, bolsa quando remunerado, dados da apólice) — bloquear geração se
       faltar campo (constitution.md §7).
       `/aluno/processos/:id/tce`: concedente (CNPJ/CPF com dígito verificador, CEP,
       UF), representante legal, jornada (máx. 6 h/dia e 30 h/semana — Lei 11.788,
       art. 10), vigência, bolsa (só A/B) e apólice; rascunho salva incompleto e o
       painel lista o que falta (`missingForGeneration`) + RG/endereço do aluno.
-      Falta: o botão de gerar usar essa lista para bloquear (T014).
+      O botão "Gerar o TCE" usa essa lista para bloquear (T014).
 - [ ] T016. Upload de TCE assinado + cópia da apólice (RN-SEG-01); status
       `generated → awaiting_signatures → signed`.
 - [ ] T017. Implementar PAE (RF-03): pré-preencher dados do TCE; form de cronograma

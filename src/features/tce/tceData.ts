@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supabase } from '../../lib/supabaseClient.ts'
 import { formatMoney, isValidCep, isValidCnpj, isValidCpf, parseMoney } from '../../lib/br.ts'
-import type { Annex, TaxIdType } from '../cases/annex.ts'
+import { tceTemplateFile, type Annex, type TaxIdType } from '../cases/annex.ts'
+import { buildTceDocument, type GeneratedTce } from './tceDocument.ts'
 
 const COMPANY_COLS = [
   'legal_name', 'tax_id_type', 'tax_id_value', 'address', 'address_district', 'address_zip', 'address_city',
@@ -14,12 +15,23 @@ const TCE_COLS = [
 ] as const
 const TIME_COLS = new Set<string>(['work_start', 'work_end', 'break_start', 'break_end'])
 
+export type TceStatus = 'draft' | 'generated' | 'awaiting_signatures' | 'signed'
+
+export const TCE_STATUS_LABEL: Record<TceStatus, string> = {
+  draft: 'Rascunho',
+  generated: 'Gerado',
+  awaiting_signatures: 'Aguardando assinaturas',
+  signed: 'Assinado',
+}
+
 export type TceRecord = {
   id: string
   case_id: string
   annex_type: Annex
   company_tax_id_type: TaxIdType
-  status: 'draft' | 'generated' | 'awaiting_signatures' | 'signed'
+  status: TceStatus
+  /** 1ª geração (quando os dados do aluno foram congelados — RN-IMP-08). */
+  generated_at: string | null
   company: { id: string } & Record<(typeof COMPANY_COLS)[number], string | null>
 } & Record<Exclude<(typeof TCE_COLS)[number], 'weekly_hours' | 'monthly_stipend'>, string | null> & {
   weekly_hours: number | null
@@ -34,7 +46,7 @@ export function useTce(caseId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase!
         .from('tce_documents')
-        .select(`id, case_id, annex_type, company_tax_id_type, status, ${TCE_COLS.join(', ')}, company:companies(id, ${COMPANY_COLS.join(', ')})`)
+        .select(`id, case_id, annex_type, company_tax_id_type, status, generated_at, ${TCE_COLS.join(', ')}, company:companies(id, ${COMPANY_COLS.join(', ')})`)
         .eq('case_id', caseId!)
         .maybeSingle()
       if (error) throw error
@@ -87,18 +99,56 @@ export const tceFormSchema = z
       if (v.tax_id_type === 'cnpj' && !isValidCnpj(v.tax_id_value)) issue('tax_id_value', 'CNPJ inválido')
       if (v.tax_id_type === 'cpf' && !isValidCpf(v.tax_id_value)) issue('tax_id_value', 'CPF inválido')
     }
-    if (v.work_start && v.work_end && v.work_end <= v.work_start) issue('work_end', 'Saída deve ser depois da entrada')
-    if (v.break_start && v.break_end && v.break_end <= v.break_start) issue('break_end', 'Fim do intervalo deve ser depois do início')
-    if (v.break_start && v.work_start && v.break_start < v.work_start) issue('break_start', 'Intervalo fora do horário')
-    if (v.break_end && v.work_end && v.break_end > v.work_end) issue('break_end', 'Intervalo fora do horário')
+    // Só confere horas semanais × horário quando o horário em si está coerente.
+    let timesOk = true
+    const timeIssue = (path: string, message: string) => {
+      issue(path, message)
+      timesOk = false
+    }
+    if (v.work_start && v.work_end && v.work_end <= v.work_start) timeIssue('work_end', 'Saída deve ser depois da entrada')
+    if (v.break_start && v.break_end && v.break_end <= v.break_start) timeIssue('break_end', 'Fim do intervalo deve ser depois do início')
+    if (v.break_start && v.work_start && v.break_start < v.work_start) timeIssue('break_start', 'Intervalo fora do horário')
+    if (v.break_end && v.work_end && v.break_end > v.work_end) timeIssue('break_end', 'Intervalo fora do horário')
     const daily = dailyMinutes(v)
-    if (daily !== null && daily > 6 * 60) issue('work_end', 'Jornada acima de 6 horas diárias (Lei 11.788, art. 10)')
+    if (daily !== null && daily > 6 * 60) timeIssue('work_end', 'Jornada acima de 6 horas diárias (Lei 11.788, art. 10)')
+    // Espelha a constraint tce_documents_weekly_vs_daily: o TCE impresso diz "das X às Y,
+    // de 2ª a …, perfazendo N horas semanais", então N não pode passar do horário.
+    const weekly = weeklyFromSchedule(v)
+    const weeklyOk = /^\d{1,2}$/.test(v.weekly_hours) && +v.weekly_hours > 0 && +v.weekly_hours <= 30
+    if (timesOk && weeklyOk && weekly !== null && Number(v.weekly_hours) * 60 > weekly) {
+      issue(
+        'weekly_hours',
+        `Acima do horário informado: ${formatMinutes(daily!)} por dia × ${workdays(v.last_weekday)} dias = ${formatMinutes(weekly)} por semana`,
+      )
+    }
     if (v.start_date && v.end_date && v.end_date <= v.start_date) issue('end_date', 'Término deve ser depois do início')
   })
 
 export type TceForm = z.infer<typeof tceFormSchema>
 
 const minutes = (hhmm: string) => +hhmm.slice(0, 2) * 60 + +hhmm.slice(3, 5)
+
+/** 360 → "6h00" */
+export const formatMinutes = (m: number) => `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`
+
+/** Dias da jornada: de 2ª a 6ª = 5, de 2ª a sábado = 6. */
+export const workdays = (last: TceForm['last_weekday']) => (last === 'sat' ? 6 : 5)
+
+/** Minutos por semana que o horário informado soma, ou null se faltar horário ou dias. */
+export function weeklyFromSchedule(v: Pick<TceForm, 'work_start' | 'work_end' | 'break_start' | 'break_end' | 'last_weekday'>) {
+  const daily = dailyMinutes(v)
+  return daily === null || !v.last_weekday ? null : daily * workdays(v.last_weekday)
+}
+
+/**
+ * Aviso não bloqueante: horas semanais menores do que o horário soma. O documento sai,
+ * mas o texto "das X às Y, de 2ª a …, perfazendo N horas" não fecha a conta.
+ */
+export function weeklyHoursNote(v: TceForm): string | null {
+  const weekly = weeklyFromSchedule(v)
+  if (weekly === null || !/^\d{1,2}$/.test(v.weekly_hours) || Number(v.weekly_hours) * 60 >= weekly) return null
+  return `O horário informado soma ${formatMinutes(weekly)} por semana, mais do que as ${v.weekly_hours} horas semanais informadas. Confira se as horas semanais estão certas.`
+}
 
 /** Minutos de atividade por dia (sem o intervalo), ou null se faltar horário. */
 export function dailyMinutes(v: Pick<TceForm, 'work_start' | 'work_end' | 'break_start' | 'break_end'>): number | null {
@@ -199,9 +249,46 @@ const REQUIRED: [keyof TceForm, string][] = [
   ['insurance_company', 'Seguradora'],
 ]
 
+/** Data de hoje (AAAA-MM-DD) no fuso de Mococa, a mesma que a rpc generate_tce usa. */
+export const todayIso = (now = new Date()) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(now)
+
+/**
+ * O que impede gerar além de campo vazio (a rpc confere de novo). Vigência começando
+ * antes de hoje seria retroativa: o estágio não começa antes da assinatura do TCE,
+ * que sai com a data de hoje (constitution §4).
+ */
+export function generationBlockers(f: TceForm, today: string): string[] {
+  const out: string[] = []
+  if (f.start_date && f.start_date < today) {
+    out.push('O início da vigência já passou: o estágio só pode começar depois da assinatura do TCE. Ajuste a vigência.')
+  }
+  return out
+}
+
 /** Campos do TCE que faltam para gerar o documento (constitution §7, RN-SEG-01). */
 export function missingForGeneration(f: TceForm, annex: Annex | null): string[] {
   const missing = REQUIRED.filter(([k]) => !f[k]).map(([, label]) => label)
   if (annex !== 'C' && !f.monthly_stipend) missing.push('Valor da bolsa-estágio')
   return missing
+}
+
+// ---------------------------------------------------------------- geração (T014)
+/**
+ * Gera e baixa o .docx do TCE. A rpc confere as pendências no banco, congela os dados
+ * do aluno na 1ª geração e devolve tudo o que o documento usa; o template é baixado
+ * antes, para não marcar o TCE como gerado se o arquivo não puder ser montado.
+ */
+export async function generateTceDocument(caseId: string, current: Pick<TceRecord, 'annex_type' | 'company_tax_id_type'>) {
+  const expected = tceTemplateFile(current.annex_type, current.company_tax_id_type)
+  if (!expected) throw new Error('Não há modelo oficial de TCE para esta combinação — procure a coordenação de estágio.')
+  // docxtemplater só é baixado quando alguém gera um documento.
+  const { downloadBlob, fillTemplate, loadTemplate, toDocxBlob } = await import('../../lib/docgen/render.ts')
+  const template = await loadTemplate(expected)
+
+  const { data, error } = await supabase!.rpc('generate_tce', { p_case: caseId })
+  if (error) throw error
+  const doc = buildTceDocument(data as GeneratedTce, new Date())
+  const content = doc.templateFile === expected ? template : await loadTemplate(doc.templateFile)
+  downloadBlob(toDocxBlob(fillTemplate(content, doc.data)), doc.fileName)
 }
