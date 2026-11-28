@@ -23,6 +23,8 @@ export function CoordinatorStudentsPage() {
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
   const visible = useMemo(() => filterStudents(students.data ?? [], deferredQuery), [students.data, deferredQuery])
+  // O perfil do aluno não guarda o nome: ele vem do cadastro importado (nome social prevalece).
+  const names = useMemo(() => new Map((students.data ?? []).map((s) => [s.ra, displayName(s)])), [students.data])
 
   if (!course) {
     return (
@@ -37,7 +39,7 @@ export function CoordinatorStudentsPage() {
 
   return (
     <>
-      <DocumentQueue />
+      <DocumentQueue names={names} />
       <h1>Alunos do curso</h1>
       <p className="muted">
         {course}
@@ -149,7 +151,7 @@ const QUEUE: { kind: QueueItem['kind']; status: QueueItem['status']; title: stri
 ]
 
 /** T016/T017/T031: fila de documentos do curso por situação (por processo e prazo: CoordinatorProcessesPage, T019). */
-function DocumentQueue() {
+function DocumentQueue({ names }: { names: Map<string, string> }) {
   const queue = useCoordinatorQueue(true)
   if (queue.isPending) return null
   if (queue.error) return <p role="alert" className="error">Não foi possível carregar os documentos.</p>
@@ -176,7 +178,7 @@ function DocumentQueue() {
                 {items.map((t) => (
                   <li key={t.id}>
                     <Link to={`/coordenador/processos/${t.case_id}/${queuePath(t)}`}>
-                      {t.student?.full_name ?? 'Aluno'} {t.student?.ra && `(RA ${t.student.ra})`}
+                      {(t.student?.ra && names.get(t.student.ra)) || t.student?.full_name || 'Aluno'} {t.student?.ra && `(RA ${t.student.ra})`}
                     </Link>
                     {t.submitted_at && <span className="muted small"> · enviado em {fmtDate(t.submitted_at)}</span>}
                   </li>

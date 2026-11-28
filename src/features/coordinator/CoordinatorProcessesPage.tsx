@@ -169,7 +169,11 @@ export function CoordinatorProcessesPage() {
                     {stage.who === 'coordinator' ? 'Com você' : stage.who === 'student' ? 'Com o aluno' : ''}
                   </span>
                 </div>
-                <DeadlineCell start={p.tce?.start_date ?? null} d={deadlines} />
+                {p.modality === 'equivalence' ? (
+                  <div className="deadline muted small">Equivalência (sem vigência)</div>
+                ) : (
+                  <DeadlineCell start={p.tce?.start_date ?? null} d={deadlines} />
+                )}
               </li>
             )
           })}
