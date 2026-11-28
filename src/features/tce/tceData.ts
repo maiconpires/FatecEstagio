@@ -337,7 +337,9 @@ export type ReviewEvent = {
   to_status: string
   reason: string | null
   created_at: string
-  subject_table: 'tce_documents' | 'internship_cases'
+  subject_table: string
+  subject_id: string
+  actor_id: string
 }
 
 /** Histórico do processo (RF-12), mais recente primeiro. */
@@ -348,7 +350,7 @@ export function useReviewEvents(caseId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase!
         .from('review_events')
-        .select('id, from_status, to_status, reason, created_at, subject_table')
+        .select('id, from_status, to_status, reason, created_at, subject_table, subject_id, actor_id')
         .eq('case_id', caseId!)
         .order('created_at', { ascending: false })
       if (error) throw error

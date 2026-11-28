@@ -51,7 +51,7 @@ export function PartialReportReviewPage() {
   return (
     <>
       <p>
-        <Link to="/coordenador">← Alunos e documentos do curso</Link> ·{' '}
+        <Link to={`/coordenador/processos/${caseId}`}>← Processo</Link> ·{' '}
         <Link to={`/coordenador/processos/${caseId}/tce`}>TCE</Link> ·{' '}
         <Link to={`/coordenador/processos/${caseId}/pae`}>PAE</Link>
       </p>

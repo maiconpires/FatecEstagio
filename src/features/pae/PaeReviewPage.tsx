@@ -52,7 +52,7 @@ export function PaeReviewPage() {
   return (
     <>
       <p>
-        <Link to="/coordenador">← Alunos e documentos do curso</Link> ·{' '}
+        <Link to={`/coordenador/processos/${caseId}`}>← Processo</Link> ·{' '}
         <Link to={`/coordenador/processos/${caseId}/tce`}>TCE deste processo</Link>
       </p>
       <h1>Plano de Atividades de Estágio (PAE)</h1>

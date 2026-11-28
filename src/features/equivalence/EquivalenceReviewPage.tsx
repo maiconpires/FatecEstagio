@@ -79,7 +79,7 @@ function Review({ caseId, r }: { caseId: string; r: EquivalenceRequest }) {
   return (
     <>
       <p>
-        <Link to="/coordenador/processos">← Processos</Link>
+        <Link to={`/coordenador/processos/${caseId}`}>← Processo</Link>
       </p>
       <h1>Equivalência {student ? `— ${student.full_name}` : ''}</h1>
       <p className="muted">

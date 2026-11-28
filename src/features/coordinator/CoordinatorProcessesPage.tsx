@@ -153,7 +153,9 @@ export function CoordinatorProcessesPage() {
                   <span className="avatar placeholder" aria-hidden="true" />
                 )}
                 <div className="who">
-                  <strong>{name}</strong>
+                  <Link to={`/coordenador/processos/${p.id}`}>
+                    <strong>{name}</strong>
+                  </Link>
                   <span className="muted small">
                     {ra && <>RA {ra} · </>}
                     {CASE_STATUS_LABEL[p.status]}

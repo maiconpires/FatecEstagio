@@ -232,10 +232,15 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
 
 ## Fase 6 — Painel, notificações e auditoria
 
-- [ ] T060. Painel do coordenador consolidando pendências dos dois módulos
+- [x] T060. Painel do coordenador consolidando pendências dos dois módulos
       (convencional + equivalência) em uma única visão por prazo/urgência.
-- [ ] T061. Visualização de histórico (`review_events`) por processo, com diff de
+      Tela Processos (T019, `/coordenador/processos`) com os dois módulos, "aguardando
+      minha ação" primeiro e filtros de prazo; fila de documentos em `/coordenador`.
+- [x] T061. Visualização de histórico (`review_events`) por processo, com diff de
       estado e motivo.
+      Página do processo `/coordenador/processos/:id` (`CoordinatorCasePage`): situação,
+      próxima etapa e prazos, todos os documentos com link para a análise, histórico
+      completo (documento, de → para, quem fez, motivo; `caseHistory.ts`) e anexos.
 - [ ] T062. (Opcional v1.1) Configurar provedor de e-mail transacional e ativar
       avisos por e-mail além do painel (plan.md §3).
 - [ ] T063. Workflow `supabase-ping.yml` agendado (GitHub Actions `schedule`) para

@@ -142,7 +142,7 @@ function ChangeReview<D extends ChangeContext>(props: {
   return (
     <>
       <p>
-        <Link to="/coordenador/processos">← Processos</Link> · <Link to={`/coordenador/processos/${caseId}/tce`}>TCE deste processo</Link>
+        <Link to={`/coordenador/processos/${caseId}`}>← Processo</Link> · <Link to={`/coordenador/processos/${caseId}/tce`}>TCE deste processo</Link>
       </p>
       <h1>
         {props.title}

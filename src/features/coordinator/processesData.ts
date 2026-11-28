@@ -15,25 +15,33 @@ export type CaseProcess = {
   /** RN-TATCE-03: término atualizado por aditivo (Fase 4); sem aditivo vale o do TCE. */
   current_end_date: string | null
   final_result: 'approved' | 'rejected' | null
+  /** Página do processo (T061): parecer final e aluno dono (autor dos eventos do aluno). */
+  final_reason?: string | null
+  student_id?: string
   student: { full_name: string | null; ra: string | null } | null
   tce: { status: DocStatus; start_date: string | null; end_date: string | null } | null
   pae: { status: DocStatus } | null
-  partials: { id: string; status: DocStatus; period_end: string | null }[]
-  final: { status: DocStatus } | null
+  partials: { id: string; status: DocStatus; period_start?: string | null; period_end: string | null }[]
+  final: { status: DocStatus; period_end?: string | null } | null
   evaluation: { company_result: 'approved' | 'rejected' } | null
-  amendments: { id: string; sequence: number; status: DocStatus }[]
-  termination: { status: DocStatus } | null
+  amendments: { id: string; sequence: number; status: DocStatus; new_end_date?: string | null }[]
+  termination: { status: DocStatus; termination_date?: string | null } | null
   modality: 'conventional' | 'equivalence'
-  equivalence: { status: 'draft' | 'submitted' | 'changes_requested' | 'decided' | 'signed'; decision: string | null } | null
+  equivalence: {
+    status: 'draft' | 'submitted' | 'changes_requested' | 'decided' | 'signed'
+    decision: string | null
+    remaining_hours?: number | null
+  } | null
 }
 
 // internship_cases tem duas FKs para profiles (student_id e closed_by): a ligação precisa ser explícita.
 const PROCESS_SELECT =
-  'id, modality, status, created_at, valid_start_date, current_end_date, final_result, ' +
+  'id, modality, status, created_at, valid_start_date, current_end_date, final_result, final_reason, student_id, ' +
   'student:profiles!internship_cases_student_id_fkey(full_name, ra), ' +
   'tce_documents(status, start_date, end_date), pae_documents(status), ' +
-  'partial_reports(id, status, period_end), final_reports(status), performance_evaluations(company_result), ' +
-  'tce_amendments(id, sequence, status), tce_terminations(status), equivalence_requests(status, decision)'
+  'partial_reports(id, status, period_start, period_end), final_reports(status, period_end), performance_evaluations(company_result), ' +
+  'tce_amendments(id, sequence, status, new_end_date), tce_terminations(status, termination_date), ' +
+  'equivalence_requests(status, decision, remaining_hours)'
 
 type ProcessRow = Omit<CaseProcess, 'tce' | 'pae' | 'partials' | 'final' | 'evaluation' | 'amendments' | 'termination' | 'equivalence'> & {
   tce_documents: unknown
@@ -83,6 +91,19 @@ export function useCourseProcesses(enabled: boolean) {
         .order('created_at', { ascending: true })
       if (error) throw error
       return (data as unknown as ProcessRow[]).map(toProcess)
+    },
+  })
+}
+
+/** Um processo do curso (página do processo, T061). */
+export function useCourseProcess(id: string | undefined) {
+  return useQuery({
+    queryKey: ['coordinator-process', id],
+    enabled: !!id && !!supabase,
+    queryFn: async (): Promise<CaseProcess | null> => {
+      const { data, error } = await supabase!.from('internship_cases').select(PROCESS_SELECT).eq('id', id!).maybeSingle()
+      if (error) throw error
+      return data ? toProcess(data as unknown as ProcessRow) : null
     },
   })
 }

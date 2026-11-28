@@ -88,7 +88,7 @@ export function TceReviewPage() {
   return (
     <>
       <p>
-        <Link to="/coordenador">← Alunos e documentos do curso</Link> ·{' '}
+        <Link to={`/coordenador/processos/${caseId}`}>← Processo</Link> ·{' '}
         <Link to={`/coordenador/processos/${caseId}/pae`}>PAE deste processo</Link>
       </p>
       <h1>TCE {student ? `— ${student.full_name}` : ''}</h1>

@@ -580,3 +580,47 @@ button.secondary {
     grid-column: 2;
   }
 }
+
+/* T061: página do processo (coordenador) */
+.case-header {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.case-header h1 {
+  margin: 0;
+}
+
+.case-header .avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--border);
+  display: block;
+  flex: none;
+}
+
+.doc-table td:last-child,
+.doc-table th:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.history li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.warn {
+  color: var(--accent);
+  font-weight: 600;
+}
