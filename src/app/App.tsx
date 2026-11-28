@@ -21,6 +21,8 @@ import { FinalReportReviewPage } from '../features/reports/FinalReportReviewPage
 import { AmendmentPage } from '../features/tceChanges/AmendmentPage.tsx'
 import { TerminationPage } from '../features/tceChanges/TerminationPage.tsx'
 import { AmendmentReviewPage, TerminationReviewPage } from '../features/tceChanges/ChangeReviewPages.tsx'
+import { EquivalencePage } from '../features/equivalence/EquivalencePage.tsx'
+import { EquivalenceReviewPage } from '../features/equivalence/EquivalenceReviewPage.tsx'
 import { RequireRole } from './auth/RequireRole.tsx'
 
 const queryClient = new QueryClient()
@@ -60,6 +62,7 @@ export function App() {
                 <Route path="processos/:id/relatorio-final" element={<FinalReportPage />} />
                 <Route path="processos/:id/aditivos/:amendmentId" element={<AmendmentPage />} />
                 <Route path="processos/:id/rescisao" element={<TerminationPage />} />
+                <Route path="processos/:id/equivalencia" element={<EquivalencePage />} />
               </Route>
               <Route
                 path="coordenador"
@@ -77,6 +80,7 @@ export function App() {
                 <Route path="processos/:id/relatorio-final" element={<FinalReportReviewPage />} />
                 <Route path="processos/:id/aditivos/:amendmentId" element={<AmendmentReviewPage />} />
                 <Route path="processos/:id/rescisao" element={<TerminationReviewPage />} />
+                <Route path="processos/:id/equivalencia" element={<EquivalenceReviewPage />} />
               </Route>
               <Route
                 path="admin/*"

@@ -24,6 +24,8 @@ const base: CaseProcess = {
   evaluation: null,
   amendments: [],
   termination: null,
+  modality: 'conventional',
+  equivalence: null,
 }
 const signed = (over: Partial<CaseProcess> = {}): CaseProcess => ({
   ...base,
@@ -72,6 +74,24 @@ describe('processStage', () => {
     )
     expect(stage(signed({ status: 'completed', final_result: 'rejected' }))).toBe('Encerrado — reprovado')
     expect(processStage(signed({ status: 'completed', final_result: 'approved' })).who).toBe('none')
+  })
+})
+
+describe('equivalência', () => {
+  const eq = (over: Partial<CaseProcess>): CaseProcess => ({ ...base, modality: 'equivalence', ...over })
+  it('etapas do pedido', () => {
+    expect(processStage(eq({}))).toEqual({ label: 'Equivalência em preenchimento', who: 'student', path: null })
+    expect(processStage(eq({ equivalence: { status: 'submitted', decision: null } }))).toEqual({
+      label: 'Equivalência aguardando sua análise',
+      who: 'coordinator',
+      path: 'equivalencia',
+    })
+    expect(stage(eq({ equivalence: { status: 'decided', decision: 'partial_equivalence' } }))).toBe(
+      'Aguardando a ficha assinada (equivalente parcialmente)',
+    )
+    expect(stage(eq({ status: 'completed', equivalence: { status: 'signed', decision: 'not_equivalent' } }))).toBe(
+      'Encerrado — não equivalente',
+    )
   })
 })
 

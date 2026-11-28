@@ -447,7 +447,11 @@ export function TcePage() {
         </section>
       )}
       <div className="mirror-section">
-        <CaseDocuments caseId={caseId!} canUpload={caseAcceptsDocuments(kase.data.status)} />
+        <CaseDocuments
+          caseId={caseId!}
+          canUpload={caseAcceptsDocuments(kase.data.status)}
+          lockedKinds={editable ? [] : ['insurance_copy']}
+        />
       </div>
     </div>
   )

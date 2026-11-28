@@ -23,23 +23,31 @@ export type CaseSummary = {
   /** TCE do processo, quando já existe (gravado pelo banco com o anexo derivado). */
   tce: { annex_type: Annex; company_tax_id_type: TaxIdType; status: string } | null
   pae: { status: string } | null
+  /** Pedido de equivalência (só na modalidade equivalência). */
+  equivalence: {
+    status: import('../equivalence/equivalenceDocument.ts').EquivalenceStatus
+    decision: import('../equivalence/equivalenceDocument.ts').EquivalenceDecision | null
+    remaining_hours: number | null
+  } | null
 }
 
 const CASE_SELECT =
-  'id, modality, is_mandatory, is_paid, status, is_pcd_exception, student_period, created_at, valid_start_date, current_end_date, final_result, final_reason, tce_documents(annex_type, company_tax_id_type, status), pae_documents(status)'
+  'id, modality, is_mandatory, is_paid, status, is_pcd_exception, student_period, created_at, valid_start_date, current_end_date, final_result, final_reason, tce_documents(annex_type, company_tax_id_type, status), pae_documents(status), equivalence_requests(status, decision, remaining_hours)'
 
-type CaseRow = Omit<CaseSummary, 'tce' | 'pae'> & {
+type CaseRow = Omit<CaseSummary, 'tce' | 'pae' | 'equivalence'> & {
   tce_documents: CaseSummary['tce'][] | CaseSummary['tce']
   pae_documents: CaseSummary['pae'][] | CaseSummary['pae']
+  equivalence_requests: CaseSummary['equivalence'][] | CaseSummary['equivalence']
 }
 
 // 1:1 (case_id unique): o PostgREST pode devolver objeto ou lista.
 const one = <T,>(v: T[] | T | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v)
 
-const toSummary = ({ tce_documents, pae_documents, ...c }: CaseRow): CaseSummary => ({
+const toSummary = ({ tce_documents, pae_documents, equivalence_requests, ...c }: CaseRow): CaseSummary => ({
   ...c,
   tce: one(tce_documents),
   pae: one(pae_documents),
+  equivalence: one(equivalence_requests ?? null),
 })
 
 /** Processos do aluno logado (a RLS só devolve os dele). */

@@ -97,7 +97,7 @@ function NewCaseFormView({ rule }: { rule: CourseRule }) {
           <span>
             <strong>Estágio por equivalência</strong>
             <span className="muted small">
-              Aproveitamento de experiência profissional (CLT, sócio/dono, MEI, autônomo, RPA).
+              Aproveitamento de experiência profissional (CLT, sócio/dono ou MEI).
             </span>
           </span>
         </label>

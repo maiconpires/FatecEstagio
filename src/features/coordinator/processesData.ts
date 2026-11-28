@@ -23,17 +23,19 @@ export type CaseProcess = {
   evaluation: { company_result: 'approved' | 'rejected' } | null
   amendments: { id: string; sequence: number; status: DocStatus }[]
   termination: { status: DocStatus } | null
+  modality: 'conventional' | 'equivalence'
+  equivalence: { status: 'draft' | 'submitted' | 'changes_requested' | 'decided' | 'signed'; decision: string | null } | null
 }
 
 // internship_cases tem duas FKs para profiles (student_id e closed_by): a ligação precisa ser explícita.
 const PROCESS_SELECT =
-  'id, status, created_at, valid_start_date, current_end_date, final_result, ' +
+  'id, modality, status, created_at, valid_start_date, current_end_date, final_result, ' +
   'student:profiles!internship_cases_student_id_fkey(full_name, ra), ' +
   'tce_documents(status, start_date, end_date), pae_documents(status), ' +
   'partial_reports(id, status, period_end), final_reports(status), performance_evaluations(company_result), ' +
-  'tce_amendments(id, sequence, status), tce_terminations(status)'
+  'tce_amendments(id, sequence, status), tce_terminations(status), equivalence_requests(status, decision)'
 
-type ProcessRow = Omit<CaseProcess, 'tce' | 'pae' | 'partials' | 'final' | 'evaluation' | 'amendments' | 'termination'> & {
+type ProcessRow = Omit<CaseProcess, 'tce' | 'pae' | 'partials' | 'final' | 'evaluation' | 'amendments' | 'termination' | 'equivalence'> & {
   tce_documents: unknown
   pae_documents: unknown
   partial_reports: CaseProcess['partials'] | null
@@ -41,6 +43,7 @@ type ProcessRow = Omit<CaseProcess, 'tce' | 'pae' | 'partials' | 'final' | 'eval
   performance_evaluations: unknown
   tce_amendments: CaseProcess['amendments'] | null
   tce_terminations: unknown
+  equivalence_requests: unknown
 }
 
 // 1:1 (case_id unique): o PostgREST pode devolver objeto ou lista.
@@ -54,6 +57,7 @@ export const toProcess = ({
   performance_evaluations,
   tce_amendments,
   tce_terminations,
+  equivalence_requests,
   ...c
 }: ProcessRow): CaseProcess => ({
   ...c,
@@ -64,6 +68,7 @@ export const toProcess = ({
   evaluation: one(performance_evaluations),
   amendments: [...(tce_amendments ?? [])].sort((a, b) => a.sequence - b.sequence),
   termination: one(tce_terminations),
+  equivalence: one(equivalence_requests),
 })
 
 /** Processos do curso do coordenador. O recorte por curso é da RLS (is_case_coordinator), não do front. */
@@ -75,7 +80,6 @@ export function useCourseProcesses(enabled: boolean) {
       const { data, error } = await supabase!
         .from('internship_cases')
         .select(PROCESS_SELECT)
-        .eq('modality', 'conventional')
         .order('created_at', { ascending: true })
       if (error) throw error
       return (data as unknown as ProcessRow[]).map(toProcess)
@@ -104,6 +108,7 @@ export const endDateOf = (p: Pick<CaseProcess, 'current_end_date' | 'tce'>) => p
  * aditivo em análise vêm logo depois do TCE (esperam o coordenador).
  */
 export function processStage(p: CaseProcess): Stage {
+  if (p.modality === 'equivalence') return equivalenceStage(p)
   if (p.status === 'completed') {
     return { label: `Encerrado — ${p.final_result === 'rejected' ? 'reprovado' : 'aprovado'}`, who: 'none', path: null }
   }
@@ -154,6 +159,29 @@ export function processStage(p: CaseProcess): Stage {
   }
   if (final === 'draft') return { label: 'Relatório final em preenchimento', who: 'student', path: null }
   return { label: 'Em atividade', who: 'student', path: null }
+}
+
+const EQ_DECISION: Record<string, string> = {
+  full_equivalence: 'equivalente integralmente',
+  partial_equivalence: 'equivalente parcialmente',
+  not_equivalent: 'não equivalente',
+}
+
+/** Etapa do pedido de equivalência (T053). */
+function equivalenceStage(p: CaseProcess): Stage {
+  const eq = p.equivalence
+  const path = 'equivalencia'
+  if (p.status === 'completed') return { label: `Encerrado — ${EQ_DECISION[eq?.decision ?? ''] ?? 'decidido'}`, who: 'none', path }
+  switch (eq?.status) {
+    case 'submitted':
+      return { label: 'Equivalência aguardando sua análise', who: 'coordinator', path }
+    case 'decided':
+      return { label: `Aguardando a ficha assinada (${EQ_DECISION[eq.decision ?? ''] ?? 'decidido'})`, who: 'student', path }
+    case 'changes_requested':
+      return { label: 'Equivalência em correção', who: 'student', path }
+    default:
+      return { label: 'Equivalência em preenchimento', who: 'student', path: eq ? path : null }
+  }
 }
 
 export type Deadlines = {

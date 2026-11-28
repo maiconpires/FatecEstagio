@@ -19,12 +19,27 @@ import {
  * T016b: anexos do processo (apoio à análise; nenhum passo depende deles). Usado pelo
  * aluno (página do processo) e pelo coordenador (telas de análise).
  */
-export function CaseDocuments({ caseId, canUpload }: { caseId: string; canUpload: boolean }) {
+export function CaseDocuments({
+  caseId,
+  canUpload,
+  kinds = UPLOAD_KINDS,
+  description,
+  lockedKinds = [],
+}: {
+  caseId: string
+  canUpload: boolean
+  /** Tipos oferecidos no envio (a equivalência tem os seus). */
+  kinds?: DocumentKind[]
+  /** Texto de orientação no lugar do padrão. */
+  description?: string
+  /** Tipos que o banco não deixa apagar agora (document_locked): sem o botão Remover. */
+  lockedKinds?: DocumentKind[]
+}) {
   const { profile } = useAuth()
   const docs = useCaseDocuments(caseId)
   const queryClient = useQueryClient()
   const fileInput = useRef<HTMLInputElement>(null)
-  const [kind, setKind] = useState<DocumentKind>('insurance_copy')
+  const [kind, setKind] = useState<DocumentKind>(kinds[0])
   const [note, setNote] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
@@ -51,9 +66,10 @@ export function CaseDocuments({ caseId, canUpload }: { caseId: string; canUpload
     <section className="card">
       <h2>Documentos anexados</h2>
       <p className="muted small">
-        {isStudent
+        {description ??
+          (isStudent
           ? 'A cópia da apólice de seguro é obrigatória para enviar o TCE. Os demais arquivos são opcionais: envie cópias que ajudem o coordenador a analisar seus documentos.'
-          : 'Arquivos de apoio à análise, enviados pelo aluno ou pela coordenação. Só a cópia da apólice é exigida (no envio do TCE).'}
+          : 'Arquivos de apoio à análise, enviados pelo aluno ou pela coordenação. Só a cópia da apólice é exigida (no envio do TCE).')}
       </p>
 
       {docs.isPending && <p>Carregando…</p>}
@@ -81,7 +97,7 @@ export function CaseDocuments({ caseId, canUpload }: { caseId: string; canUpload
                 >
                   Abrir
                 </button>
-                {canUpload && d.uploaded_by === profile?.id && (
+                {canUpload && d.uploaded_by === profile?.id && !lockedKinds.includes(d.kind) && (
                   <button type="button" className="secondary" onClick={() => remove.mutate(d)} disabled={remove.isPending}>
                     Remover
                   </button>
@@ -106,7 +122,7 @@ export function CaseDocuments({ caseId, canUpload }: { caseId: string; canUpload
             <label>
               Tipo
               <select value={kind} onChange={(e) => setKind(e.target.value as DocumentKind)}>
-                {UPLOAD_KINDS.map((k) => (
+                {kinds.map((k) => (
                   <option key={k} value={k}>
                     {DOCUMENT_KIND_LABEL[k]}
                   </option>

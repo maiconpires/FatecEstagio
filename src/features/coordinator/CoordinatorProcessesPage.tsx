@@ -92,7 +92,7 @@ export function CoordinatorProcessesPage() {
     <>
       <h1>Processos de estágio</h1>
       <p className="muted">
-        {course} · estágio convencional
+        {course} · estágio convencional e por equivalência
         {processes.data && (
           <>
             {' '}

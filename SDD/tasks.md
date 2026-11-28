@@ -211,18 +211,22 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
 
 ## Fase 5 — Equivalência
 
-- [ ] T050. Tabelas `equivalence_requests` e `employment_declarations`; RLS
+- [x] T050. Tabelas `equivalence_requests` e `employment_declarations`; RLS
       garantindo que só `internship_coordinator` decide (RN-EQ-01, revisado —
       mesmo papel usado no módulo convencional, sem papel `course_coordinator`).
-- [ ] T051. Form da ficha de equivalência com checklist dos 8 documentos oficiais
+- [x] T051. Form da ficha de equivalência com checklist dos 8 documentos oficiais
       (RF-10) e campo de tipo de vínculo (`claimed_bond_type`).
-- [ ] T052. Roteiro condicional de upload conforme vínculo (CLT / sócio-dono / MEI) —
+      Revisto (spec §8, "Equivalência", 2026-11-29; migração `20261129000000_equivalence`):
+      tabela única `equivalence_requests` (dados da declaração incluídos); checklist
+      marcado pelos anexos; declaração de vínculo gerada
+      (`templates/equivalencia-declaracao.docx`); telas em `src/features/equivalence/`.
+- [x] T052. Roteiro condicional de upload conforme vínculo (CLT / sócio-dono / MEI) —
       textos de ajuda derivados da tabela em `spec.md` §4.2 (RN-DVE-01).
-- [ ] T053. Tela de decisão do Coordenador de Estágio: equivalente total / parcial
+- [x] T053. Tela de decisão do Coordenador de Estágio: equivalente total / parcial
       (com horas restantes) / não equivalente (com motivo); campo "Coordenador de
       Curso" no documento gerado é só texto de referência para a assinatura física,
       sem vínculo com conta de usuário.
-- [ ] T054. Implementar RN-EQ-03 confirmada: saldo de horas de equivalência parcial é
+- [x] T054. Implementar RN-EQ-03 confirmada: saldo de horas de equivalência parcial é
       gravado só como campo informativo (`remaining_hours`) no cadastro do aluno — sem
       criar automaticamente nenhum processo de estágio convencional complementar.
 

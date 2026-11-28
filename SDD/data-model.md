@@ -280,31 +280,33 @@ registrado pelo coordenador (`register_company_evaluation`). Sem escrita pelo cl
 | note | text | observação opcional |
 | registered_by / registered_at | uuid / timestamptz | coordenador que registrou |
 
-### `equivalence_requests`
-| Coluna | Tipo | Notas |
-|---|---|---|
-| id | uuid PK | |
-| case_id | uuid FK → internship_cases | unique |
-| claimed_bond_type | text | `clt`\|`partner_owner`\|`mei`\|`autonomous`\|`rpa` |
-| attached_docs_checklist | jsonb | mapa `{document_key: boolean}` dos 8 itens oficiais (spec §4.1) |
-| student_notes | text | |
-| decision | text | `full_equivalence`\|`partial_equivalence`\|`not_equivalent` |
-| remaining_hours | numeric | obrigatório se `partial_equivalence` (RN-EQ-03) |
-| rejection_reason | text | obrigatório se `not_equivalent` |
-| decided_by | uuid FK → profiles | deve ter `role = internship_coordinator` (RN-EQ-01, revisado) |
-| course_coordinator_name | text | nome do Coordenador de Curso, só como referência para o campo de assinatura do documento gerado — não é FK, não corresponde a uma conta |
-| decided_at | timestamptz | |
+### `equivalence_requests` (T050–T054, migração `20261129000000_equivalence`; spec §8 "Equivalência")
+Um por processo de equivalência. Os dados da declaração de vínculo ficam aqui (a tabela
+`employment_declarations` prevista não foi criada: a declaração é gerada destes campos e
+o arquivo assinado é um anexo `eq_declaration`).
 
-### `employment_declarations`
 | Coluna | Tipo | Notas |
 |---|---|---|
 | id | uuid PK | |
-| equivalence_request_id | uuid FK | |
-| bond_type | text | define roteiro de validação (spec §4.2) |
-| declarant_name | text | quem assina (responsável da empresa ou contador do MEI) |
-| activity_description | text | |
-| period_start / period_end | date | |
-| file_id | uuid FK → documents.id | |
+| case_id | uuid FK → internship_cases | unique; processo `modality = 'equivalence'` |
+| bond_type | text | `clt` \| `partner_owner` \| `mei` |
+| student_period | smallint | semestre/ano do aluno (vai para a ficha) |
+| job_title / admission_date | text / date | cargo e admissão (não futura) |
+| period_start / period_end | date | período das atividades (fim até hoje; início ≥ admissão) |
+| activities | jsonb | lista de textos; 2 a 20 para gerar a declaração |
+| declarant_name | text | quem assina a declaração (responsável ou contador) |
+| student_notes | text | observações da ficha |
+| status | text | `draft` \| `submitted` \| `changes_requested` \| `decided` \| `signed` |
+| decision | text | `full_equivalence` \| `partial_equivalence` \| `not_equivalent` (só o coordenador, RN-EQ-01) |
+| remaining_hours | integer | obrigatório só na parcial (RN-EQ-03, informativo) |
+| decision_reason | text | obrigatório só na não equivalente |
+| verification | jsonb | checklist de conferência do coordenador (RN-DVE-02) |
+| student_snapshot | jsonb | cópia a cada envio (RN-IMP-08) |
+| submitted_at / review_note / decided_at / decided_by / signed_on / generated_at | | |
+
+Anexos da equivalência em `documents.kind`: `eq_declaration`, `eq_ctps`,
+`eq_social_contract`, `eq_mei_registration`, `eq_service_contract`,
+`eq_autonomous_registration`, `eq_rpa_receipt`, `eq_final_report`.
 
 ### `documents` (anexos de apoio — T016b, RF-04)
 Só apoio à análise do coordenador: nenhuma transição depende deles (spec §8,

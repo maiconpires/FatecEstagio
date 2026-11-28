@@ -722,5 +722,31 @@ fila do coordenador sem nenhum registro da entrega do papel.
 - **PAE — data do plano**: "plano definido em" não pode ser anterior ao envio do TCE
   para análise (o envio mais recente, se o TCE foi reaberto).
 
+### Equivalência (2026-11-29)
+
+- **Fluxo**: o aluno escolhe o vínculo, informa o semestre e os dados da declaração
+  (cargo, admissão, período e **de 2 a 20 atividades**, quem assina); o sistema gera a
+  **Declaração de Vínculo** no modelo oficial para a empresa — ou o contador, no MEI —
+  imprimir no papel timbrado, assinar e reconhecer firma. O aluno anexa a declaração
+  assinada e os demais documentos e envia. O **Coordenador de Estágio** confere
+  (checklist RN-DVE-02, informativo) e decide — total / parcial com horas restantes /
+  não equivalente com motivo — ou pede correção; pode refazer a decisão até a ficha
+  assinada. A **ficha** sai com a decisão marcada, o aluno e o Coordenador de Curso
+  assinam no papel, e o processo só é **encerrado quando o coordenador de estágio
+  registra a ficha assinada entregue** (final_result aprovado para total/parcial,
+  reprovado para não equivalente).
+- **Vínculos**: só **CLT, sócio/dono e MEI**. Registro de autônomo, contrato de
+  prestação de serviços e recibo RPA são anexos que acompanham conforme o caso (não
+  são vínculos).
+- **RN-EQ-02 revista**: o envio exige **todos os anexos do vínculo** — CLT: declaração
+  assinada + carteira de trabalho; sócio: declaração + contrato social; MEI:
+  declaração do contador + certificado MEI + contrato com a tomadora. Os demais são
+  opcionais. Enviados, esses anexos não são apagados (o coordenador pede correção).
+- Os 8 itens da ficha ("preencher com X") são marcados **pelos anexos enviados**, sem
+  marcação manual. O Coordenador de Curso não tem campo de nome no modelo: só o
+  carimbo/assinatura no papel (o `course_coordinator_name` do data-model não foi criado).
+- RN-EQ-03: as horas restantes ficam no pedido e aparecem para o aluno; nenhum processo
+  convencional é aberto automaticamente.
+
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

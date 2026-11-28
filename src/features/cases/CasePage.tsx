@@ -8,6 +8,7 @@ import { TceChangesSection } from '../tceChanges/TceChangesSection.tsx'
 import { EvaluationPanel } from '../reports/EvaluationPanel.tsx'
 import { TCE_STATUS_LABEL, fmtDate, type TceStatus } from '../tce/tceData.ts'
 import { PAE_STATUS_LABEL } from '../pae/paeData.ts'
+import { DECISION_LABEL, EQUIVALENCE_STATUS_LABEL, EQ_UPLOAD_KINDS } from '../equivalence/equivalenceData.ts'
 import type { PaeStatus } from '../pae/paeDocument.ts'
 
 /** Resumo do processo do aluno: TCE e PAE (os demais passos entram nas próximas tarefas). */
@@ -94,8 +95,21 @@ export function CasePage() {
       {c.modality === 'equivalence' && (
         <section className="card">
           <h2>Pedido de equivalência</h2>
+          {c.equivalence && (
+            <p>
+              Situação: <strong>{EQUIVALENCE_STATUS_LABEL[c.equivalence.status]}</strong>
+              {c.equivalence.decision && <> · {DECISION_LABEL[c.equivalence.decision]}</>}
+              {c.equivalence.decision === 'partial_equivalence' && <> ({c.equivalence.remaining_hours} horas a cumprir)</>}
+            </p>
+          )}
+          <p>
+            <Link className="button-link" to={`/aluno/processos/${c.id}/equivalencia`}>
+              {c.equivalence ? 'Ver / editar o pedido' : 'Preencher o pedido'}
+            </Link>
+          </p>
           <p className="muted small">
-            Próximo passo: informar o tipo de vínculo e enviar os comprovantes. Essa etapa está em construção.
+            Tipo de vínculo, declaração para a empresa (ou o contador) assinar e os documentos comprobatórios. A decisão é do
+            coordenador de estágio; a ficha é assinada no papel pelo coordenador de curso.
           </p>
         </section>
       )}
@@ -104,7 +118,21 @@ export function CasePage() {
       {c.modality === 'conventional' && <PartialReportsSection kase={c} />}
       {c.modality === 'conventional' && c.valid_start_date && <EvaluationPanel kase={c} role="student" />}
 
-      <CaseDocuments caseId={c.id} canUpload={caseAcceptsDocuments(c.status)} />
+      {c.modality === 'equivalence' ? (
+        <CaseDocuments
+          caseId={c.id}
+          canUpload={caseAcceptsDocuments(c.status)}
+          kinds={[...EQ_UPLOAD_KINDS, 'other']}
+          lockedKinds={['draft', 'changes_requested'].includes(c.equivalence?.status ?? 'draft') ? [] : EQ_UPLOAD_KINDS}
+          description="Anexe a declaração assinada e os documentos do seu vínculo (também pela página do pedido). Depois do envio, só o coordenador libera a troca."
+        />
+      ) : (
+        <CaseDocuments
+          caseId={c.id}
+          canUpload={caseAcceptsDocuments(c.status)}
+          lockedKinds={['draft', 'changes_requested'].includes(c.tce?.status ?? 'draft') ? [] : ['insurance_copy']}
+        />
+      )}
 
       <p>
         <Link to="/aluno">Voltar</Link>

@@ -17,9 +17,11 @@ import { DOMParser, XMLSerializer } from '@xmldom/xmldom'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SRC = join(ROOT, 'SDD', 'Documentação Oficial de estágio da fatec mococa', 'Convencional')
+const SRC_EQ = join(ROOT, 'SDD', 'Documentação Oficial de estágio da fatec mococa', 'Por Equivalência')
 const OUT = join(ROOT, 'templates')
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 const REMOVE_ROW = '§REMOVER-LINHA§'
+const REMOVE_PARA = '§REMOVER-PARÁGRAFO§'
 // Campo de imagem do Word: o content control sai, o desenho de exemplo fica, com
 // docPr name="Organograma"; o docgen troca a imagem pela enviada (T033).
 const PICTURE = '§IMAGEM§'
@@ -241,6 +243,75 @@ const AVALIACAO = {
   paragraphs: [],
 }
 
+// Ficha "Processo de Equivalência a Estágio Supervisionado" (T053). Os 8 "X" saem dos
+// anexos enviados; o bloco da decisão não tem campos no modelo: os parênteses e o
+// "___ horas" viram tags (spec §8, "Equivalência", 2026-11-29).
+const EQ_FICHA = {
+  dir: SRC_EQ,
+  fields: [
+    [CLIQUE, '{estagiario_nome}'],
+    [CLIQUE, '{estagiario_ra}'],
+    [ESCOLHER, '{curso}'],
+    [ESCOLHER, '{semestre}'],
+    ['-', '{x_ctps}'],
+    ['-', '{x_contrato_social}'],
+    ['-', '{x_declaracao}'],
+    ['-', '{x_mei}'],
+    ['-', '{x_contrato_servicos}'],
+    ['-', '{x_autonomo}'],
+    ['-', '{x_rpa}'],
+    ['-', '{x_relatorio_final}'],
+    [CLIQUE, '{observacoes}'],
+    ['Mococa/SP', '{local_assinatura}'],
+    ['00', '{data_dia}'],
+    ['janeiro', '{data_mes}'],
+    ['202_', '{data_ano}'],
+    ['NOME DO ESTAGIÁRIO', '{estagiario_nome}'],
+  ],
+  paragraphs: [
+    ['(    ) Equivalentes à carga horária total do Estágio Curricular Supervisionado Obrigatório.',
+      '( {x_total} ) Equivalentes à carga horária total do Estágio Curricular Supervisionado Obrigatório.'],
+    ['(    ) Equivalentes a parte da carga horária total do Estágio Curricular Supervisionado.',
+      '( {x_parcial} ) Equivalentes a parte da carga horária total do Estágio Curricular Supervisionado.'],
+    ['Obrigatório, devendo o(a) aluno(a) cumprir ainda ___ horas.',
+      '      Obrigatório, devendo o(a) aluno(a) cumprir ainda {horas_restantes} horas.'],
+    ['(    ) Não equivalentes ao Estágio Curricular Supervisionado, pelo(s) motivo(s):',
+      '( {x_nao} ) Não equivalentes ao Estágio Curricular Supervisionado, pelo(s) motivo(s): {motivo}'],
+  ],
+}
+
+// Declaração de vínculo (T051/T052): as 5 linhas de atividade viram um laço de 2 a 20
+// (parágrafos {#atividades} / linha / {/atividades}; as 2 últimas saem). A data e os
+// carimbos ficam para a empresa (ou o contador) preencher.
+const EQ_ATIVIDADE = (n) => `ATIVIDADE 00${n}: Descrição da atividade`
+const EQ_DECLARACAO = {
+  dir: SRC_EQ,
+  fields: [
+    ['NOME COMPLETO DO ALUNO', '{estagiario_nome}'],
+    ['XX.XXX.XXX-X', '{estagiario_rg}'],
+    ['funcionário(a)', '{vinculo}'],
+    ['digitar data de admissão', '{admissao}'],
+    [CLIQUE, '{funcao}'],
+    ['__/__/20__', '{periodo_inicio}'],
+    ['__/__/20__', '{periodo_fim}'],
+    ['NOME COMPLETO DO ALUNO', '{estagiario_nome}'],
+    [EQ_ATIVIDADE(1), '{#atividades}'],
+    [EQ_ATIVIDADE(2), 'ATIVIDADE {numero}: {descricao}'],
+    [EQ_ATIVIDADE(3), '{/atividades}'],
+    [EQ_ATIVIDADE(4), REMOVE_PARA],
+    [EQ_ATIVIDADE(5), REMOVE_PARA],
+    ['Mococa/SP', '{local_assinatura}'],
+    ['00', '{data_dia}'],
+    ['janeiro', '{data_mes}'],
+    ['202_', '{data_ano}'],
+    ['NOME COMPLETO E ASSINATURA DA ENTIDADE CONCEDENTE', '{assinante_nome}'],
+    ['[Carimbo da pessoa que assinou]', '{carimbo_assinante}'],
+    ['Incluir aqui o carimbo contendo CNPJ da entidade CONCEDENTE', '{carimbo_cnpj}'],
+  ],
+  paragraphs: [['Responsável pelo estágio na empresa', '{assinante_funcao}']],
+  loopParagraphs: ['{#atividades}', '{/atividades}'],
+}
+
 const TEMPLATES = {
   'tce-anexo-a.docx': {
     src: 'Modelo ANEXO A - Termo-de-Compromisso-de-Estagio-nao-Obrigatorio-Remunerado-3.docx',
@@ -277,6 +348,14 @@ const TEMPLATES = {
   'avaliacao-desempenho.docx': {
     src: 'Modelo Avaliacao-Desempenho-do-Estagiario.docx',
     ...AVALIACAO,
+  },
+  'equivalencia-ficha.docx': {
+    src: 'Modelo Processo-de-Validacao-de-Equivalencia.docx',
+    ...EQ_FICHA,
+  },
+  'equivalencia-declaracao.docx': {
+    src: 'Modelo Declaracao-Vinculo-Equivalencia.docx',
+    ...EQ_DECLARACAO,
   },
 }
 
@@ -469,7 +548,7 @@ function replaceParagraph(doc, from, to) {
 }
 
 function build(name, spec) {
-  const zip = new PizZip(readFileSync(join(SRC, spec.src)))
+  const zip = new PizZip(readFileSync(join(spec.dir ?? SRC, spec.src)))
   const doc = new DOMParser().parseFromString(zip.file('word/document.xml').asText(), 'text/xml')
   const sdts = els(doc, 'sdt')
   if (sdts.length !== spec.fields.length) {
@@ -486,6 +565,13 @@ function build(name, spec) {
   for (const [from, to] of spec.paragraphs) replaceParagraph(doc, from, to)
   if (spec.signatureLabels) addSignatureLabels(doc, name, spec.signatureLabels)
   for (const tr of els(doc, 'tr')) if (textOf(tr).includes(REMOVE_ROW)) tr.parentNode.removeChild(tr)
+  for (const p of els(doc, 'p')) if (textOf(p).includes(REMOVE_PARA)) p.parentNode.removeChild(p)
+  // Parágrafo de abertura/fechamento de laço: só a tag (o docxtemplater some com ele).
+  for (const tag of spec.loopParagraphs ?? []) {
+    const p = els(doc, 'p').find((q) => textOf(q).includes(tag))
+    if (!p) throw new Error(`${name}: parágrafo do laço ${tag} não encontrado`)
+    for (const t of els(p, 't')) if (t.textContent !== tag) t.textContent = ''
+  }
   if (spec.numberedLoop) {
     const row = els(doc, 'tr').find((tr) => textOf(tr).includes(spec.numberedLoop))
     const num = row && els(row, 't').find((t) => /^\d+\.$/.test(t.textContent))
@@ -494,7 +580,7 @@ function build(name, spec) {
   }
 
   const xml = new XMLSerializer().serializeToString(doc)
-  if (xml.includes(REMOVE_ROW)) throw new Error(`${name}: sobrou marcador de linha a remover`)
+  if (xml.includes(REMOVE_ROW) || xml.includes(REMOVE_PARA)) throw new Error(`${name}: sobrou marcador de linha/parágrafo a remover`)
   zip.file('word/document.xml', xml)
   writeFileSync(join(OUT, name), zip.generate({ type: 'nodebuffer', compression: 'DEFLATE' }))
   console.log(`ok  templates/${name}  (${spec.fields.length} campos)`)

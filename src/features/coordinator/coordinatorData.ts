@@ -59,11 +59,11 @@ export function filterStudents<T extends CourseStudent>(students: T[], query: st
 }
 
 export type QueueItem = {
-  kind: 'tce' | 'pae' | 'report' | 'final' | 'amendment' | 'termination'
+  kind: 'tce' | 'pae' | 'report' | 'final' | 'amendment' | 'termination' | 'equivalence'
   /** id do documento (o relatório parcial é 1:N; TCE e PAE são 1:1 com o processo). */
   id: string
   case_id: string
-  status: 'submitted' | 'changes_requested' | 'approved' | 'signed'
+  status: 'submitted' | 'changes_requested' | 'approved' | 'signed' | 'decided'
   submitted_at: string | null
   /** Situação do processo (o relatório final aprovado sai da fila quando o estágio é encerrado). */
   case_status: string | null
@@ -85,6 +85,7 @@ const QUEUE_TABLES = [
   ['final_reports', 'final'],
   ['tce_amendments', 'amendment'],
   ['tce_terminations', 'termination'],
+  ['equivalence_requests', 'equivalence'],
 ] as const satisfies readonly (readonly [string, QueueItem['kind']])[]
 
 /** Tela de análise do documento (relativa a /coordenador/processos/:id). */
@@ -98,6 +99,8 @@ export function queuePath(t: Pick<QueueItem, 'kind' | 'id'>) {
       return `aditivos/${t.id}`
     case 'termination':
       return 'rescisao'
+    case 'equivalence':
+      return 'equivalencia'
     default:
       return t.kind
   }

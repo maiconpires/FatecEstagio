@@ -27,6 +27,8 @@ texto de exemplo.
 | `relatorio-parcial.docx` | Relatório de Atividades Parcial | a cada período de até 6 meses |
 | `relatorio-final.docx` | Relatório Final de Estágio | encerramento |
 | `avaliacao-desempenho.docx` | Avaliação de Desempenho do Estagiário | acompanha o relatório final |
+| `equivalencia-ficha.docx` | Processo de Equivalência a Estágio Supervisionado | equivalência, com a decisão |
+| `equivalencia-declaracao.docx` | Comprovante de Vínculo Empregatício – Declaração | equivalência, para a empresa/contador assinar |
 | `tatce.docx` | *reconstruído* (sem modelo oficial) | Termo Aditivo: prorrogação |
 | `rtce.docx` | *reconstruído* (sem modelo oficial) | Rescisão antes do término |
 
@@ -117,6 +119,22 @@ Preenchida à mão pelo supervisor. O docgen só preenche:
 
 As 12 letras, as 4 marcações S/N e o "aprovado / reprovado" do termo ficam em branco.
 
+## Equivalência
+
+Ficha (`equivalencia-ficha.docx`): `estagiario_nome`, `estagiario_ra`, `curso`,
+`semestre`, os 8 itens `x_ctps`, `x_contrato_social`, `x_declaracao`, `x_mei`,
+`x_contrato_servicos`, `x_autonomo`, `x_rpa`, `x_relatorio_final` (marcados pelos
+anexos), `observacoes`, `local_assinatura`, `data_dia`, `data_mes`, `data_ano`; bloco da
+decisão (sem campos no modelo, trocado por parágrafo): `x_total`, `x_parcial`,
+`horas_restantes` ("___" fora da parcial), `x_nao`, `motivo`. A linha de local/data e a
+assinatura do coordenador ficam para o papel.
+
+Declaração (`equivalencia-declaracao.docx`): `estagiario_nome`, `estagiario_rg`,
+`vinculo`, `admissao`, `funcao`, `periodo_inicio`, `periodo_fim`, laço `atividades`
+(`numero`, `descricao`; as 5 linhas do modelo viram de 2 a 20), `assinante_nome`,
+`assinante_funcao`; data e carimbos (`data_*`, `carimbo_*`) saem em branco para quem
+assina.
+
 ## Termo Aditivo (TATCE) e Rescisão (RTCE) — reconstruídos
 
 Não há modelo oficial: o texto foi reconstruído a partir da **estrutura** dos exemplares
@@ -190,3 +208,12 @@ ficam registrados para a coordenação:
     o docgen imprime o nome do estagiário com "ESTAGIÁRIO" embaixo e o nome do
     **representante legal** (`representante_nome`) com "CONCEDENTE DE ESTÁGIO" embaixo
     (`addSignatureLabels` em `scripts/build-templates.mjs`).
+13. Declaração de vínculo: o modelo é escrito para empresa ("é funcionário(a) desta
+    empresa", "Responsável pelo estágio na empresa", nota final pedindo a carteira de
+    trabalho). Para sócio sai "sócio(a)"; para MEI, em que quem assina é o contador,
+    sai "microempreendedor(a) individual (MEI) cliente desta empresa" e "Contador
+    responsável (carimbo com CRC)". A nota final do modelo foi mantida. A validar com a
+    coordenação.
+14. Ficha de equivalência: o bloco da decisão começa com "Coordenador de Estágios:"
+    mas a assinatura é do Coordenador de Curso (observações da coordenação). Mantido
+    como no modelo; o sistema registra a decisão do coordenador de estágio (RN-EQ-01).

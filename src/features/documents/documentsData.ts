@@ -13,6 +13,8 @@ export const MAX_DOCUMENTS_PER_CASE = 30
 export type DocumentKind =
   | 'tce_signed' | 'pae_signed' | 'insurance_copy' | 'partial_report_signed' | 'final_report_signed'
   | 'evaluation_signed' | 'tatce_signed' | 'rtce_signed' | 'equivalence_proof' | 'org_chart' | 'other'
+  | 'eq_declaration' | 'eq_ctps' | 'eq_social_contract' | 'eq_mei_registration' | 'eq_service_contract'
+  | 'eq_autonomous_registration' | 'eq_rpa_receipt' | 'eq_final_report'
 
 export const DOCUMENT_KIND_LABEL: Record<DocumentKind, string> = {
   insurance_copy: 'Cópia da apólice de seguro',
@@ -26,6 +28,15 @@ export const DOCUMENT_KIND_LABEL: Record<DocumentKind, string> = {
   equivalence_proof: 'Comprovante de equivalência',
   org_chart: 'Organograma (relatório final)',
   other: 'Outro documento',
+  // Equivalência (spec §8, 2026-11-29).
+  eq_declaration: 'Declaração de vínculo assinada',
+  eq_ctps: 'Carteira de Trabalho (registro)',
+  eq_social_contract: 'Contrato social',
+  eq_mei_registration: 'Certificado de MEI',
+  eq_service_contract: 'Contrato de prestação de serviços',
+  eq_autonomous_registration: 'Registro de autônomo',
+  eq_rpa_receipt: 'Recibo RPA',
+  eq_final_report: 'Relatório final de atividades',
 }
 
 /** Processo encerrado ou rescindido não recebe nem perde anexos (case_accepts_documents). */

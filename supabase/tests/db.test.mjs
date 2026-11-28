@@ -734,5 +734,87 @@ ok((await as(u2, `select count(*)::int n from public.tce_terminations`)).rows[0]
   'outro aluno não vê aditivos nem rescisões')
 ok((await as(coord, `select count(*)::int n from public.tce_amendments where case_id = $1`, [caseC])).rows[0].n === 1, 'coordenador do curso vê o aditivo')
 
+console.log('\n# equivalência (T050–T054)')
+// caseEq: processo de equivalência aberto do aluno u1 (curso DSM, coordenador coord).
+const eqRow = async () => (await sys(`select * from public.equivalence_requests where case_id = $1`, [caseEq])).rows[0]
+const eqq = (fn) => `select public.${fn}($1) r`
+{ const m = await asFails(u1, `insert into public.equivalence_requests (case_id) values ($1)`, [caseD]); ok(/equivalência aberto/.test(m), `pedido de equivalência só em processo de equivalência: ${m}`) }
+ok(await asFails(coord, `insert into public.equivalence_requests (case_id) values ($1)`, [caseEq]) !== null, 'coordenador não cria o pedido')
+ok(await asFails(u2, `insert into public.equivalence_requests (case_id) values ($1)`, [caseEq]) !== null, 'outro aluno não cria o pedido')
+await as(u1, `insert into public.equivalence_requests (case_id) values ($1)`, [caseEq])
+ok(await asFails(u1, `insert into public.equivalence_requests (case_id) values ($1)`, [caseEq]) !== null, 'um pedido por processo')
+ok(/bond_type_check/.test(await asFails(u1, `update public.equivalence_requests set bond_type = 'rpa' where case_id = $1`, [caseEq])), 'vínculo só CLT, sócio ou MEI')
+ok(/futura/.test(await asFails(u1, `update public.equivalence_requests set admission_date = ${spToday} + 1 where case_id = $1`, [caseEq])), 'admissão não pode ser futura')
+ok(/depois de hoje/.test(await asFails(u1, `update public.equivalence_requests set period_end = ${spToday} + 1 where case_id = $1`, [caseEq])), 'período não termina depois de hoje')
+ok(/admission/.test(await asFails(u1, `update public.equivalence_requests set admission_date = ${spToday} - 10, period_start = ${spToday} - 20 where case_id = $1`, [caseEq])), 'admissão não é depois do início do período')
+ok(await asFails(u1, `update public.equivalence_requests set decision = 'full_equivalence' where case_id = $1`, [caseEq]) !== null, 'aluno não grava a decisão')
+
+const eqData0 = (await as(u1, eqq('equivalence_document_data'), [caseEq])).rows[0].r
+ok(eqData0.declaration_pending.includes('Tipo de vínculo') && eqData0.declaration_pending.includes('Ao menos 2 atividades'), `declaração lista pendências: ${eqData0.declaration_pending.join('; ')}`)
+await as(u1, `update public.equivalence_requests set bond_type = 'clt', student_period = 5, job_title = 'analista de suporte', admission_date = ${spToday} - 400,
+  period_start = ${spToday} - 300, period_end = ${spToday} - 1, declarant_name = 'joão gerente', activities = $2::jsonb where case_id = $1`,
+  [caseEq, JSON.stringify(['Suporte a usuários', '  '])])
+let eqData = (await as(u1, eqq('equivalence_document_data'), [caseEq])).rows[0].r
+ok(eqData.declaration_pending.join() === 'Atividade 2: descreva a atividade', `atividade em branco fica pendente: ${eqData.declaration_pending.join('; ')}`)
+await as(u1, `update public.equivalence_requests set activities = $2::jsonb where case_id = $1`, [caseEq, JSON.stringify(['Suporte a usuários', 'Manutenção de redes'])])
+eqData = (await as(u1, eqq('equivalence_document_data'), [caseEq])).rows[0].r
+ok(eqData.declaration_pending.length === 0 && eqData.request.job_title === 'ANALISTA DE SUPORTE' && eqData.request.declarant_name.startsWith('JO') && eqData.request.declarant_name.toUpperCase() === 'JOÃO GERENTE',
+  'declaração completa (cargo e assinante em caixa alta)')
+ok(eqData.pending.includes('Anexo: Declaração de vínculo assinada (digitalizada)') && eqData.pending.includes('Anexo: Cópia do registro na Carteira de Trabalho')
+  && eqData.required_kinds.join() === 'eq_declaration,eq_ctps', `CLT exige declaração e carteira de trabalho: ${eqData.pending.join('; ')}`)
+ok(/Faltam dados/.test(await asFails(u1, eqq('submit_equivalence'), [caseEq])), 'sem os anexos do vínculo o pedido não é enviado (RN-EQ-02)')
+
+const eqDoc = async (kind) =>
+  (await as(u1, `insert into public.documents (case_id, kind, storage_path, file_name, content_type, size_bytes) values ($1, $2, $3, 'x.pdf', 'application/pdf', 1000) returning id`,
+    [caseEq, kind, `${caseEq}/${crypto.randomUUID()}`])).rows[0].id
+const eqDecl = await eqDoc('eq_declaration')
+await eqDoc('eq_rpa_receipt')
+ok((await as(u1, eqq('equivalence_document_data'), [caseEq])).rows[0].r.pending.join() === 'Anexo: Cópia do registro na Carteira de Trabalho', 'falta só a carteira de trabalho')
+await as(u1, `update public.equivalence_requests set bond_type = 'mei' where case_id = $1`, [caseEq])
+const meiPending = (await as(u1, eqq('equivalence_document_data'), [caseEq])).rows[0].r.pending
+ok(meiPending.includes('Anexo: Certificado de MEI') && meiPending.includes('Anexo: Contrato de prestação de serviços com a empresa tomadora'), 'MEI exige certificado e contrato com a tomadora')
+await as(u1, `update public.equivalence_requests set bond_type = 'clt' where case_id = $1`, [caseEq])
+await eqDoc('eq_ctps')
+ok(await asFails(coord, eqq('submit_equivalence'), [caseEq]) !== null, 'coordenador não envia pelo aluno')
+await as(u1, eqq('submit_equivalence'), [caseEq])
+let eq = await eqRow()
+ok(eq.status === 'submitted' && eq.student_snapshot.ra === '1', 'pedido enviado com cópia do aluno')
+ok((await as(u1, `delete from public.documents where id = $1 returning id`, [eqDecl])).rows.length === 0, 'anexos da equivalência não são apagados com o pedido enviado')
+ok(/em análise/.test(await asFails(u1, `update public.equivalence_requests set job_title = 'x' where case_id = $1`, [caseEq])), 'pedido em análise não é alterado')
+ok(/depois da decisão/.test(await asFails(u1, eqq('generate_equivalence'), [caseEq])), 'ficha só é impressa depois da decisão')
+const eqData2 = (await as(coord, eqq('equivalence_document_data'), [caseEq])).rows[0].r
+ok(eqData2.attached_kinds.join() === 'eq_ctps,eq_declaration,eq_rpa_receipt', `coordenador vê os anexos que marcam a ficha: ${eqData2.attached_kinds.join()}`)
+
+const review = `select public.review_equivalence($1, $2, $3, $4, $5::jsonb)`
+ok(await asFails(u1, review, [caseEq, 'full_equivalence', null, null, null]) !== null, 'aluno não decide (RN-EQ-01)')
+ok(/horas/.test(await asFails(coord, review, [caseEq, 'partial_equivalence', null, null, null])), 'parcial exige as horas restantes (RN-EQ-03)')
+ok(/motivo/.test(await asFails(coord, review, [caseEq, 'not_equivalent', null, ' ', null])), 'não equivalente exige motivo')
+await as(coord, review, [caseEq, 'request_changes', null, 'Anexe a carteira autenticada.', null])
+eq = await eqRow()
+ok(eq.status === 'changes_requested' && eq.review_note === 'Anexe a carteira autenticada.', 'coordenador pede correção com motivo')
+await as(u1, eqq('submit_equivalence'), [caseEq])
+await as(coord, review, [caseEq, 'partial_equivalence', 120, null, JSON.stringify({ firma_reconhecida: true, carimbo_cnpj: true })])
+eq = await eqRow()
+ok(eq.status === 'decided' && eq.decision === 'partial_equivalence' && eq.remaining_hours === 120 && eq.verification.firma_reconhecida === true && eq.decided_by === coord,
+  'decisão parcial com horas restantes e checklist de conferência')
+await as(coord, review, [caseEq, 'not_equivalent', null, 'Atividades sem relação com o curso.', null])
+eq = await eqRow()
+ok(eq.decision === 'not_equivalent' && eq.remaining_hours === null && eq.decision_reason === 'Atividades sem relação com o curso.', 'coordenador refaz a decisão antes da ficha assinada')
+await as(coord, review, [caseEq, 'full_equivalence', null, null, null])
+const eqGen = (await as(u1, eqq('generate_equivalence'), [caseEq])).rows[0].r
+ok(eqGen.status === 'decided' && eqGen.request.decision === 'full_equivalence' && eqGen.request.generated_at && eqGen.signature_place, 'decidido: a ficha é impressa com a decisão')
+ok(await asFails(u1, `select public.register_equivalence_signed($1, ${spToday})`, [caseEq]) !== null, 'aluno não registra a ficha assinada')
+ok(/futura/.test(await asFails(coord, `select public.register_equivalence_signed($1, ${spToday} + 1)`, [caseEq])), 'assinatura futura é recusada')
+await as(coord, `select public.register_equivalence_signed($1, ${spToday})`, [caseEq])
+const eqCase = (await sys(`select status, final_result, closed_by from public.internship_cases where id = $1`, [caseEq])).rows[0]
+ok((await eqRow()).status === 'signed' && eqCase.status === 'completed' && eqCase.final_result === 'approved' && eqCase.closed_by === coord,
+  'ficha assinada registrada: processo encerrado com resultado')
+ok(/aprovado|decidido|encerrado|Processo encerrado/.test(await asFails(coord, review, [caseEq, 'request_changes', null, 'x', null])), 'encerrado: decisão não muda mais')
+ok((await as(u1, eqq('generate_equivalence'), [caseEq])).rows[0].r.status === 'signed', 'ficha pode ser reimpressa')
+const eqTrail = (await as(u1, `select from_status || '>' || to_status t from public.review_events where case_id = $1 order by created_at, id`, [caseEq])).rows.map((x) => x.t).join(' ')
+ok(eqTrail.includes('submitted>changes_requested') && eqTrail.includes('decided>decided') && eqTrail.includes('decided>signed') && eqTrail.includes('open>completed'),
+  `review_events registra a equivalência: ${eqTrail}`)
+ok((await as(u2, `select count(*)::int n from public.equivalence_requests`)).rows[0].n === 0, 'outro aluno não vê o pedido')
+
 console.log(fails ? `\n${fails} FALHA(S)` : '\nTudo ok')
 process.exit(fails ? 1 : 0)
