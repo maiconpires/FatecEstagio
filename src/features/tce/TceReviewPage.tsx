@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
-import { ANNEX_LABEL } from '../cases/annex.ts'
+import { ANNEX_LABEL, CASE_STATUS_LABEL } from '../cases/annex.ts'
 import { TceMirror } from './TceMirror.tsx'
 import { useCase } from '../cases/casesData.ts'
 import { CaseDocuments } from '../documents/CaseDocuments.tsx'
@@ -19,10 +19,10 @@ import {
   type TceStatus,
 } from './tceData.ts'
 
+// Eventos do TCE e do processo (os demais documentos usam os mesmos nomes de status).
 const EVENT_LABEL: Record<string, string> = {
   ...TCE_STATUS_LABEL,
-  open: 'Aberto',
-  active: 'Arquivado temporariamente',
+  ...CASE_STATUS_LABEL,
 }
 
 /**

@@ -1,4 +1,5 @@
 // T013. Gera os templates do docgen (templates/*.docx) a partir dos modelos oficiais
+// (TATCE e RTCE, sem modelo oficial, são reconstruídos: ver COMPOSED)
 // em SDD/Documentação Oficial…/, trocando cada content control (w:sdt) do Word por uma
 // tag do docxtemplater, na ordem do documento.
 //
@@ -274,6 +275,117 @@ const TEMPLATES = {
   },
 }
 
+// ---------------------------------------------------------------- termos reconstruídos (T040)
+// TATCE e RTCE não têm modelo oficial: o texto é reconstruído a partir da estrutura dos
+// exemplares em Convencional/obs/ (nenhum dado pessoal deles é usado) e montado sobre o
+// TCE Anexo B, para herdar página, margens e fonte (Arial 10). templates/README.md.
+const BASE_TERMO = 'Modelo ANEXO B - Termo-de-Compromisso-de-Estagio-Obrigatorio-Remunerado-2.docx'
+
+const xmlText = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const B = (t) => ({ t, b: true })
+const BU = (t) => ({ t, b: true, u: true })
+function run(r, size) {
+  const { t, b, u } = typeof r === 'string' ? { t: r } : r
+  const rPr = `<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${b ? '<w:b/><w:bCs/>' : ''}${u ? '<w:u w:val="single"/>' : ''}<w:sz w:val="${size}"/><w:szCs w:val="${size}"/></w:rPr>`
+  return `<w:r>${rPr}<w:t xml:space="preserve">${xmlText(t)}</w:t></w:r>`
+}
+/** Parágrafo: alinhamento, espaço depois (twips), recuo da 1ª linha ou marcador. */
+function P(runs, { align = 'both', after = 160, size = 20, firstLine = 0, bullet = false, keepNext = false } = {}) {
+  const ind = bullet ? '<w:ind w:left="567" w:hanging="283"/>' : firstLine ? `<w:ind w:firstLine="${firstLine}"/>` : ''
+  const pPr = `<w:pPr>${keepNext ? '<w:keepNext/>' : ''}<w:spacing w:after="${after}" w:line="276" w:lineRule="auto"/>${ind}<w:jc w:val="${align}"/></w:pPr>`
+  return `<w:p>${pPr}${(bullet ? ['•\t', ...runs] : runs).map((r) => run(r, size)).join('')}</w:p>`
+}
+/** Parágrafo só com a tag de abertura/fechamento de seção (some no documento: paragraphLoop). */
+const TAG = (tag) => P([tag], { after: 0 })
+const H = (t) => P([B(t)], { after: 120, keepNext: true })
+const SIGN = (label, name) =>
+  P(['_______________________________________'], { align: 'center', after: 0, keepNext: true }) +
+  P([B(label)], { align: 'center', after: 0, keepNext: true }) +
+  P([name], { align: 'center', after: 480 })
+
+const TATCE_BODY = [
+  P([B('{titulo}')], { align: 'center', after: 0, size: 22 }),
+  P([B('(Lei nº 11.788/08)')], { align: 'center', after: 360, size: 16 }),
+  P(['Pelo presente instrumento particular, de um lado:']),
+  P([B('CONCEDENTE: {concedente_nome}'), ', {concedente_qualificacao} ', B('{concedente_documento}'),
+    ', com sede na {concedente_endereco}, neste ato representada por ', B('{representante_nome}'),
+    ', inscrito(a) no CPF sob o nº ', B('{representante_cpf}'), ';'], { bullet: true }),
+  P([B('ESTAGIÁRIO(A): {estagiario_nome}'), ', inscrito(a) no CPF sob o nº ', B('{estagiario_cpf}'),
+    ', regularmente matriculado(a) no Curso Superior de Tecnologia em {curso} da ', B('FATEC MÁRIO ROBERTSON DE SYLOS FILHO'), ';'],
+  { bullet: true }),
+  P([B('INSTITUIÇÃO DE ENSINO (INTERVENIENTE): FACULDADE DE TECNOLOGIA DE MOCOCA – FATEC MÁRIO ROBERTSON DE SYLOS FILHO'),
+    ', mantida pelo Centro Estadual de Educação Tecnológica Paula Souza (CEETEPS);'], { bullet: true }),
+  P(['Resolvem celebrar o presente ', B('TERMO ADITIVO AO TERMO DE COMPROMISSO DE ESTÁGIO'),
+    ' firmado em {tce_assinado_em}, mediante as cláusulas e condições seguintes:']),
+  H('CLÁUSULA 1ª – DO OBJETO'),
+  P(['O presente Termo Aditivo tem por objeto {objeto}.']),
+  H('CLÁUSULA 2ª – DA NOVA VIGÊNCIA'),
+  P(['A vigência do Termo de Compromisso de Estágio fica renovada pelo período de ', B('{vigencia_inicio} a {vigencia_fim}'),
+    ', substituindo integralmente a vigência pactuada no termo original, observados os limites legais e o regulamento da Instituição de Ensino.']),
+  TAG('{#tem_apolice}'),
+  H('CLÁUSULA {clausula_apolice} – DA APÓLICE DE SEGURO'),
+  P(['Para fins de cumprimento do inciso IV do art. 9º da Lei nº 11.788/08, fica registrado que a nova apólice de seguro contra acidentes pessoais em favor do ESTAGIÁRIO é a de ',
+    B('nº {apolice_numero}'), ', emitida pela Seguradora ', B('{seguradora}'), ', com cobertura válida por todo o período do estágio.']),
+  TAG('{/tem_apolice}'),
+  TAG('{#tem_retificacao}'),
+  H('CLÁUSULA {clausula_retificacao} – DA RETIFICAÇÃO {retificacao_titulo}'),
+  P(['Fica expressamente retificado o valor constante no instrumento original decorrente de mero erro material/digitação. O valor correto e efetivamente ajustado entre as partes, desde o início, é:']),
+  TAG('{#valores}'),
+  P([B('{rotulo}:'), ' R$ {valor} ({extenso}){sufixo}'], { bullet: true, after: 80 }),
+  TAG('{/valores}'),
+  P([B('Parágrafo único:'), ' A presente retificação possui caráter exclusivamente corretivo e declaratório de erro material, não constituindo redução salarial ou supressão de benefício pactuado.']),
+  TAG('{/tem_retificacao}'),
+  H('CLÁUSULA {clausula_ratificacao} – DA RATIFICAÇÃO'),
+  P(['Permanecem inalteradas, válidas e em pleno vigor todas as demais cláusulas e condições do Termo de Compromisso de Estágio original que não conflitarem com este Termo Aditivo.']),
+  H('CLÁUSULA {clausula_integracao} – DA INTEGRAÇÃO'),
+  P(['O presente Termo Aditivo passa a integrar o Termo de Compromisso de Estágio original para todos os efeitos de direito.']),
+  P(['E, por estarem de pleno acordo, as partes assinam o presente instrumento em ', B('3 (três) vias'),
+    ' de igual teor e forma, destinando-se uma para cada signatário.']),
+  P(['{local_assinatura}, {data_extenso}.'], { align: 'center', after: 720 }),
+  SIGN('CONCEDENTE DE ESTÁGIO', '{representante_nome} (carimbo e assinatura)'),
+  SIGN('ESTAGIÁRIO(A)', '{estagiario_nome}'),
+  SIGN('PROFESSOR RESPONSÁVEL', '{unidade_coordenador_nome} – Coordenador de Unidade'),
+]
+
+const RTCE_BODY = [
+  P([BU('RESCISÃO DE TERMO DE COMPROMISSO DE ESTÁGIO')], { align: 'center', after: 480, size: 22 }),
+  P(['{local_assinatura}, {data_extenso}.'], { align: 'right', after: 480 }),
+  P(['Comunicamos que a partir de ', B('{rescisao_data}'), ' fica rescindido o Termo de Compromisso de Estágio firmado na data de ',
+    B('{tce_assinado_em}'), ' entre a concedente ', B('{concedente_nome}'), ', {concedente_documento_rotulo} ', B('{concedente_documento}'),
+    ', e o(a) estagiário(a) ', B('{estagiario_nome}'), ', RG nº ', B('{estagiario_rg}'),
+    ', regularmente matriculado(a) no Curso Superior de Tecnologia em ', B('{curso}'), ' sob a matrícula nº ', B('{estagiario_ra}'),
+    ', com interveniência da ', B('Faculdade de Tecnologia de Mococa – FATEC'), '.'], { firstLine: 709, after: 240 }),
+  P(['Informamos que o referido estágio foi rescindido na supracitada data pelo seguinte motivo:'], { firstLine: 709, after: 240 }),
+  P(['( {x_clt} ) Contratação do estagiário em regime CLT'], { after: 60 }),
+  P(['( {x_empresa} ) Por iniciativa da empresa'], { after: 60 }),
+  P(['( {x_matricula} ) Situação irregular de matrícula do estudante'], { after: 60 }),
+  P(['( {x_estudante} ) Por iniciativa do estudante'], { after: 360 }),
+  P(['E por estarem de inteiro e comum acordo com as condições e dizeres desta Rescisão, as partes assinam-na em 03 (três) vias de igual teor, cabendo a 1ª à Unidade Concedente, a 2ª ao(à) estagiário(a) e a 3ª à Instituição de Ensino.'],
+  { firstLine: 709, after: 720 }),
+  SIGN('INSTITUIÇÃO DE ENSINO', '{unidade_coordenador_nome} – Coordenador de Unidade'),
+  SIGN('CONCEDENTE', '{concedente_nome}'),
+  SIGN('ESTAGIÁRIO(A)', '{estagiario_nome}'),
+]
+
+const COMPOSED = {
+  'tatce.docx': TATCE_BODY,
+  'rtce.docx': RTCE_BODY,
+}
+
+/** Troca o corpo do modelo-base pelos parágrafos dados (mantém a seção: página e margens). */
+function buildComposed(name, body) {
+  const zip = new PizZip(readFileSync(join(SRC, BASE_TERMO)))
+  const xml = zip.file('word/document.xml').asText()
+  const start = xml.indexOf('<w:body>') + '<w:body>'.length
+  const sect = xml.lastIndexOf('<w:sectPr')
+  if (start < 8 || sect < start) throw new Error(`${name}: corpo do modelo-base fora do padrão`)
+  const out = xml.slice(0, start) + body.join('') + xml.slice(sect)
+  new DOMParser().parseFromString(out, 'text/xml') // falha cedo se o XML ficar inválido
+  zip.file('word/document.xml', out)
+  writeFileSync(join(OUT, name), zip.generate({ type: 'nodebuffer', compression: 'DEFLATE' }))
+  console.log(`ok  templates/${name}  (reconstruído)`)
+}
+
 // ---------------------------------------------------------------- xml
 const els = (node, name) => Array.from(node.getElementsByTagNameNS(W, name))
 const textOf = (node) => els(node, 't').map((t) => t.textContent).join('')
@@ -366,3 +478,4 @@ function build(name, spec) {
 
 mkdirSync(OUT, { recursive: true })
 for (const [name, spec] of Object.entries(TEMPLATES)) build(name, spec)
+for (const [name, body] of Object.entries(COMPOSED)) buildComposed(name, body)

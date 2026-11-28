@@ -180,22 +180,31 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
 
 ## Fase 4 — Aditivo e Rescisão
 
-- [ ] T040. Reconstruir os templates `.docx` de **TATCE** e **RTCE** a partir dos
+- [~] T040. Reconstruir os templates `.docx` de **TATCE** e **RTCE** a partir dos
       exemplares fornecidos, usando dados fictícios/placeholders (nunca os dados reais
       de terceiros vistos no exemplar) e submeter para validação do coordenador antes
       de uso em produção (constitution.md §3).
-- [ ] T041. Tabela `tce_amendments`; form de TATCE herdando dados do TCE original;
+      `templates/tatce.docx` e `templates/rtce.docx` gerados por `build:templates`
+      (COMPOSED) sobre o TCE Anexo B; falta a validação da coordenação.
+- [x] T041. Tabela `tce_amendments`; form de TATCE herdando dados do TCE original;
       atualizar `internship_cases.current_end_date` ao confirmar assinatura
       (RN-TATCE-03).
-- [ ] T042. Job/checagem periódica (ex.: função agendada ou verificação no load da
+      Migração `20261127090000_amendments_terminations`; fluxo do TCE (spec §8,
+      "Aditivo e rescisão"); telas em `src/features/tceChanges/`.
+- [x] T042. Job/checagem periódica (ex.: função agendada ou verificação no load da
       fila do coordenador) para alertar TCEs a ≤ 20 dias do término sem TATCE em
       andamento (RN-TATCE-01, RF-09).
-- [ ] T043. Tabela `tce_terminations`; form de RTCE com motivo em lista fixa; ao
+      Verificação no carregamento (`amendmentAlert`): aviso na página do processo do
+      aluno e filtro/aviso na tela Processos do coordenador.
+- [x] T043. Tabela `tce_terminations`; form de RTCE com motivo em lista fixa; ao
       salvar, mudar `internship_cases.status = 'terminated_early'` e bloquear novos
       relatórios (RN-RTCE-01).
-- [ ] T044. Garantir que o encerramento por RTCE **não** cria nem exige nenhum
+      Revisto: o status muda ao registrar a rescisão assinada (fluxo do TCE); o
+      processo fica imutável pela trava de processo encerrado.
+- [x] T044. Garantir que o encerramento por RTCE **não** cria nem exige nenhum
       Relatório Final (RN-RTCE-01) e **não** oferece atalho para abrir equivalência
       (RN-RTCE-02, descartada) — cobrir com teste o caso de rescisão isolada.
+      Coberto no `test:db` ("termo aditivo e rescisão").
 
 ## Fase 5 — Equivalência
 

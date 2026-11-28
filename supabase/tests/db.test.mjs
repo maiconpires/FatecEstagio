@@ -166,7 +166,8 @@ ok(/precisa ser remunerado/.test(await asFails(u1, `insert into public.internshi
 ok(await asFails(u1, `insert into public.internship_cases (student_id, modality) values ($1, 'conventional')`, [u2]) !== null, 'aluno não abre processo em nome de outro')
 ok(await asFails(coord, `insert into public.internship_cases (modality) values ('conventional')`) !== null, 'coordenador não abre processo')
 ok(await asFails(admin, `insert into public.internship_cases (modality) values ('conventional')`) !== null, 'admin não abre processo')
-ok(/coordenação/.test(await asFails(u1, `update public.internship_cases set status = 'active' where id = $1`, [caseA.id])), 'aluno não muda o status do processo (RN-TCE-03)')
+ok(/permission denied|coordenação/.test(await asFails(u1, `update public.internship_cases set status = 'active' where id = $1`, [caseA.id])), 'aluno não muda o status do processo (RN-TCE-03)')
+ok(/permission denied/.test(await asFails(coord, `update public.internship_cases set current_end_date = '2030-01-01' where id = $1`, [caseA.id])), 'nem o coordenador muda situação/datas oficiais direto (só pelas funções)')
 
 const compA = (await as(u1, `insert into public.companies (legal_name, tax_id_type, tax_id_value, legal_rep_cpf) values ('Empresa A', 'cnpj', '11.222.333/0001-44', '111.222.333-44') returning id`)).rows[0].id
 const compCpf = (await as(u1, `insert into public.companies (legal_name, tax_id_type) values ('Pessoa Física', 'cpf') returning id`)).rows[0].id
@@ -557,7 +558,7 @@ ok(ev.length === 1 && ev[0].company_result === 'approved', 'coordenador registra
 ok(await asFails(u1, `insert into public.performance_evaluations (case_id, company_result, evaluated_on) values ($1, 'approved', current_date)`, [caseA.id]) !== null,
   'cliente não grava a avaliação direto')
 
-ok(/parecer final/.test(await asFails(coord, `update public.internship_cases set status = 'completed' where id = $1`, [caseA.id])), 'encerramento não é feito por UPDATE direto')
+ok(/permission denied|parecer final/.test(await asFails(coord, `update public.internship_cases set status = 'completed' where id = $1`, [caseA.id])), 'encerramento não é feito por UPDATE direto')
 ok(await asFails(u1, `select public.close_internship($1, 'approved')`, [caseA.id]) !== null, 'aluno não encerra o estágio')
 ok(/motivo/.test(await asFails(coord, `select public.close_internship($1, 'rejected', ' ')`, [caseA.id])), 'reprovação exige motivo')
 const rPend = (await as(u1, ...insReport(caseA.id, -149, -100, 10))).rows[0].id
@@ -584,6 +585,104 @@ ok(/Processo encerrado/.test(await asFails(coord, rq('review_partial_report', 3)
 ok((await as(u1, `select public.generate_final_report($1) r`, [f1])).rows[0].r.status === 'approved', 'encerrado: relatório final pode ser reimpresso')
 ok((await as(u1, `select public.generate_tce($1) r`, [caseA.id])).rows[0].r.status === 'signed', 'encerrado: TCE pode ser reimpresso')
 ok((await sys(`select valid_start_date from public.internship_cases where id = $1`, [caseA.id])).rows[0].valid_start_date !== null, 'início válido preservado')
+
+console.log('\n# termo aditivo e rescisão (T040–T044)')
+// caseC: obrigatório remunerado (Anexo B), concedente CNPJ do aluno; vigência de amanhã a hoje + 30.
+const caseC = (await as(u1, `insert into public.internship_cases (modality, student_period, is_paid) values ('conventional', 6, true) returning id`)).rows[0].id
+await as(u1, `insert into public.tce_documents (case_id, company_id, monthly_stipend, start_date, end_date, work_start, work_end, break_start, break_end, last_weekday, insurance_policy_number, insurance_company)
+  values ($1, $2, 1000, ${spToday} + 1, ${spToday} + 30, '08:00', '14:15', '11:00', '11:15', 'fri', 'AP-C', 'Seg C')`, [caseC, compA])
+ok(/andamento/.test(await asFails(u1, `insert into public.tce_amendments (case_id) values ($1)`, [caseC])), 'aditivo só com o TCE assinado (RN-TATCE-02)')
+ok(/andamento/.test(await asFails(u1, `insert into public.tce_terminations (case_id) values ($1)`, [caseC])), 'rescisão só com o TCE assinado')
+await as(u1, q('submit_tce', 1), [caseC])
+await as(coord, q('review_tce', 2), [caseC, 'approve'])
+await as(coord, `select public.register_tce_signed($1, ${spToday})`, [caseC])
+
+const amRow = async (id) => (await sys(`select *, new_start_date::text ns, new_end_date::text ne from public.tce_amendments where id = $1`, [id])).rows[0]
+ok(await asFails(coord, `insert into public.tce_amendments (case_id) values ($1)`, [caseC]) !== null, 'coordenador não cria o aditivo')
+ok(await asFails(u2, `insert into public.tce_amendments (case_id) values ($1)`, [caseC]) !== null, 'outro aluno não cria o aditivo')
+ok(/2 anos/.test(await asFails(u1, `insert into public.tce_amendments (case_id, new_end_date) values ($1, ${spToday} + 1 + interval '2 years' + interval '1 day')`, [caseC])),
+  'aditivo não passa de 2 anos desde o início do TCE (RN-TCE-04)')
+const a1 = (await as(u1, `insert into public.tce_amendments (case_id) values ($1) returning id`, [caseC])).rows[0].id
+let am = await amRow(a1)
+ok(am.sequence === 1 && am.ns === await spDate(31) && am.status === 'draft', 'aditivo nº 1, nova vigência começa no dia seguinte ao término em vigor')
+ok(await asFails(u1, `insert into public.tce_amendments (case_id) values ($1)`, [caseC]) !== null, 'um aditivo em andamento por vez')
+ok(/insurance_pair/.test(await asFails(u1, `update public.tce_amendments set insurance_policy_number = 'AP-9' where id = $1`, [a1])), 'nova apólice exige número e seguradora')
+ok(/transport_with_stipend/.test(await asFails(u1, `update public.tce_amendments set corrected_transport_aid = 150 where id = $1`, [a1])), 'auxílio-transporte só junto com a bolsa corrigida')
+const amq = (fn) => `select public.${fn}($1) r`
+const amPending = (await as(u1, amq('tce_amendment_document_data'), [a1])).rows[0].r.pending
+ok(amPending.includes('Novo término da vigência') && amPending.includes('CPF do aluno (cadastro da secretaria)'), `espelho do aditivo lista pendências: ${amPending.join('; ')}`)
+ok(/Faltam dados/.test(await asFails(u1, amq('submit_tce_amendment'), [a1])), 'aditivo incompleto não é enviado')
+await sys(`update public.student_roster set cpf = '123.456.789-09' where ra = '1'`)
+await as(u1, `update public.tce_amendments set new_end_date = ${spToday} + 200, insurance_policy_number = ' AP-9 ', insurance_company = 'Seg Nova', corrected_stipend = 1100, corrected_transport_aid = 150 where id = $1`, [a1])
+ok((await amRow(a1)).insurance_policy_number === 'AP-9', 'campos de texto do aditivo são aparados')
+await as(u1, amq('submit_tce_amendment'), [a1])
+am = await amRow(a1)
+ok(am.status === 'submitted' && am.student_snapshot.cpf === '123.456.789-09' && am.submitted_at, 'envio: em análise, com cópia do aluno')
+ok(/em análise/.test(await asFails(u1, `update public.tce_amendments set new_end_date = ${spToday} + 100 where id = $1`, [a1])), 'aditivo em análise não é alterado')
+ok(/aditivo em análise/.test(await asFails(u1, `insert into public.tce_terminations (case_id) values ($1)`, [caseC])), 'com aditivo em análise não se abre rescisão')
+ok(/aprovado pelo coordenador/.test(await asFails(u1, amq('generate_tce_amendment'), [a1])), 'aditivo em análise não é impresso')
+ok(await asFails(u1, `select public.review_tce_amendment($1, 'approve')`, [a1]) !== null, 'aluno não aprova o aditivo')
+ok(/motivo/.test(await asFails(coord, `select public.review_tce_amendment($1, 'request_changes', ' ')`, [a1])), 'correção exige motivo')
+await as(coord, `select public.review_tce_amendment($1, 'request_changes', 'Confira a seguradora.')`, [a1])
+ok((await amRow(a1)).review_note === 'Confira a seguradora.', 'correção volta ao aluno com o motivo')
+await as(u1, `update public.tce_amendments set insurance_company = 'Seguradora Nova' where id = $1`, [a1])
+await as(u1, amq('submit_tce_amendment'), [a1])
+await as(coord, `select public.review_tce_amendment($1, 'approve')`, [a1])
+const amGen = (await as(u1, amq('generate_tce_amendment'), [a1])).rows[0].r
+ok(amGen.status === 'approved' && amGen.amendment.sequence === 1 && amGen.company.legal_name === 'Empresa A' && amGen.tce.annex_type === 'B'
+  && amGen.tce.signed_on && amGen.institution.unit_coordinator_name === 'Diretor Exemplo' && amGen.student.cpf === '123.456.789-09' && amGen.amendment.generated_at,
+  'aprovado: aluno imprime com os dados do TCE assinado e da Fatec')
+ok(/futura/.test(await asFails(coord, `select public.register_tce_amendment_signed($1, ${spToday} + 1)`, [a1])), 'assinatura futura é recusada')
+ok(await asFails(u1, `select public.register_tce_amendment_signed($1, ${spToday})`, [a1]) !== null, 'aluno não registra a assinatura do aditivo')
+await as(coord, `select public.register_tce_amendment_signed($1, ${spToday})`, [a1])
+const ext = (await sys(`select status, current_end_date::text e from public.internship_cases where id = $1`, [caseC])).rows[0]
+ok((await amRow(a1)).status === 'signed' && ext.status === 'extended' && ext.e === await spDate(200), 'aditivo assinado: processo Prorrogado e nova vigência em vigor (RN-TATCE-03)')
+ok(/assinado/.test(await asFails(u1, `update public.tce_amendments set new_end_date = ${spToday} + 100 where id = $1`, [a1])), 'aditivo assinado não é alterado')
+ok(/aprovado/.test(await asFails(coord, `select public.review_tce_amendment($1, 'request_changes', 'x')`, [a1])), 'aditivo assinado não volta para correção')
+const amTrail = (await as(u1, `select from_status || '>' || to_status t from public.review_events where case_id = $1 and subject_table in ('tce_amendments', 'internship_cases') order by created_at, id`, [caseC])).rows.map((x) => x.t).join(' ')
+ok(amTrail.includes('draft>submitted') && amTrail.includes('approved>signed') && amTrail.includes('active>extended'), `review_events registra o aditivo: ${amTrail}`)
+
+const a2 = (await as(u1, `insert into public.tce_amendments (case_id) values ($1) returning id`, [caseC])).rows[0].id
+am = await amRow(a2)
+ok(am.sequence === 2 && am.ns === await spDate(201), 'aditivo nº 2 começa depois do término prorrogado')
+ok((await as(u1, `delete from public.tce_amendments where id = $1 returning id`, [a2])).rows.length === 1, 'rascunho de aditivo nunca enviado pode ser descartado')
+ok((await as(u1, `delete from public.tce_amendments where id = $1 returning id`, [a1])).rows.length === 0, 'aditivo assinado não é apagado')
+
+const trRow = async () => (await sys(`select * from public.tce_terminations where case_id = $1`, [caseC])).rows[0]
+ok(await asFails(coord, `insert into public.tce_terminations (case_id) values ($1)`, [caseC]) !== null, 'coordenador não cria a rescisão')
+ok(/termina em/.test(await asFails(u1, `insert into public.tce_terminations (case_id, termination_date) values ($1, ${spToday} + 200)`, [caseC])),
+  'rescisão na data do término (ou depois) é recusada')
+ok(/anterior ao início/.test(await asFails(u1, `insert into public.tce_terminations (case_id, termination_date) values ($1, ${spToday})`, [caseC])), 'rescisão antes do início da vigência é recusada')
+await as(u1, `insert into public.tce_terminations (case_id) values ($1)`, [caseC])
+ok(await asFails(u1, `insert into public.tce_terminations (case_id) values ($1)`, [caseC]) !== null, 'uma rescisão por processo')
+ok(/reason_check/.test(await asFails(u1, `update public.tce_terminations set reason = 'outro' where case_id = $1`, [caseC])), 'motivo da rescisão é de lista fixa')
+const trq = (fn) => `select public.${fn}($1) r`
+const trPending = (await as(u1, trq('tce_termination_document_data'), [caseC])).rows[0].r.pending
+ok(trPending.includes('Data da rescisão') && trPending.includes('Motivo da rescisão'), `espelho da rescisão lista pendências: ${trPending.join('; ')}`)
+await as(u1, `update public.tce_terminations set termination_date = ${spToday} + 10, reason = 'clt_hired' where case_id = $1`, [caseC])
+await as(u1, trq('submit_tce_termination'), [caseC])
+ok((await trRow()).status === 'submitted', 'rescisão enviada para análise')
+ok(/rescisão em análise/.test(await asFails(u1, `insert into public.tce_amendments (case_id) values ($1)`, [caseC])), 'com rescisão em análise não se abre aditivo')
+await as(coord, `select public.review_tce_termination($1, 'approve')`, [caseC])
+const trGen = (await as(u1, trq('generate_tce_termination'), [caseC])).rows[0].r
+ok(trGen.termination.reason === 'clt_hired' && trGen.tce.signed_on && trGen.student.rg && trGen.effective_end === await spDate(200), 'aprovada: aluno imprime a rescisão')
+ok(await asFails(u1, `select public.register_tce_termination_signed($1, ${spToday})`, [caseC]) !== null, 'aluno não registra a rescisão assinada')
+await as(coord, `select public.register_tce_termination_signed($1, ${spToday})`, [caseC])
+const term = (await sys(`select status, closed_at, closed_by, final_result from public.internship_cases where id = $1`, [caseC])).rows[0]
+ok((await trRow()).status === 'signed' && term.status === 'terminated_early' && term.closed_at && term.closed_by === coord && term.final_result === null,
+  'rescisão assinada: processo Rescindido, sem parecer final (RN-RTCE-01)')
+const termEv = (await as(u1, `select from_status, to_status from public.review_events where case_id = $1 and subject_table = 'internship_cases' order by created_at desc, id desc limit 1`, [caseC])).rows[0]
+ok(termEv.from_status === 'extended' && termEv.to_status === 'terminated_early', 'rescisão vai para o histórico do processo')
+ok(/Processo encerrado/.test(await asFails(u1, `insert into public.tce_amendments (case_id) values ($1)`, [caseC])), 'rescindido: não se abre aditivo')
+ok(/encerrado|andamento/.test(await asFails(u1, `insert into public.final_reports (case_id) values ($1)`, [caseC])), 'rescindido: não há relatório final (RN-RTCE-01)')
+ok(/encerrado|andamento/.test(await asFails(u1, `insert into public.partial_reports (case_id) values ($1)`, [caseC])), 'rescindido: não há novos relatórios parciais')
+ok(/aprovada|encerrado/.test(await asFails(coord, `select public.review_tce_termination($1, 'request_changes', 'x')`, [caseC])), 'rescisão assinada não é reaberta')
+ok(/encerrado/.test(await asFails(coord, `update public.internship_cases set is_pcd_exception = true, pcd_justification = 'x' where id = $1`, [caseC])), 'processo rescindido não é alterado')
+ok(/andamento/.test(await asFails(coord, `select public.close_internship($1, 'approved')`, [caseC])), 'processo rescindido não é encerrado com parecer')
+ok((await as(u1, trq('generate_tce_termination'), [caseC])).rows[0].r.status === 'signed', 'rescisão assinada pode ser reimpressa')
+ok((await as(u2, `select count(*)::int n from public.tce_terminations`)).rows[0].n === 0 && (await as(u2, `select count(*)::int n from public.tce_amendments`)).rows[0].n === 0,
+  'outro aluno não vê aditivos nem rescisões')
+ok((await as(coord, `select count(*)::int n from public.tce_amendments where case_id = $1`, [caseC])).rows[0].n === 1, 'coordenador do curso vê o aditivo')
 
 console.log(fails ? `\n${fails} FALHA(S)` : '\nTudo ok')
 process.exit(fails ? 1 : 0)

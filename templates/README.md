@@ -27,6 +27,8 @@ texto de exemplo.
 | `relatorio-parcial.docx` | Relatório de Atividades Parcial | a cada período de até 6 meses |
 | `relatorio-final.docx` | Relatório Final de Estágio | encerramento |
 | `avaliacao-desempenho.docx` | Avaliação de Desempenho do Estagiário | acompanha o relatório final |
+| `tatce.docx` | *reconstruído* (sem modelo oficial) | Termo Aditivo: prorrogação |
+| `rtce.docx` | *reconstruído* (sem modelo oficial) | Rescisão antes do término |
 
 Todos os valores são **texto já formatado** (datas `dd/mm/aaaa`, dinheiro `1.200,00`):
 quem formata é o docgen. Campo sem valor é erro de geração (constitution §7). Para um
@@ -115,6 +117,29 @@ Preenchida à mão pelo supervisor. O docgen só preenche:
 
 As 12 letras, as 4 marcações S/N e o "aprovado / reprovado" do termo ficam em branco.
 
+## Termo Aditivo (TATCE) e Rescisão (RTCE) — reconstruídos
+
+Não há modelo oficial: o texto foi reconstruído a partir da **estrutura** dos exemplares
+reais em `Convencional/obs/` (nenhum dado pessoal deles é usado) e montado em
+`scripts/build-templates.mjs` (`COMPOSED`) sobre a página do TCE Anexo B (A4, Arial 10).
+**Precisam ser validados pela coordenação antes do uso real** (T040).
+
+TATCE (`tatce.docx`): `titulo` (nº do aditivo + modalidade do anexo), `concedente_nome`,
+`concedente_qualificacao`, `concedente_documento`, `concedente_endereco`,
+`representante_nome`, `representante_cpf`, `estagiario_nome`, `estagiario_cpf`,
+`curso`, `tce_assinado_em`, `objeto`, `vigencia_inicio`, `vigencia_fim`; seções
+`{#tem_apolice}` (`clausula_apolice`, `apolice_numero`, `seguradora`) e
+`{#tem_retificacao}` (`clausula_retificacao`, `retificacao_titulo`, laço `valores` com
+`rotulo`, `valor`, `extenso`, `sufixo`); `clausula_ratificacao`, `clausula_integracao`,
+`local_assinatura`, `data_extenso`, `unidade_coordenador_nome`. As cláusulas opcionais
+somem quando vazias e a numeração segue contínua.
+
+RTCE (`rtce.docx`): `local_assinatura`, `data_extenso`, `rescisao_data`,
+`tce_assinado_em`, `concedente_nome`, `concedente_documento_rotulo`,
+`concedente_documento`, `estagiario_nome`, `estagiario_rg`, `curso`, `estagiario_ra`,
+`x_clt`, `x_empresa`, `x_matricula`, `x_estudante` (um deles "X"),
+`unidade_coordenador_nome`.
+
 ## Divergências e pendências encontradas nos modelos oficiais
 
 Os modelos oficiais prevalecem (CLAUDE.md); estes pontos foram mantidos como estão e
@@ -153,3 +178,9 @@ ficam registrados para a coordenação:
     ("plano definido em", "PARECER: plano"); a data da declaração sai em branco. A
     linha "Nome da empresa:" da identificação não tem campo no modelo (o documento é
     impresso em papel timbrado da empresa) e foi mantida assim.
+11. TATCE/RTCE (reconstruídos): o exemplar do aditivo cita a lei como "11.778/08" no
+    título (mesmo erro do TCE oficial) e "11.788/08" na cláusula da apólice; o modelo
+    reconstruído usa **11.788/08** nos dois. O exemplar da rescisão vem em papel
+    timbrado da empresa; o reconstruído não tem timbre (a concedente pode imprimir no
+    dela). O bloco "Professor Responsável" do aditivo traz o Coordenador de Unidade de
+    `institution_settings`, como no TCE.

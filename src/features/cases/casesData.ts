@@ -18,13 +18,15 @@ export type CaseSummary = {
   final_reason: string | null
   /** RN-PAE-01: início válido para a carga horária (PAE aprovado + TCE assinado). */
   valid_start_date: string | null
+  /** RN-TATCE-03: término em vigor depois de aditivo assinado (null: vale o do TCE). */
+  current_end_date: string | null
   /** TCE do processo, quando já existe (gravado pelo banco com o anexo derivado). */
   tce: { annex_type: Annex; company_tax_id_type: TaxIdType; status: string } | null
   pae: { status: string } | null
 }
 
 const CASE_SELECT =
-  'id, modality, is_mandatory, is_paid, status, is_pcd_exception, student_period, created_at, valid_start_date, final_result, final_reason, tce_documents(annex_type, company_tax_id_type, status), pae_documents(status)'
+  'id, modality, is_mandatory, is_paid, status, is_pcd_exception, student_period, created_at, valid_start_date, current_end_date, final_result, final_reason, tce_documents(annex_type, company_tax_id_type, status), pae_documents(status)'
 
 type CaseRow = Omit<CaseSummary, 'tce' | 'pae'> & {
   tce_documents: CaseSummary['tce'][] | CaseSummary['tce']

@@ -177,29 +177,37 @@ o Coordenador de Unidade; sem grant para o cliente, só as funções de geraçã
 | unit_coordinator_name / unit_coordinator_cpf / unit_coordinator_email | text | tags `unidade_coordenador_*` dos TCEs |
 | signature_place | text | default `Mococa/SP` (tag `local_assinatura`) |
 
-### `tce_amendments` (TATCE)
-| Coluna | Tipo | Notas |
-|---|---|---|
-| id | uuid PK | |
-| tce_id | uuid FK → tce_documents | |
-| new_end_date | date | |
-| new_insurance_policy_number | text | nullable |
-| new_insurance_company | text | nullable |
-| stipend_correction | numeric | nullable, RN-TATCE §3.7 |
-| transport_aid_correction | numeric | nullable |
-| signed_at | date | |
-| status | text | `generated` \| `awaiting_signatures` \| `signed` |
-| signed_file_id | uuid FK → documents.id | |
+### `tce_amendments` (TATCE — T041, migração `20261127090000`; spec §8 "Aditivo e rescisão")
+Fluxo do TCE (`draft` → `submitted` → `changes_requested` \| `approved` → `signed`);
+um em andamento por vez por processo (índice único parcial). Assinado, atualiza
+`internship_cases.current_end_date` e o status `extended` (RN-TATCE-03).
 
-### `tce_terminations` (RTCE)
 | Coluna | Tipo | Notas |
 |---|---|---|
 | id | uuid PK | |
-| tce_id | uuid FK → tce_documents | |
-| termination_date | date | |
+| case_id | uuid FK → internship_cases | |
+| sequence | smallint | nº do aditivo no processo, derivado (unique com case_id) |
+| new_start_date | date | derivado: dia seguinte ao término em vigor |
+| new_end_date | date | ≤ início do TCE + 2 anos (salvo PCD) |
+| insurance_policy_number / insurance_company | text | nova apólice, opcional, em par (CHECK) |
+| corrected_stipend / corrected_transport_aid | numeric | correção de erro material, opcional; transporte só com a bolsa; não existe no Anexo C |
+| status | text | `draft` \| `submitted` \| `changes_requested` \| `approved` \| `signed` |
+| student_snapshot | jsonb | cópia a cada envio (RN-IMP-08) |
+| submitted_at / review_note / approved_at / approved_by / signed_on / generated_at | | como no TCE |
+
+### `tce_terminations` (RTCE — T043, migração `20261127090000`)
+Uma por processo, mesmo fluxo. Assinada, o processo vai a `terminated_early` (com
+`closed_at`/`closed_by`, sem `final_result`) e fica imutável (RN-RTCE-01).
+
+| Coluna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| case_id | uuid FK → internship_cases | unique |
+| termination_date | date | ≥ início do TCE e < término em vigor |
 | reason | text | `clt_hired` \| `company_initiative` \| `enrollment_irregular` \| `student_initiative` |
-| signed_file_id | uuid FK → documents.id | |
-| created_at | timestamptz | |
+| status | text | `draft` \| `submitted` \| `changes_requested` \| `approved` \| `signed` |
+| student_snapshot | jsonb | cópia a cada envio |
+| submitted_at / review_note / approved_at / approved_by / signed_on / generated_at | | como no TCE |
 
 ### `pae_documents`
 | Coluna | Tipo | Notas |

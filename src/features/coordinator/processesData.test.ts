@@ -22,6 +22,8 @@ const base: CaseProcess = {
   partials: [],
   final: null,
   evaluation: null,
+  amendments: [],
+  termination: null,
 }
 const signed = (over: Partial<CaseProcess> = {}): CaseProcess => ({
   ...base,
@@ -77,7 +79,7 @@ describe('processDeadlines', () => {
     expect(processDeadlines(signed(), '2028-01-21').daysToEnd).toBe(10)
     expect(processDeadlines(signed({ current_end_date: '2028-03-01' }), '2028-01-21').end).toBe('2028-03-01')
     expect(processDeadlines(signed(), '2028-02-05').daysToEnd).toBe(-5)
-    expect(processDeadlines(base, '2028-02-05')).toEqual({ end: null, daysToEnd: null, partialDue: null })
+    expect(processDeadlines(base, '2028-02-05')).toEqual({ end: null, daysToEnd: null, partialDue: null, amendmentDue: false })
   })
 
   it('relatório parcial devido 30 dias antes dos 6 meses', () => {
@@ -110,6 +112,27 @@ describe('filtros e ordem', () => {
     expect(matchesDeadline(processDeadlines(signed(), '2027-12-01'), 'ending_soon')).toBe(false)
     expect(matchesDeadline(processDeadlines(signed(), '2028-02-02'), 'ended')).toBe(true)
     expect(matchesDeadline(processDeadlines(base, today), 'ending_soon')).toBe(false)
+  })
+
+  it('vigência terminando sem aditivo (RN-TATCE-01)', () => {
+    expect(processDeadlines(signed(), today).amendmentDue).toBe(true)
+    const withAmendment = signed({ amendments: [{ id: 'a1', sequence: 1, status: 'submitted' }] })
+    expect(processDeadlines(withAmendment, today).amendmentDue).toBe(false)
+    expect(matchesDeadline(processDeadlines(withAmendment, today), 'ending_soon')).toBe(false)
+    expect(processDeadlines(signed({ termination: { status: 'approved' } }), today).amendmentDue).toBe(false)
+  })
+
+  it('aditivo e rescisão em análise esperam o coordenador', () => {
+    const am = signed({ amendments: [{ id: 'a1', sequence: 1, status: 'signed' }, { id: 'a2', sequence: 2, status: 'submitted' }] })
+    expect(processStage(am)).toEqual({ label: 'Termo aditivo nº 2 aguardando sua análise', who: 'coordinator', path: 'aditivos/a2' })
+    expect(processStage(signed({ termination: { status: 'submitted' } }))).toEqual({
+      label: 'Rescisão aguardando sua análise',
+      who: 'coordinator',
+      path: 'rescisao',
+    })
+    expect(stage(signed({ termination: { status: 'approved' } }))).toBe('Aguardando a entrega da rescisão assinada')
+    expect(stage(signed({ amendments: [{ id: 'a1', sequence: 1, status: 'signed' }] }))).toBe('Em atividade')
+    expect(stage(signed({ status: 'terminated_early' }))).toBe('Rescindido')
   })
 
   it('quem espera o coordenador primeiro, depois o término mais próximo', () => {

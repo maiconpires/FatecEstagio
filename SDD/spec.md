@@ -408,8 +408,8 @@ O **TCE** segue o fluxo próprio definido em §8 ("Fluxo do TCE", 2026-11-27): a
 análise do coordenador sobre o espelho no sistema é **obrigatória** e é ela que libera
 a impressão; a assinatura é registrada pelo coordenador, sem upload. (A redação
 anterior — "Gerado → Aguardando assinaturas → Assinado/Anexado", confirmado por
-upload — foi substituída.) TATCE e RTCE serão alinhados ao mesmo modelo quando forem
-implementados.
+upload — foi substituída.) TATCE e RTCE seguem o mesmo modelo (§8, "Aditivo e
+rescisão", 2026-11-27).
 
 ## 7. Requisitos funcionais
 
@@ -651,6 +651,36 @@ digitalizar documentos assinados para o processo andar.
   exige o relatório final aprovado, a avaliação registrada e nenhum relatório parcial
   em análise ou em correção. O processo vai a **Encerrado** e não muda mais (nem
   anexos). Encerrar só é possível por essa ação.
+
+### Aditivo e rescisão (2026-11-27)
+
+- **TATCE e RTCE seguem o fluxo do TCE**: o aluno preenche no sistema, o coordenador
+  analisa o espelho e aprova (ou pede correção), o aluno imprime e colhe as assinaturas,
+  e o coordenador registra o documento assinado (sem upload). Ambos só existem com o
+  TCE assinado e o estágio em andamento, e não andam juntos: com um deles em análise ou
+  aprovado, o outro não é enviado. Nenhum dos dois cabe com o relatório final enviado.
+- **TATCE**: vários por processo, um em andamento por vez. A nova vigência começa no
+  dia seguinte ao término em vigor (só o novo término é informado), respeita os 2 anos
+  na mesma concedente contados do início do TCE (salvo PCD) e o aditivo precisa ser
+  enviado, aprovado e assinado **antes** do término em vigor (não se prorroga TCE
+  vencido). Nova apólice (número + seguradora) é opcional. A cláusula de valores é só
+  **correção de erro material** (texto do exemplar: o valor correto vale "desde o
+  início"), com bolsa obrigatória e auxílio-transporte opcional; não serve para
+  reajuste. Assinado, atualiza `current_end_date` e o processo vai a **Prorrogado**
+  (RN-TATCE-03); as regras de relatórios usam o término em vigor.
+- **RTCE**: uma por processo; data da rescisão entre o início da vigência e antes do
+  término em vigor, motivo da lista fixa. Assinada, o processo vai a **Rescindido** e
+  fica imutável como o encerrado (relatórios em rascunho ou em análise deixam de
+  andar); não há relatório final nem parecer final (RN-RTCE-01).
+- **RN-TATCE-01**: o aviso aparece ao aluno (página do processo) e ao coordenador
+  (Processos → prazo "Vigência termina em até 20 dias sem aditivo") quando faltam 20
+  dias ou menos e não há aditivo nem rescisão em andamento.
+- Situação e datas oficiais do processo (`status`, `valid_start_date`,
+  `current_end_date`) deixaram de ter grant de escrita para o cliente: só as funções do
+  servidor as mudam.
+- Os modelos de TATCE e RTCE foram reconstruídos (`templates/tatce.docx`,
+  `templates/rtce.docx`) e **precisam ser validados pela coordenação** antes do uso
+  real (constitution §3; templates/README.md).
 
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

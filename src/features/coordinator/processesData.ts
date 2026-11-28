@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabaseClient.ts'
 import type { CaseStatus } from '../cases/annex.ts'
 import { daysBetween, nextReportSuggestion } from '../reports/reportsData.ts'
+import { amendmentAlert } from '../tceChanges/changesData.ts'
 
 type DocStatus = 'draft' | 'submitted' | 'changes_requested' | 'approved' | 'signed'
 
@@ -20,6 +21,8 @@ export type CaseProcess = {
   partials: { id: string; status: DocStatus; period_end: string | null }[]
   final: { status: DocStatus } | null
   evaluation: { company_result: 'approved' | 'rejected' } | null
+  amendments: { id: string; sequence: number; status: DocStatus }[]
+  termination: { status: DocStatus } | null
 }
 
 // internship_cases tem duas FKs para profiles (student_id e closed_by): a ligação precisa ser explícita.
@@ -27,14 +30,17 @@ const PROCESS_SELECT =
   'id, status, created_at, valid_start_date, current_end_date, final_result, ' +
   'student:profiles!internship_cases_student_id_fkey(full_name, ra), ' +
   'tce_documents(status, start_date, end_date), pae_documents(status), ' +
-  'partial_reports(id, status, period_end), final_reports(status), performance_evaluations(company_result)'
+  'partial_reports(id, status, period_end), final_reports(status), performance_evaluations(company_result), ' +
+  'tce_amendments(id, sequence, status), tce_terminations(status)'
 
-type ProcessRow = Omit<CaseProcess, 'tce' | 'pae' | 'partials' | 'final' | 'evaluation'> & {
+type ProcessRow = Omit<CaseProcess, 'tce' | 'pae' | 'partials' | 'final' | 'evaluation' | 'amendments' | 'termination'> & {
   tce_documents: unknown
   pae_documents: unknown
   partial_reports: CaseProcess['partials'] | null
   final_reports: unknown
   performance_evaluations: unknown
+  tce_amendments: CaseProcess['amendments'] | null
+  tce_terminations: unknown
 }
 
 // 1:1 (case_id unique): o PostgREST pode devolver objeto ou lista.
@@ -46,6 +52,8 @@ export const toProcess = ({
   partial_reports,
   final_reports,
   performance_evaluations,
+  tce_amendments,
+  tce_terminations,
   ...c
 }: ProcessRow): CaseProcess => ({
   ...c,
@@ -54,6 +62,8 @@ export const toProcess = ({
   partials: partial_reports ?? [],
   final: one(final_reports),
   evaluation: one(performance_evaluations),
+  amendments: [...(tce_amendments ?? [])].sort((a, b) => a.sequence - b.sequence),
+  termination: one(tce_terminations),
 })
 
 /** Processos do curso do coordenador. O recorte por curso é da RLS (is_case_coordinator), não do front. */
@@ -90,7 +100,8 @@ export const endDateOf = (p: Pick<CaseProcess, 'current_end_date' | 'tce'>) => p
 
 /**
  * Próxima etapa do processo, na ordem do fluxo (spec §6): TCE até assinado, PAE até aprovado,
- * relatórios parciais pendentes, relatório final, avaliação e encerramento.
+ * relatórios parciais pendentes, relatório final, avaliação e encerramento. Rescisão e termo
+ * aditivo em análise vêm logo depois do TCE (esperam o coordenador).
  */
 export function processStage(p: CaseProcess): Stage {
   if (p.status === 'completed') {
@@ -107,6 +118,21 @@ export function processStage(p: CaseProcess): Stage {
   const pae = p.pae?.status ?? 'draft'
   if (pae === 'submitted') return { label: 'PAE aguardando sua análise', who: 'coordinator', path: 'pae' }
   if (tce === 'approved') return { label: 'Aguardando a entrega do TCE assinado', who: 'student', path: 'tce' }
+
+  // TCE assinado: aditivo e rescisão.
+  const termination = p.termination?.status
+  const amendment = p.amendments.find((a) => a.status !== 'signed')
+  const amendmentPath = amendment ? `aditivos/${amendment.id}` : null
+  if (termination === 'submitted') return { label: 'Rescisão aguardando sua análise', who: 'coordinator', path: 'rescisao' }
+  if (amendment?.status === 'submitted') {
+    return { label: `Termo aditivo nº ${amendment.sequence} aguardando sua análise`, who: 'coordinator', path: amendmentPath }
+  }
+  if (termination === 'approved') return { label: 'Aguardando a entrega da rescisão assinada', who: 'student', path: 'rescisao' }
+  if (amendment?.status === 'approved') {
+    return { label: 'Aguardando a entrega do termo aditivo assinado', who: 'student', path: amendmentPath }
+  }
+  if (termination === 'changes_requested') return { label: 'Rescisão em correção', who: 'student', path: 'rescisao' }
+  if (amendment?.status === 'changes_requested') return { label: 'Termo aditivo em correção', who: 'student', path: amendmentPath }
   if (pae === 'draft') return { label: 'PAE em preenchimento', who: 'student', path: p.pae ? 'pae' : null }
   if (pae === 'changes_requested') return { label: 'PAE em correção', who: 'student', path: 'pae' }
 
@@ -135,16 +161,20 @@ export type Deadlines = {
   daysToEnd: number | null
   /** RN-RP-01: relatório parcial devido nos próximos 30 dias ou atrasado. */
   partialDue: { due: string; overdue: boolean } | null
+  /** RN-TATCE-01: termina em até 20 dias sem termo aditivo (nem rescisão) em andamento. */
+  amendmentDue: boolean
 }
 
 export function processDeadlines(p: CaseProcess, today: string): Deadlines {
   const end = endDateOf(p)
-  if (isClosed(p)) return { end, daysToEnd: null, partialDue: null }
+  if (isClosed(p)) return { end, daysToEnd: null, partialDue: null, amendmentDue: false }
   const suggestion = nextReportSuggestion(p.valid_start_date, p.partials, today, end)
+  const ongoing = p.status === 'active' || p.status === 'extended'
   return {
     end,
     daysToEnd: end ? daysBetween(today, end) : null,
     partialDue: suggestion && { due: suggestion.due, overdue: suggestion.overdue },
+    amendmentDue: amendmentAlert(ongoing, end, today, p.amendments, p.termination) !== null,
   }
 }
 
@@ -152,7 +182,7 @@ export function processDeadlines(p: CaseProcess, today: string): Deadlines {
 export type SituationFilter = 'in_progress' | 'awaiting_me' | CaseStatus | 'all'
 export type DeadlineFilter = 'any' | 'ending_soon' | 'ended' | 'partial_due'
 
-/** RF-05: "TCEs vencendo em 20 dias" (RN-TATCE-01 usa o mesmo prazo para o aditivo). */
+/** RF-05: "TCEs vencendo em 20 dias sem aditivo" (RN-TATCE-01). */
 export const ENDING_SOON_DAYS = 20
 
 export function matchesSituation(p: CaseProcess, stage: Stage, f: SituationFilter) {
@@ -165,8 +195,8 @@ export function matchesSituation(p: CaseProcess, stage: Stage, f: SituationFilte
 export function matchesDeadline(d: Deadlines, f: DeadlineFilter) {
   if (f === 'any') return true
   if (f === 'partial_due') return d.partialDue !== null
-  if (d.daysToEnd === null) return false
-  return f === 'ended' ? d.daysToEnd < 0 : d.daysToEnd >= 0 && d.daysToEnd <= ENDING_SOON_DAYS
+  if (f === 'ending_soon') return d.amendmentDue
+  return d.daysToEnd !== null && d.daysToEnd < 0
 }
 
 /** Quem espera o coordenador vem primeiro; depois o término mais próximo; sem término por último. */

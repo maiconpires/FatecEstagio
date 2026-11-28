@@ -57,7 +57,7 @@ export function PartialReportPage() {
   const ctx: ReportContext = {
     validStart: kase.data.valid_start_date,
     today: todayIso(),
-    tceEnd: tce.data?.end_date ?? null,
+    tceEnd: kase.data.current_end_date ?? tce.data?.end_date ?? null,
     weeklyHours: tce.data?.weekly_hours ?? null,
     periodCount: rule.data.period_count,
   }

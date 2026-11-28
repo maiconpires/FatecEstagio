@@ -59,7 +59,7 @@ export function filterStudents<T extends CourseStudent>(students: T[], query: st
 }
 
 export type QueueItem = {
-  kind: 'tce' | 'pae' | 'report' | 'final'
+  kind: 'tce' | 'pae' | 'report' | 'final' | 'amendment' | 'termination'
   /** id do documento (o relatório parcial é 1:N; TCE e PAE são 1:1 com o processo). */
   id: string
   case_id: string
@@ -78,27 +78,55 @@ type QueueRow = Omit<QueueItem, 'kind' | 'student' | 'case_status'> & {
 const QUEUE_SELECT =
   'id, case_id, status, submitted_at, case:internship_cases(status, student:profiles!internship_cases_student_id_fkey(full_name, ra))'
 
+const QUEUE_TABLES = [
+  ['tce_documents', 'tce'],
+  ['pae_documents', 'pae'],
+  ['partial_reports', 'report'],
+  ['final_reports', 'final'],
+  ['tce_amendments', 'amendment'],
+  ['tce_terminations', 'termination'],
+] as const satisfies readonly (readonly [string, QueueItem['kind']])[]
+
+/** Tela de análise do documento (relativa a /coordenador/processos/:id). */
+export function queuePath(t: Pick<QueueItem, 'kind' | 'id'>) {
+  switch (t.kind) {
+    case 'report':
+      return `relatorios/${t.id}`
+    case 'final':
+      return 'relatorio-final'
+    case 'amendment':
+      return `aditivos/${t.id}`
+    case 'termination':
+      return 'rescisao'
+    default:
+      return t.kind
+  }
+}
+
 /**
- * TCEs, PAEs e relatórios parciais do curso que já saíram do rascunho (T016/T017). O recorte por curso é da
- * RLS (is_case_coordinator), não do front.
+ * Documentos do curso que já saíram do rascunho (TCE, PAE, relatórios, termos aditivos e rescisões). O recorte
+ * por curso é da RLS (is_case_coordinator), não do front.
  */
 export function useCoordinatorQueue(enabled: boolean) {
   return useQuery({
     queryKey: ['coordinator-queue'],
     enabled: enabled && !!supabase,
     queryFn: async (): Promise<QueueItem[]> => {
-      const [tces, paes, reports, finals] = await Promise.all(
-        (['tce_documents', 'pae_documents', 'partial_reports', 'final_reports'] as const).map((table) =>
+      const results = await Promise.all(
+        QUEUE_TABLES.map(([table]) =>
           supabase!.from(table).select(QUEUE_SELECT).neq('status', 'draft').order('submitted_at', { ascending: true }),
         ),
       )
-      if (tces.error) throw tces.error
-      if (paes.error) throw paes.error
-      if (reports.error) throw reports.error
-      if (finals.error) throw finals.error
-      const map = (kind: QueueItem['kind'], rows: unknown) =>
-        (rows as QueueRow[]).map(({ case: c, ...t }) => ({ ...t, kind, case_status: c?.status ?? null, student: c?.student ?? null }))
-      return [...map('tce', tces.data), ...map('pae', paes.data), ...map('report', reports.data), ...map('final', finals.data)]
+      return results.flatMap((res, i) => {
+        if (res.error) throw res.error
+        const kind = QUEUE_TABLES[i][1]
+        return (res.data as unknown as QueueRow[]).map(({ case: c, ...t }) => ({
+          ...t,
+          kind,
+          case_status: c?.status ?? null,
+          student: c?.student ?? null,
+        }))
+      })
     },
   })
 }

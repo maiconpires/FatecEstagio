@@ -12,7 +12,7 @@ export function PartialReportsSection({ kase }: { kase: CaseSummary }) {
   const ongoing = kase.status === 'active' || kase.status === 'extended'
   const canCreate = ongoing && !!kase.valid_start_date
   const suggestion =
-    canCreate && reports.data ? nextReportSuggestion(kase.valid_start_date, reports.data, todayIso(), tce.data?.end_date ?? null) : null
+    canCreate && reports.data ? nextReportSuggestion(kase.valid_start_date, reports.data, todayIso(), kase.current_end_date ?? tce.data?.end_date ?? null) : null
 
   return (
     <section className="card">

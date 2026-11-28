@@ -4,6 +4,7 @@ import { useCase } from './casesData.ts'
 import { CaseDocuments } from '../documents/CaseDocuments.tsx'
 import { caseAcceptsDocuments } from '../documents/documentsData.ts'
 import { PartialReportsSection } from '../reports/PartialReportsSection.tsx'
+import { TceChangesSection } from '../tceChanges/TceChangesSection.tsx'
 import { EvaluationPanel } from '../reports/EvaluationPanel.tsx'
 import { TCE_STATUS_LABEL, fmtDate, type TceStatus } from '../tce/tceData.ts'
 import { PAE_STATUS_LABEL } from '../pae/paeData.ts'
@@ -26,6 +27,7 @@ export function CasePage() {
       <h1>{MODALITY_LABEL[c.modality]}</h1>
       <p className="muted">
         Criado em {new Date(c.created_at).toLocaleDateString('pt-BR')} · {CASE_STATUS_LABEL[c.status]}
+        {c.status === 'terminated_early' && ' (rescisão assinada)'}
         {c.valid_start_date && <> · início válido para a carga horária: {fmtDate(c.valid_start_date)}</>}
       </p>
 
@@ -98,6 +100,7 @@ export function CasePage() {
         </section>
       )}
 
+      {c.modality === 'conventional' && <TceChangesSection kase={c} />}
       {c.modality === 'conventional' && <PartialReportsSection kase={c} />}
       {c.modality === 'conventional' && c.valid_start_date && <EvaluationPanel kase={c} role="student" />}
 

@@ -18,6 +18,9 @@ import { PartialReportPage } from '../features/reports/PartialReportPage.tsx'
 import { PartialReportReviewPage } from '../features/reports/PartialReportReviewPage.tsx'
 import { FinalReportPage } from '../features/reports/FinalReportPage.tsx'
 import { FinalReportReviewPage } from '../features/reports/FinalReportReviewPage.tsx'
+import { AmendmentPage } from '../features/tceChanges/AmendmentPage.tsx'
+import { TerminationPage } from '../features/tceChanges/TerminationPage.tsx'
+import { AmendmentReviewPage, TerminationReviewPage } from '../features/tceChanges/ChangeReviewPages.tsx'
 import { RequireRole } from './auth/RequireRole.tsx'
 
 const queryClient = new QueryClient()
@@ -55,6 +58,8 @@ export function App() {
                 <Route path="processos/:id/pae" element={<PaePage />} />
                 <Route path="processos/:id/relatorios/:reportId" element={<PartialReportPage />} />
                 <Route path="processos/:id/relatorio-final" element={<FinalReportPage />} />
+                <Route path="processos/:id/aditivos/:amendmentId" element={<AmendmentPage />} />
+                <Route path="processos/:id/rescisao" element={<TerminationPage />} />
               </Route>
               <Route
                 path="coordenador"
@@ -70,6 +75,8 @@ export function App() {
                 <Route path="processos/:id/pae" element={<PaeReviewPage />} />
                 <Route path="processos/:id/relatorios/:reportId" element={<PartialReportReviewPage />} />
                 <Route path="processos/:id/relatorio-final" element={<FinalReportReviewPage />} />
+                <Route path="processos/:id/aditivos/:amendmentId" element={<AmendmentReviewPage />} />
+                <Route path="processos/:id/rescisao" element={<TerminationReviewPage />} />
               </Route>
               <Route
                 path="admin/*"

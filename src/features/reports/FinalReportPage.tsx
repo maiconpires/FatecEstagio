@@ -51,7 +51,7 @@ export function FinalReportPage() {
   }
   const ctx: FinalReportContext = {
     validStart: kase.data.valid_start_date,
-    tceEnd: tce.data.end_date!,
+    tceEnd: kase.data.current_end_date ?? tce.data.end_date!,
     weeklyHours: tce.data.weekly_hours,
     periodCount: rule.data.period_count,
   }

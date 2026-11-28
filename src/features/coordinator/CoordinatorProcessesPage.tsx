@@ -30,7 +30,7 @@ const SITUATIONS: { value: SituationFilter; label: string }[] = [
 
 const DEADLINES: { value: DeadlineFilter; label: string }[] = [
   { value: 'any', label: 'Qualquer prazo' },
-  { value: 'ending_soon', label: `Vigência termina em até ${ENDING_SOON_DAYS} dias` },
+  { value: 'ending_soon', label: `Vigência termina em até ${ENDING_SOON_DAYS} dias sem aditivo` },
   { value: 'ended', label: 'Vigência já terminou' },
   { value: 'partial_due', label: 'Relatório parcial a entregar' },
 ]
@@ -196,6 +196,7 @@ function DeadlineCell({ start, d }: { start: string | null; d: Deadlines }) {
               : `faltam ${left} dia(s)`}
         </span>
       )}
+      {d.amendmentDue && <span className="warn">Sem termo aditivo em andamento</span>}
       {d.partialDue && (
         <span className="warn">
           Relatório parcial {d.partialDue.overdue ? 'atrasado desde' : 'até'} {fmtDate(d.partialDue.due)}
