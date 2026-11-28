@@ -127,11 +127,20 @@ const REQUIRED: [keyof Omit<PaeForm, 'schedule_items'>, string][] = [
 ]
 
 /**
- * O que falta para enviar o PAE: mesmas regras e rótulos de pae_pending (migração
- * 20261127020000_pae). Períodos das atividades dentro da vigência do TCE.
+ * O que falta para enviar o PAE: mesmas regras e rótulos de pae_pending (migrações
+ * 20261127030000 e 20261128010000). Períodos das atividades dentro da vigência do TCE;
+ * data do plano não anterior ao envio do TCE (`tceSubmittedOn`, AAAA-MM-DD).
  */
-export function paeMissing(f: PaeForm, vigencia: { start: string; end: string } | null): string[] {
+export function paeMissing(
+  f: PaeForm,
+  vigencia: { start: string; end: string } | null,
+  tceSubmittedOn: string | null = null,
+): string[] {
   const missing = REQUIRED.filter(([k]) => !f[k].trim()).map(([, label]) => label)
+  if (f.plan_defined_on && tceSubmittedOn && f.plan_defined_on < tceSubmittedOn) {
+    const [y, m, d] = tceSubmittedOn.split('-')
+    missing.push(`Data em que o plano foi definido: não pode ser anterior ao envio do TCE (${d}/${m}/${y})`)
+  }
   const items = toPaeRow(f).schedule_items
   if (items.length === 0) missing.push('Ao menos uma atividade no cronograma')
   const first = vigencia?.start.slice(0, 7)

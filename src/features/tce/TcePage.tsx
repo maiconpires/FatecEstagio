@@ -4,7 +4,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { useAuth } from '../../app/auth/authContext.ts'
-import { maskCep, maskCnpj, maskCpf, maskMoney, maskPhone, withMask } from '../../lib/masks.ts'
+import { maskCep, maskCnpj, maskCpf, maskMoney, maskPhone, withMask, withUpper } from '../../lib/masks.ts'
+import { CaseDocuments } from '../documents/CaseDocuments.tsx'
+import { caseAcceptsDocuments, useCaseDocuments } from '../documents/documentsData.ts'
 import { UFS, useOwnRoster, useProfileDetails } from '../student/studentData.ts'
 import { ANNEX_LABEL, TAX_ID_LABEL, annexFor } from '../cases/annex.ts'
 import { useCase } from '../cases/casesData.ts'
@@ -76,6 +78,7 @@ export function TcePage() {
     queryClient.invalidateQueries({ queryKey: ['my-cases'] })
   }
 
+  const docs = useCaseDocuments(caseId)
   const save = useMutation({
     mutationFn: (f: TceForm) => saveTce(caseId!, tce.data ?? null, f, annex),
     onSuccess: refresh,
@@ -88,6 +91,9 @@ export function TcePage() {
   if (!kase.data || kase.data.modality !== 'conventional') return <p>Processo não encontrado.</p>
 
   const missing = missingForGeneration(values, annex)
+  // spec §8 (2026-11-28): a cópia da apólice é obrigatória para enviar (conferido no banco).
+  const hasPolicy = (docs.data ?? []).some((d) => d.kind === 'insurance_copy')
+  const attachmentMissing = editable && docs.isSuccess && !hasPolicy ? ['Cópia da apólice de seguro (anexe abaixo)'] : []
   // Fora do rascunho/correção, os dados do aluno são os da cópia enviada (RN-IMP-08).
   const course = roster.data?.course
   const studentMissing = !editable
@@ -100,7 +106,8 @@ export function TcePage() {
         !details.data?.address_city && 'Sua cidade (em “Meus dados”)',
       ].filter(Boolean) as string[])
   const blockers = editable ? generationBlockers(values, todayIso()) : []
-  const ready = !!tce.data && missing.length === 0 && studentMissing.length === 0 && blockers.length === 0
+  const ready =
+    !!tce.data && missing.length === 0 && studentMissing.length === 0 && blockers.length === 0 && attachmentMissing.length === 0
   const weekly = weeklyFromSchedule(values)
   const taxMask = values.tax_id_type === 'cnpj' ? maskCnpj : values.tax_id_type === 'cpf' ? maskCpf : (v: string) => v
   const daily = dailyMinutes(values)
@@ -136,7 +143,7 @@ export function TcePage() {
           <legend>Concedente (empresa ou pessoa onde será o estágio)</legend>
           <label>
             Nome / razão social
-            <input {...register('legal_name')} />
+            <input {...withUpper(register('legal_name'))} />
             {err('legal_name')}
           </label>
           <div className="row">
@@ -164,12 +171,12 @@ export function TcePage() {
           )}
           <label>
             Endereço (logradouro e número)
-            <input {...register('address')} />
+            <input {...withUpper(register('address'))} />
           </label>
           <div className="row">
             <label className="grow">
               Bairro
-              <input {...register('address_district')} />
+              <input {...withUpper(register('address_district'))} />
             </label>
             <label>
               CEP
@@ -180,7 +187,7 @@ export function TcePage() {
           <div className="row">
             <label className="grow">
               Cidade
-              <input {...register('address_city')} />
+              <input {...withUpper(register('address_city'))} />
             </label>
             <label>
               UF
@@ -215,12 +222,12 @@ export function TcePage() {
           <legend>Representante legal da concedente (quem assina o TCE)</legend>
           <label>
             Nome
-            <input {...register('legal_rep_name')} />
+            <input {...withUpper(register('legal_rep_name'))} />
           </label>
           <div className="row">
             <label className="grow">
               Cargo ou função
-              <input {...register('legal_rep_role')} />
+              <input {...withUpper(register('legal_rep_role'))} />
             </label>
             <label>
               CPF
@@ -235,21 +242,21 @@ export function TcePage() {
           <div className="row">
             <label>
               Entrada
-              <input type="time" {...register('work_start')} />
+              <input type="time" {...register('work_start', { deps: ['work_end', 'last_weekday'] })} />
             </label>
             <label>
               Saída
-              <input type="time" {...register('work_end')} />
+              <input type="time" {...register('work_end', { deps: ['break_end', 'last_weekday'] })} />
               {err('work_end')}
             </label>
             <label>
               Intervalo — início (opcional)
-              <input type="time" {...register('break_start')} />
+              <input type="time" {...register('break_start', { deps: ['work_end', 'last_weekday'] })} />
               {err('break_start')}
             </label>
             <label>
               Intervalo — fim (opcional)
-              <input type="time" {...register('break_end')} />
+              <input type="time" {...register('break_end', { deps: ['work_end', 'last_weekday'] })} />
               {err('break_end')}
             </label>
           </div>
@@ -307,11 +314,11 @@ export function TcePage() {
           <div className="row">
             <label className="grow">
               Nº da apólice de seguro contra acidentes pessoais
-              <input {...register('insurance_policy_number')} />
+              <input {...withUpper(register('insurance_policy_number'))} />
             </label>
             <label className="grow">
               Seguradora
-              <input {...register('insurance_company')} />
+              <input {...withUpper(register('insurance_company'))} />
             </label>
           </div>
         </fieldset>
@@ -368,6 +375,16 @@ export function TcePage() {
                   ))}
                 </ul>
                 <Link to="/aluno/dados">Completar meus dados</Link>
+              </>
+            )}
+            {attachmentMissing.length > 0 && (
+              <>
+                <p className="muted small">Anexos:</p>
+                <ul>
+                  {attachmentMissing.map((m) => (
+                    <li key={m}>{m}</li>
+                  ))}
+                </ul>
               </>
             )}
             {!tce.data && <p className="muted small">Salve o rascunho para começar.</p>}
@@ -429,6 +446,9 @@ export function TcePage() {
           <TceMirror caseId={caseId!} version={tce.data.updated_at} />
         </section>
       )}
+      <div className="mirror-section">
+        <CaseDocuments caseId={caseId!} canUpload={caseAcceptsDocuments(kase.data.status)} />
+      </div>
     </div>
   )
 }

@@ -221,6 +221,12 @@ Uma por processo, mesmo fluxo. Assinada, o processo vai a `terminated_early` (co
 | status | text | `draft` \| `submitted` \| `changes_requested` \| `approved` \| `signed`. Só muda pelas rpcs `submit_pae` (aluno), `review_pae` e `register_pae_signed` (coordenador; exige o TCE assinado); conteúdo editável só em `draft`/`changes_requested`. O PAE só pode ser criado com o TCE aprovado/assinado |
 | submitted_at / approved_at / approved_by | timestamptz / timestamptz / uuid FK → profiles | |
 | signed_on | date | data da assinatura registrada pelo coordenador (spec §8, "PAE assinado", 2026-11-28); define o início válido (RN-PAE-01) |
+
+Desde `20261128010000_form_adjustments`: textos da concedente, da apólice, do PAE e do
+endereço do aluno gravados em maiúsculas (trigger `z_uppercase` →
+`uppercase_columns`); `plan_defined_on` não anterior ao envio do TCE (pendência em
+`pae_pending`); envio do TCE exige anexo `insurance_copy`, travado contra exclusão
+fora de rascunho/correção (`document_locked`).
 | review_note | text | motivo da última correção (inclusive quando o TCE é reaberto) |
 | generated_at | timestamptz | 1ª impressão |
 

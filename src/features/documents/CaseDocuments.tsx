@@ -52,8 +52,8 @@ export function CaseDocuments({ caseId, canUpload }: { caseId: string; canUpload
       <h2>Documentos anexados</h2>
       <p className="muted small">
         {isStudent
-          ? 'Opcional: envie cópias que ajudem o coordenador a analisar seus documentos (ex.: a apólice do seguro). Nada no andamento do processo depende destes arquivos.'
-          : 'Arquivos de apoio à análise, enviados pelo aluno ou pela coordenação. Nenhuma etapa depende deles.'}
+          ? 'A cópia da apólice de seguro é obrigatória para enviar o TCE. Os demais arquivos são opcionais: envie cópias que ajudem o coordenador a analisar seus documentos.'
+          : 'Arquivos de apoio à análise, enviados pelo aluno ou pela coordenação. Só a cópia da apólice é exigida (no envio do TCE).'}
       </p>
 
       {docs.isPending && <p>Carregando…</p>}

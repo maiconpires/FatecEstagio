@@ -190,7 +190,7 @@ ok(await asFails(u1, `update public.tce_documents set annex_type = 'A' where cas
 ok((await as(u2, `select count(*)::int n from public.internship_cases`)).rows[0].n === 0, 'aluno não vê processo de outro')
 ok((await as(u2, `select count(*)::int n from public.tce_documents`)).rows[0].n === 0, 'aluno não vê TCE de outro')
 ok((await as(coord, `select count(*)::int n from public.internship_cases where id = $1`, [caseA.id])).rows[0].n === 1, 'coordenador vê processo de aluno do seu curso')
-ok((await as(coord, `select legal_name from public.companies`)).rows.map((r) => r.legal_name).join() === 'Pessoa Física', 'coordenador vê só a concedente ligada ao TCE do curso')
+ok((await as(coord, `select legal_name from public.companies`)).rows.map((r) => r.legal_name.toUpperCase()).join() === 'PESSOA FÍSICA', 'coordenador vê só a concedente ligada ao TCE do curso')
 ok((await as(admin, `select (select count(*) from public.internship_cases) + (select count(*) from public.tce_documents) + (select count(*) from public.companies) n`)).rows[0].n == 0, 'admin não vê processos, TCEs nem concedentes')
 
 const caseU2 = (await as(u2, `insert into public.internship_cases (modality, student_period, is_paid) values ('conventional', 5, false) returning id`)).rows[0].id
@@ -222,10 +222,15 @@ ok(draftData.pending.includes('Seguradora') && draftData.pending.includes('RG do
 const missingMsg = await asFails(u1, q('submit_tce', 1), [caseA.id])
 ok(/Faltam dados para enviar/.test(missingMsg) && /Endereço do aluno/.test(missingMsg), 'envio com pendências é recusado')
 ok((await tceRow()).status === 'draft', 'envio recusado não muda nada')
+ok(/Cópia da apólice de seguro/.test(missingMsg), 'envio sem a cópia da apólice anexada é recusado')
+const addPolicy = async (caseId) =>
+  (await as(u1, `insert into public.documents (case_id, kind, storage_path, file_name, content_type, size_bytes) values ($1, 'insurance_copy', $2, 'apolice.pdf', 'application/pdf', 1000) returning id`,
+    [caseId, `${caseId}/${crypto.randomUUID()}`])).rows[0].id
+const policyA = await addPolicy(caseA.id)
 
 await sys(`update public.student_roster set rg = '11.111.111-1' where ra = '1'`)
 await as(u1, `update public.student_profile_details set address_street = 'Rua Um, 10', address_district = 'Centro' where profile_id = $1`, [u1])
-await as(u1, `update public.companies set tax_id_value = '111.444.777-35', address = 'Rua Dois, 20', address_district = 'Centro', address_zip = '13730-000', address_city = 'Mococa', address_state = 'SP', legal_rep_name = 'Rep', legal_rep_role = 'Titular', legal_rep_cpf = '111.444.777-35' where id = $1`, [compCpf])
+await as(u1, `update public.companies set tax_id_value = '111.444.777-35', address = 'RUA DOIS, 20', address_district = 'Centro', address_zip = '13730-000', address_city = 'Mococa', address_state = 'SP', legal_rep_name = 'Rep', legal_rep_role = 'Titular', legal_rep_cpf = '111.444.777-35' where id = $1`, [compCpf])
 // 08h00–14h00 com 15 min de intervalo = 5h45 por dia; × 5 dias = 28h45 (não fecha em horas inteiras).
 ok(/28h45 por semana/.test(await asFails(u1, `update public.tce_documents set work_start = '08:00', work_end = '14:00', break_start = '11:00', break_end = '11:15', last_weekday = 'fri' where case_id = $1`, [caseA.id])),
   'jornada semanal que não fecha em horas inteiras é recusada')
@@ -249,8 +254,9 @@ ok(/aprovado pelo coordenador/.test(await asFails(u1, q('generate_tce', 1), [cas
 ok(await asFails(coord, q('submit_tce', 1), [caseA.id]) !== null, 'coordenador não envia pelo aluno')
 ok(await asFails(u2, q('submit_tce', 1), [caseA.id]) !== null, 'aluno não envia TCE de outro')
 await as(u1, q('submit_tce', 1), [caseA.id])
+ok((await as(u1, `delete from public.documents where id = $1 returning id`, [policyA])).rows.length === 0, 'cópia da apólice não é apagada com o TCE enviado')
 let row = await tceRow()
-ok(row.status === 'submitted' && row.submitted_at && row.student_snapshot.rg === '11.111.111-1' && row.company_snapshot.address === 'Rua Dois, 20' && row.company_snapshot.created_by === undefined,
+ok(row.status === 'submitted' && row.submitted_at && row.student_snapshot.rg === '11.111.111-1' && row.company_snapshot.address === 'RUA DOIS, 20' && row.company_snapshot.created_by === undefined,
   'envio: em análise, com cópia do aluno e da concedente')
 ok(/em análise/.test(await asFails(u1, `update public.tce_documents set insurance_company = 'Y' where case_id = $1`, [caseA.id])), 'TCE em análise não é alterado pelo aluno')
 ok(/em análise/.test(await asFails(coord, `update public.tce_documents set insurance_company = 'Y' where case_id = $1`, [caseA.id])), 'nem pelo coordenador')
@@ -258,9 +264,9 @@ ok(/não mudam/.test(await asFails(u1, `update public.internship_cases set stude
 ok(/já foi enviado/.test(await asFails(u1, q('submit_tce', 1), [caseA.id])), 'não reenvia o que já está em análise')
 
 await sys(`update public.student_roster set rg = '99.999.999-9' where ra = '1'`)
-await as(u1, `update public.companies set address = 'Rua Nova, 30' where id = $1`, [compCpf])
+await as(u1, `update public.companies set address = 'RUA NOVA, 30' where id = $1`, [compCpf])
 const mirror = (await as(coord, q('tce_document_data', 1), [caseA.id])).rows[0].r
-ok(mirror.student.rg === '11.111.111-1' && mirror.company.address === 'Rua Dois, 20' && mirror.institution.unit_coordinator_name === 'Diretor Exemplo',
+ok(mirror.student.rg === '11.111.111-1' && mirror.company.address === 'RUA DOIS, 20' && mirror.institution.unit_coordinator_name === 'Diretor Exemplo',
   'espelho do coordenador mostra a cópia enviada, não o cadastro atual')
 ok((await asFails(u2, q('tce_document_data', 1), [caseA.id])) !== null && (await asFails(admin, q('tce_document_data', 1), [caseA.id])) !== null,
   'outro aluno e admin não veem o espelho')
@@ -274,7 +280,7 @@ await as(u1, `update public.tce_documents set insurance_policy_number = 'AP-2' w
 ok((await tceRow()).insurance_policy_number === 'AP-2', 'em correção o aluno edita de novo')
 await as(u1, q('submit_tce', 1), [caseA.id])
 row = await tceRow()
-ok(row.status === 'submitted' && row.student_snapshot.rg === '99.999.999-9' && row.company_snapshot.address === 'Rua Nova, 30', 'reenvio copia os dados atuais de novo')
+ok(row.status === 'submitted' && row.student_snapshot.rg === '99.999.999-9' && row.company_snapshot.address === 'RUA NOVA, 30', 'reenvio copia os dados atuais de novo')
 
 await as(coord, q('review_tce', 2), [caseA.id, 'approve'])
 row = await tceRow()
@@ -328,7 +334,7 @@ ok((await paeRow(caseB)).status === 'draft', 'aluno cria o PAE com o TCE ainda e
 const pData = (await as(u1, q('pae_document_data', 1), [caseB])).rows[0].r
 ok(pData.pending.includes('Nome do supervisor') && pData.pending.includes('Ao menos uma atividade no cronograma') && pData.period.number === 6 && pData.period.kind === 'semester',
   `espelho do PAE lista as pendências: ${pData.pending.join('; ')}`)
-ok(pData.company.legal_name === 'Empresa A' && pData.student.ra === '1' && pData.is_mandatory === true && Number(pData.tce.monthly_stipend) === 1200 && pData.annex_type === 'B',
+ok(pData.company.legal_name === 'EMPRESA A' && pData.student.ra === '1' && pData.is_mandatory === true && Number(pData.tce.monthly_stipend) === 1200 && pData.annex_type === 'B',
   'PAE usa os dados atuais do TCE (concedente, aluno, bolsa) e o período do processo')
 ok((await asFails(u2, q('pae_document_data', 1), [caseB])) !== null && (await asFails(admin, q('pae_document_data', 1), [caseB])) !== null, 'outro aluno e admin não veem o PAE')
 
@@ -343,9 +349,10 @@ await as(u1, `update public.pae_documents set schedule_items = $2::jsonb where c
 ok(/Envie o TCE/.test(await asFails(u1, q('submit_pae', 1), [caseB])), 'PAE não é enviado antes do TCE')
 await as(u1, `update public.tce_documents set monthly_stipend = 1500 where case_id = $1`, [caseB])
 ok(Number((await as(u1, q('pae_document_data', 1), [caseB])).rows[0].r.tce.monthly_stipend) === 1500, 'mudou o TCE editável: o PAE já mostra o valor novo')
+await addPolicy(caseB)
 await as(u1, q('submit_tce', 1), [caseB])
 await as(u1, `update public.pae_documents set department = 'TI e Dados' where case_id = $1`, [caseB])
-ok((await paeRow(caseB)).department === 'TI e Dados', 'PAE segue editável com o TCE em análise')
+ok((await paeRow(caseB)).department === 'TI E DADOS', 'PAE segue editável com o TCE em análise (texto em caixa alta)')
 ok(await asFails(coord, q('submit_pae', 1), [caseB]) !== null, 'coordenador não envia o PAE pelo aluno')
 await as(u1, q('submit_pae', 1), [caseB])
 ok((await paeRow(caseB)).status === 'submitted', 'aluno envia o PAE para análise')
@@ -403,6 +410,33 @@ ok((await validStart(caseA.id)) === (await spDate(0)), 'PAE assinado depois do i
 const paeTrail = (await as(u1, `select from_status || '>' || to_status t from public.review_events where case_id = $1 and subject_table = 'pae_documents' order by created_at, id`, [caseB])).rows.map((r) => r.t).join(' ')
 ok(paeTrail.startsWith('draft>submitted submitted>approved approved>changes_requested') && paeTrail.endsWith('approved>signed'), `review_events registra o fluxo do PAE: ${paeTrail}`)
 
+console.log('\n# ajustes do 2º teste (caixa alta, e-mail, data do PAE)')
+await as(u1, `update public.student_profile_details set address_street = 'rua das flores, 10', address_city = 'mococa' where profile_id = $1`, [u1])
+const det = (await sys(`select address_street, address_city from public.student_profile_details where profile_id = $1`, [u1])).rows[0]
+ok(det.address_street === 'RUA DAS FLORES, 10' && det.address_city === 'MOCOCA', 'endereço do aluno é gravado em caixa alta')
+ok(/email_format/.test(await asFails(u1, `update public.student_profile_details set preferred_email = 'sem-arroba' where profile_id = $1`, [u1])), 'e-mail preferencial do aluno é conferido')
+await as(u1, `update public.student_profile_details set preferred_email = 'Ana@Exemplo.com' where profile_id = $1`, [u1])
+ok((await sys(`select preferred_email from public.student_profile_details where profile_id = $1`, [u1])).rows[0].preferred_email === 'Ana@Exemplo.com', 'e-mail não vira caixa alta')
+
+// caseD: PAE com data de definição anterior ao envio do TCE.
+const caseD = (await as(u1, `insert into public.internship_cases (modality, student_period, is_paid) values ('conventional', 6, true) returning id`)).rows[0].id
+await as(u1, `insert into public.tce_documents (case_id, company_id, monthly_stipend, start_date, end_date, work_start, work_end, break_start, break_end, last_weekday, insurance_policy_number, insurance_company)
+  values ($1, $2, 1000, ${spToday} + 1, ${spToday} + 60, '08:00', '14:15', '11:00', '11:15', 'fri', 'ap-d', 'seg d')`, [caseD, compA])
+ok((await sys(`select insurance_company from public.tce_documents where case_id = $1`, [caseD])).rows[0].insurance_company === 'SEG D', 'seguradora do TCE em caixa alta')
+await as(u1, `insert into public.pae_documents (case_id) values ($1)`, [caseD])
+await as(u1, `update public.pae_documents set ${paeFields}, schedule_items = $2::jsonb where case_id = $1`, [caseD, item(await spMonth(1), await spMonth(60))])
+await as(u1, `update public.pae_documents set plan_defined_on = ${spToday} - 3, supervisor_name = 'beatriz' where case_id = $1`, [caseD])
+ok((await paeRow(caseD)).supervisor_name === 'BEATRIZ', 'supervisor do PAE em caixa alta')
+ok(!(await as(u1, q('pae_document_data', 1), [caseD])).rows[0].r.pending.some((m) => /anterior ao envio do TCE/.test(m)), 'com o TCE em rascunho a data do plano ainda não é conferida')
+await addPolicy(caseD)
+await as(u1, q('submit_tce', 1), [caseD])
+const dPending = (await as(u1, q('pae_document_data', 1), [caseD])).rows[0].r.pending
+ok(dPending.some((m) => /não pode ser anterior ao envio do TCE/.test(m)), `data do plano anterior ao envio do TCE fica pendente: ${dPending.join('; ')}`)
+ok(/anterior ao envio do TCE/.test(await asFails(u1, q('submit_pae', 1), [caseD])), 'PAE com data anterior ao envio do TCE não é enviado')
+await as(u1, `update public.pae_documents set plan_defined_on = ${spToday} where case_id = $1`, [caseD])
+await as(u1, q('submit_pae', 1), [caseD])
+ok((await paeRow(caseD)).status === 'submitted', 'com a data corrigida o PAE é enviado')
+
 console.log('\n# student-photos (Storage)')
 ok((await sys(`select public from storage.buckets where id='student-photos'`)).rows[0]?.public === false, 'bucket de fotos existe e é privado')
 await as(admin, `insert into storage.objects (bucket_id, name) values ('student-photos','1'), ('student-photos','2')`)
@@ -423,10 +457,10 @@ const insDoc = (path, caseId, extra = {}) => {
 ok((await sys(`select public, file_size_limit from storage.buckets where id = 'case-documents'`)).rows[0]?.public === false, 'bucket de documentos existe e é privado')
 
 const docA = docPath(caseB)
-await as(u1, ...insDoc(docA, caseB))
+await as(u1, ...insDoc(docA, caseB, { kind: 'other' }))
 await as(u1, `insert into storage.objects (bucket_id, name) values ('case-documents', $1)`, [docA])
 ok((await as(u1, `select count(*)::int n from storage.objects where bucket_id = 'case-documents'`)).rows[0].n === 1, 'aluno anexa e vê o próprio arquivo')
-ok((await as(coord, `select count(*)::int n from public.documents where case_id = $1`, [caseB])).rows[0].n === 1
+ok((await as(coord, `select count(*)::int n from public.documents where case_id = $1`, [caseB])).rows[0].n === 2
   && (await as(coord, `select count(*)::int n from storage.objects where bucket_id = 'case-documents'`)).rows[0].n === 1, 'coordenador do curso vê o anexo e o arquivo')
 ok((await as(u2, `select count(*)::int n from public.documents`)).rows[0].n === 0
   && (await as(u2, `select count(*)::int n from storage.objects where bucket_id = 'case-documents'`)).rows[0].n === 0, 'outro aluno não vê')
@@ -442,7 +476,7 @@ ok(await asFails(u1, `update public.documents set kind = 'other' where storage_p
 const docC = docPath(caseB)
 await as(coord, ...insDoc(docC, caseB, { kind: 'other', file_name: 'obs.png', content_type: 'image/png' }))
 await as(coord, `insert into storage.objects (bucket_id, name) values ('case-documents', $1)`, [docC])
-ok((await as(u1, `select count(*)::int n from public.documents where case_id = $1`, [caseB])).rows[0].n === 2, 'coordenador também anexa; aluno vê')
+ok((await as(u1, `select count(*)::int n from public.documents where case_id = $1`, [caseB])).rows[0].n === 3, 'coordenador também anexa; aluno vê (com a cópia da apólice)')
 ok((await as(u1, `delete from public.documents where storage_path = $1 returning id`, [docC])).rows.length === 0, 'aluno não remove o anexo do coordenador')
 ok((await as(u1, `delete from storage.objects where name = $1 returning id`, [docC])).rows.length === 0, 'nem o arquivo dele')
 ok((await as(u1, `delete from storage.objects where name = $1 returning id`, [docA])).rows.length === 1
@@ -478,7 +512,7 @@ ok((await as(u1, `delete from public.partial_reports where id = $1 returning id`
 
 const rData = (await as(u1, rq('partial_report_document_data', 1), [r1])).rows[0].r
 ok(rData.pending.includes('Como aconteceu a contratação') && rData.pending.includes('Ao menos uma atividade desenvolvida') && rData.max_hours === 660
-  && rData.company_name === 'Pessoa Física' && rData.student.ra === '1', `espelho lista pendências, máximo de horas e concedente: ${rData.pending.join('; ')}`)
+  && rData.company_name.toUpperCase() === 'PESSOA FÍSICA' && rData.student.ra === '1', `espelho lista pendências, máximo de horas e concedente: ${rData.pending.join('; ')}`)
 ok(/Faltam dados/.test(await asFails(u1, rq('submit_partial_report', 1), [r1])), 'envio com pendências é recusado')
 await as(u1, `update public.partial_reports set hiring = 'Processo seletivo', schedule_progress = 'Em dia', preparation = 'Treinamento', difficulties = 'Nenhuma', course_knowledge = 'Banco de dados', new_tools = 'Docker', activities = $2::jsonb where id = $1`,
   [r1, JSON.stringify([{ activity: 'Levantamento', comment: 'Entrevistas' }])])
@@ -525,7 +559,7 @@ const fq = (fn) => `select public.${fn}($1) r`
 const fData = (await as(u1, fq('final_report_document_data'), [f1])).rows[0].r
 ok(fData.pending.includes('Histórico da empresa') && fData.pending.includes('Nome do Coordenador de Curso') && !fData.pending.includes('Organograma da área (imagem)'),
   `espelho lista pendências: ${fData.pending.join('; ')}`)
-ok(fData.org_chart.storage_path === orgPath && fData.department === 'TI' && fData.supervisor_name === 'Sueli' && fData.company_name === 'Pessoa Física' && fData.pae_approved === true,
+ok(fData.org_chart.storage_path === orgPath && fData.department === 'TI' && fData.supervisor_name === 'SUELI' && fData.company_name.toUpperCase() === 'PESSOA FÍSICA' && fData.pae_approved === true,
   'dados vêm do PAE aprovado, do TCE e do organograma enviado')
 ok(fData.hours_check.partial_hours === 600 && fData.hours_check.max_after_partials === 660 && fData.rf01.short_internship === false && fData.rf01.has_approved_partial === true,
   `checagens de horas e RN-RF-01: ${JSON.stringify({ h: fData.hours_check, r: fData.rf01 })}`)
@@ -608,6 +642,7 @@ await as(u1, `insert into public.tce_documents (case_id, company_id, monthly_sti
   values ($1, $2, 1000, ${spToday} + 1, ${spToday} + 30, '08:00', '14:15', '11:00', '11:15', 'fri', 'AP-C', 'Seg C')`, [caseC, compA])
 ok(/andamento/.test(await asFails(u1, `insert into public.tce_amendments (case_id) values ($1)`, [caseC])), 'aditivo só com o TCE assinado (RN-TATCE-02)')
 ok(/andamento/.test(await asFails(u1, `insert into public.tce_terminations (case_id) values ($1)`, [caseC])), 'rescisão só com o TCE assinado')
+await addPolicy(caseC)
 await as(u1, q('submit_tce', 1), [caseC])
 await as(coord, q('review_tce', 2), [caseC, 'approve'])
 await as(coord, `select public.register_tce_signed($1, ${spToday})`, [caseC])
@@ -644,7 +679,7 @@ await as(u1, `update public.tce_amendments set insurance_company = 'Seguradora N
 await as(u1, amq('submit_tce_amendment'), [a1])
 await as(coord, `select public.review_tce_amendment($1, 'approve')`, [a1])
 const amGen = (await as(u1, amq('generate_tce_amendment'), [a1])).rows[0].r
-ok(amGen.status === 'approved' && amGen.amendment.sequence === 1 && amGen.company.legal_name === 'Empresa A' && amGen.tce.annex_type === 'B'
+ok(amGen.status === 'approved' && amGen.amendment.sequence === 1 && amGen.company.legal_name === 'EMPRESA A' && amGen.tce.annex_type === 'B'
   && amGen.tce.signed_on && amGen.institution.unit_coordinator_name === 'Diretor Exemplo' && amGen.student.cpf === '123.456.789-09' && amGen.amendment.generated_at,
   'aprovado: aluno imprime com os dados do TCE assinado e da Fatec')
 ok(/futura/.test(await asFails(coord, `select public.register_tce_amendment_signed($1, ${spToday} + 1)`, [a1])), 'assinatura futura é recusada')

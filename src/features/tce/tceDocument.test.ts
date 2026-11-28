@@ -79,6 +79,8 @@ describe('buildTceDocument', () => {
     expect(text).toContain('Apólice de Seguro nº AP-998877, da Seguradora Seguradora Exemplo S.A.')
     expect(text).toContain('Mococa/SP, 25 de janeiro de 2027')
     expect(text).toContain('Coordenador Exemplo')
+    // Assinaturas: nome + rótulo; pela concedente assina o representante (spec §8, 2026-11-28).
+    expect(text).toContain('Fulano de TalESTAGIÁRIOCarla RepresentanteCONCEDENTE DE ESTÁGIOCoordenador Exemplo')
     expect(text).not.toMatch(/\{[a-z_]+\}/)
   })
 

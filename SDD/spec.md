@@ -699,5 +699,28 @@ fila do coordenador sem nenhum registro da entrega do papel.
 - Processos em andamento sem relatórios e com PAE só aprovado perderam o início válido
   na migração `20261128000000_pae_signed` (em 2026-11-28, só o TESTE-0001).
 
+### Ajustes do 2º teste (2026-11-28)
+
+- **Caixa alta**: os textos da concedente (nome, endereço, bairro, cidade, UF,
+  representante e cargo), da apólice (TCE e termo aditivo), do PAE (departamento,
+  supervisor e cargo — o cronograma fica como digitado) e do endereço do aluno em
+  "Meus dados" são gravados em maiúsculas (o banco converte; o formulário já mostra
+  em maiúsculas). E-mails e site ficam como digitados. Vale para valores novos ou
+  alterados: dados e cópias já gravados não mudam.
+- **Meus dados**: máscara de CEP e telefone; e-mail conferido ao sair do campo e no
+  banco.
+- **TCE — jornada**: a checagem de 6 horas diárias e da soma semanal é refeita ao
+  mudar qualquer horário (antes ficava o aviso antigo ao preencher o intervalo).
+- **TCE — assinaturas**: na tabela de assinaturas, embaixo do nome do aluno sai
+  "ESTAGIÁRIO"; na coluna da concedente sai o **nome do representante legal** (quem
+  assina; antes saía o nome da empresa) e embaixo "CONCEDENTE DE ESTÁGIO". O nome da
+  empresa fica no carimbo. Divergência do modelo oficial: ver templates/README.md.
+- **TCE — cópia da apólice obrigatória** (revê "uploads só de apoio", 2026-11-27): o
+  aluno só envia o TCE com um anexo "Cópia da apólice de seguro" no processo, que não
+  pode ser apagado com o TCE enviado, aprovado ou assinado. Os demais anexos
+  continuam opcionais.
+- **PAE — data do plano**: "plano definido em" não pode ser anterior ao envio do TCE
+  para análise (o envio mais recente, se o TCE foi reaberto).
+
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

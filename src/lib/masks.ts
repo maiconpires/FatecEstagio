@@ -47,3 +47,24 @@ export function withMask(reg: UseFormRegisterReturn, mask: Mask): UseFormRegiste
     },
   }
 }
+
+/**
+ * Caixa alta enquanto digita, sem mover o cursor (spec §8, 2026-11-28). O banco também
+ * grava esses campos em maiúsculas (trigger uppercase_columns).
+ */
+export function withUpper(reg: UseFormRegisterReturn): UseFormRegisterReturn {
+  return {
+    ...reg,
+    onChange: (e: Parameters<UseFormRegisterReturn['onChange']>[0]) => {
+      const input = e.target as HTMLInputElement
+      const upper = input.value.toUpperCase()
+      if (upper !== input.value) {
+        const { selectionStart, selectionEnd } = input
+        input.value = upper
+        if (selectionStart !== null && selectionEnd !== null) input.setSelectionRange(selectionStart, selectionEnd)
+      }
+      return reg.onChange(e)
+    },
+  }
+}
+

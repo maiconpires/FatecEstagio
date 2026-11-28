@@ -18,6 +18,13 @@ describe('paeMissing (espelha pae_pending)', () => {
     expect(paeMissing(complete, vig)).toEqual([])
   })
 
+  it('data do plano não pode ser anterior ao envio do TCE', () => {
+    expect(paeMissing(complete, vig, '2027-01-20')).toEqual([])
+    expect(paeMissing(complete, vig, '2027-01-21')).toEqual([
+      'Data em que o plano foi definido: não pode ser anterior ao envio do TCE (21/01/2027)',
+    ])
+  })
+
   it('lista campos e exige ao menos uma atividade', () => {
     const m = paeMissing(emptyPaeForm, vig)
     expect(m).toContain('E-mail do supervisor')

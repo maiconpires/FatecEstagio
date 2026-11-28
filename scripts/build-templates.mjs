@@ -60,7 +60,8 @@ const TCE_FIM = [
   ['janeiro', '{data_mes}'],
   ['202_', '{data_ano}'],
   ['NOME DO ESTAGIÁRIO', '{estagiario_nome}'],
-  ['CONCEDENTE DE ESTÁGIO (nome completo/ carimbo e assinatura)', '{concedente_nome}'],
+  // Assinatura da concedente: quem assina é o representante legal (spec §8, 2026-11-28).
+  ['CONCEDENTE DE ESTÁGIO (nome completo/ carimbo e assinatura)', '{representante_nome}'],
 ]
 // Bloco de assinatura da instituição: texto fixo no modelo, parametrizado para não
 // precisar refazer o template quando o Coordenador de Unidade mudar.
@@ -70,10 +71,14 @@ const UNIDADE = [
   ['f120dir@cps.sp.gov.br', '{unidade_coordenador_email}'],
 ]
 
+// Rótulo embaixo do nome em cada coluna da tabela de assinaturas (a 3ª já traz
+// "Coordenador de Unidade" no modelo). spec §8, 2026-11-28.
+const TCE_SIGNATURE_LABELS = { table: '{unidade_coordenador_nome}', labels: ['ESTAGIÁRIO', 'CONCEDENTE DE ESTÁGIO'] }
+
 const tce = (docExample, withStipend) => {
   const fields = [...TCE_INICIO, ...(withStipend ? TCE_BOLSA : []), ...TCE_FIM]
   fields[1] = [docExample, '{concedente_documento}']
-  return { fields, paragraphs: UNIDADE }
+  return { fields, paragraphs: UNIDADE, signatureLabels: TCE_SIGNATURE_LABELS }
 }
 
 const X = '__/___/___'
@@ -435,6 +440,24 @@ function replaceSdt(sdt, text) {
   sdt.parentNode.removeChild(sdt)
 }
 
+/**
+ * Tabela de assinaturas (a que contém `table`): em cada coluna da 1ª linha, repete o
+ * parágrafo do nome com o rótulo dado logo abaixo, com a mesma formatação.
+ */
+function addSignatureLabels(doc, name, { table, labels }) {
+  const tbl = els(doc, 'tbl').find((t) => textOf(t).includes(table))
+  const cells = tbl && els(els(tbl, 'tr')[0], 'tc')
+  if (!cells || cells.length < labels.length) throw new Error(`${name}: tabela de assinaturas fora do padrão`)
+  labels.forEach((label, i) => {
+    const p = els(cells[i], 'p')[0]
+    const copy = p.cloneNode(true)
+    const ts = els(copy, 't')
+    if (!ts.length) throw new Error(`${name}: coluna ${i} da tabela de assinaturas sem texto`)
+    ts.forEach((t, k) => (t.textContent = k === 0 ? label : ''))
+    p.parentNode.insertBefore(copy, p.nextSibling)
+  })
+}
+
 /** Parágrafo cujo texto inteiro é `from` passa a ter só `to` (no 1º run). */
 function replaceParagraph(doc, from, to) {
   const ps = els(doc, 'p').filter((p) => textOf(p).trim() === from)
@@ -461,6 +484,7 @@ function build(name, spec) {
     replaceSdt(sdt, replacement)
   })
   for (const [from, to] of spec.paragraphs) replaceParagraph(doc, from, to)
+  if (spec.signatureLabels) addSignatureLabels(doc, name, spec.signatureLabels)
   for (const tr of els(doc, 'tr')) if (textOf(tr).includes(REMOVE_ROW)) tr.parentNode.removeChild(tr)
   if (spec.numberedLoop) {
     const row = els(doc, 'tr').find((tr) => textOf(tr).includes(spec.numberedLoop))

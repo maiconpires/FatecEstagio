@@ -184,3 +184,9 @@ ficam registrados para a coordenação:
     timbrado da empresa; o reconstruído não tem timbre (a concedente pode imprimir no
     dela). O bloco "Professor Responsável" do aditivo traz o Coordenador de Unidade de
     `institution_settings`, como no TCE.
+12. TCE (anexos A, B e C), tabela de assinaturas: o modelo traz só o nome do
+    estagiário e, na coluna da concedente, o campo "CONCEDENTE DE ESTÁGIO (nome
+    completo/ carimbo e assinatura)". A pedido da coordenação (spec §8, 2026-11-28),
+    o docgen imprime o nome do estagiário com "ESTAGIÁRIO" embaixo e o nome do
+    **representante legal** (`representante_nome`) com "CONCEDENTE DE ESTÁGIO" embaixo
+    (`addSignatureLabels` em `scripts/build-templates.mjs`).

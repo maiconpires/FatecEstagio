@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 import { useAuth } from '../../app/auth/authContext.ts'
 import { useStudentPhotoUrl } from '../../lib/studentPhotos.ts'
 import { MyCasesSection } from '../cases/MyCasesSection.tsx'
+import { maskCep, maskPhone, withMask, withUpper } from '../../lib/masks.ts'
 import {
   UFS,
   emptyDetails,
@@ -78,6 +79,7 @@ export function StudentDetailsPage() {
   } = useForm<ProfileDetailsForm>({
     resolver: zodResolver(profileDetailsSchema),
     defaultValues: emptyDetails,
+    mode: 'onTouched',
   })
 
   useEffect(() => {
@@ -106,16 +108,16 @@ export function StudentDetailsPage() {
         <legend>Endereço</legend>
         <label>
           Logradouro e número
-          <input {...register('address_street')} autoComplete="street-address" />
+          <input {...withUpper(register('address_street'))} autoComplete="street-address" />
         </label>
         <label>
           Bairro
-          <input {...register('address_district')} />
+          <input {...withUpper(register('address_district'))} />
         </label>
         <div className="row">
           <label className="grow">
             Cidade
-            <input {...register('address_city')} autoComplete="address-level2" />
+            <input {...withUpper(register('address_city'))} autoComplete="address-level2" />
           </label>
           <label>
             UF
@@ -126,7 +128,7 @@ export function StudentDetailsPage() {
           </label>
           <label>
             CEP
-            <input {...register('address_zip')} inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" />
+            <input {...withMask(register('address_zip'), maskCep)} inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" />
           </label>
         </div>
         {errors.address_zip && <p className="error">{errors.address_zip.message}</p>}
@@ -137,7 +139,7 @@ export function StudentDetailsPage() {
         <p className="muted">Preencha só se quiser usar nos documentos um contato diferente do cadastro acadêmico.</p>
         <label>
           Telefone
-          <input {...register('preferred_phone')} type="tel" autoComplete="tel" />
+          <input {...withMask(register('preferred_phone'), maskPhone)} type="tel" autoComplete="tel" placeholder="(19) 99999-0000" />
         </label>
         <label>
           E-mail

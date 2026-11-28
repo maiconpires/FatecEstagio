@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { DocxMirror } from '../../lib/docgen/DocxMirror.tsx'
-import { maskMoney, withMask } from '../../lib/masks.ts'
+import { maskMoney, withMask, withUpper } from '../../lib/masks.ts'
 import { useCase } from '../cases/casesData.ts'
 import { fmtDate, useTce } from '../tce/tceData.ts'
 import type { AmendmentFields } from './changesDocument.ts'
@@ -147,12 +147,12 @@ function AmendmentFormView({ caseId, record, ctx }: { caseId: string; record: Am
           <div className="row">
             <label>
               Número da apólice
-              <input {...register('insurance_policy_number')} />
+              <input {...withUpper(register('insurance_policy_number'))} />
               {err(errors.insurance_policy_number?.message)}
             </label>
             <label className="grow">
               Seguradora
-              <input {...register('insurance_company')} />
+              <input {...withUpper(register('insurance_company'))} />
               {err(errors.insurance_company?.message)}
             </label>
           </div>

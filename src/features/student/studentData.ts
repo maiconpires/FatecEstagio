@@ -60,7 +60,7 @@ export const profileDetailsSchema = z.object({
   address_city: optional,
   address_state: z.union([z.literal(''), z.enum(UFS)]),
   address_zip: optional.refine((v) => v === '' || /^\d{5}-?\d{3}$/.test(v), 'CEP no formato 00000-000'),
-  preferred_phone: optional,
+  preferred_phone: optional.refine((v) => v === '' || /^\(\d{2}\) \d{4,5}-\d{4}$/.test(v), 'Telefone no formato (19) 99999-0000'),
   preferred_email: optional.refine((v) => v === '' || z.email().safeParse(v).success, 'E-mail inválido'),
 })
 

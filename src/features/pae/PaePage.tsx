@@ -5,9 +5,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { useAuth } from '../../app/auth/authContext.ts'
 import { useOwnRoster } from '../student/studentData.ts'
-import { maskPhone, withMask } from '../../lib/masks.ts'
+import { maskPhone, withMask, withUpper } from '../../lib/masks.ts'
 import { periodLabel, useCase, useCourseRule } from '../cases/casesData.ts'
-import { fmtDate, useTce } from '../tce/tceData.ts'
+import { fmtDate, todayIso, useTce } from '../tce/tceData.ts'
 import { PaeMirror } from './PaeMirror.tsx'
 import {
   PAE_STATUS_LABEL,
@@ -91,7 +91,9 @@ export function PaePage() {
   const status = pae.data?.status
   const editable = isEditablePae(status)
   const vigencia = tce.data?.start_date && tce.data.end_date ? { start: tce.data.start_date, end: tce.data.end_date } : null
-  const missing = paeMissing(values, vigencia)
+  // Data (São Paulo) do envio do TCE: o plano não pode ser definido antes (spec §8, 2026-11-28).
+  const tceSubmittedOn = tce.data.submitted_at ? todayIso(new Date(tce.data.submitted_at)) : null
+  const missing = paeMissing(values, vigencia, tceSubmittedOn)
   const ready = !!pae.data && tceSent && missing.length === 0
   const period = kase.data?.student_period
   const periodText = period && rule.data ? periodLabel(period, rule.data.period_kind) : null
@@ -140,7 +142,7 @@ export function PaePage() {
           </p>
           <label>
             Divisão ou departamento do estágio
-            <input {...register('department')} />
+            <input {...withUpper(register('department'))} />
           </label>
         </fieldset>
 
@@ -149,11 +151,11 @@ export function PaePage() {
           <div className="row">
             <label className="grow">
               Nome
-              <input {...register('supervisor_name')} />
+              <input {...withUpper(register('supervisor_name'))} />
             </label>
             <label className="grow">
               Cargo
-              <input {...register('supervisor_role')} />
+              <input {...withUpper(register('supervisor_role'))} />
             </label>
           </div>
           <div className="row">
@@ -214,8 +216,11 @@ export function PaePage() {
           <legend>Declaração da empresa</legend>
           <label>
             Plano definido em
-            <input type="date" {...register('plan_defined_on')} />
+            <input type="date" min={tceSubmittedOn ?? undefined} {...register('plan_defined_on')} />
           </label>
+          {tceSubmittedOn && (
+            <p className="muted small">Não pode ser anterior ao envio do TCE para análise ({fmtDate(tceSubmittedOn)}).</p>
+          )}
         </fieldset>
 
         {save.error && (

@@ -19,6 +19,18 @@ import {
   type TceStatus,
 } from './tceData.ts'
 
+// O histórico é do processo todo: identifica de que documento é cada evento.
+const EVENT_SUBJECT: Record<string, string> = {
+  tce_documents: 'TCE: ',
+  pae_documents: 'PAE: ',
+  partial_reports: 'Relatório parcial: ',
+  final_reports: 'Relatório final: ',
+  performance_evaluations: 'Avaliação da empresa: ',
+  tce_amendments: 'Termo aditivo: ',
+  tce_terminations: 'Rescisão: ',
+  internship_cases: 'Processo: ',
+}
+
 // Eventos do TCE e do processo (os demais documentos usam os mesmos nomes de status).
 const EVENT_LABEL: Record<string, string> = {
   ...TCE_STATUS_LABEL,
@@ -186,7 +198,7 @@ export function TceReviewPage() {
           <ul className="small">
             {events.data?.map((e) => (
               <li key={e.id}>
-                {new Date(e.created_at).toLocaleString('pt-BR')} — {e.subject_table === 'internship_cases' ? 'Processo: ' : ''}
+                {new Date(e.created_at).toLocaleString('pt-BR')} — {EVENT_SUBJECT[e.subject_table] ?? ''}
                 {EVENT_LABEL[e.from_status ?? ''] ?? e.from_status} → {EVENT_LABEL[e.to_status] ?? e.to_status}
                 {e.reason && <> · “{e.reason}”</>}
               </li>
