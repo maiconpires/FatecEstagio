@@ -90,7 +90,7 @@ export function addDays(iso: string, days: number): string {
   return new Date(t).toISOString().slice(0, 10)
 }
 
-const daysBetween = (a: string, b: string) =>
+export const daysBetween = (a: string, b: string) =>
   Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 86400000)
 
 /** Igual a max_hours_in_period: horas semanais × semanas começadas do período. */

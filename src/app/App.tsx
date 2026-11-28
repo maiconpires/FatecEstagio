@@ -7,6 +7,7 @@ import { homeByRole, useAuth } from './auth/authContext.ts'
 import { LoginPage, NoProfilePage, SignUpPage } from './auth/LoginPage.tsx'
 import { StudentDetailsPage, StudentHome } from '../features/student/StudentPages.tsx'
 import { CoordinatorStudentsPage } from '../features/coordinator/CoordinatorStudentsPage.tsx'
+import { CoordinatorProcessesPage } from '../features/coordinator/CoordinatorProcessesPage.tsx'
 import { NewCasePage } from '../features/cases/NewCasePage.tsx'
 import { CasePage } from '../features/cases/CasePage.tsx'
 import { TcePage } from '../features/tce/TcePage.tsx'
@@ -64,6 +65,7 @@ export function App() {
                 }
               >
                 <Route index element={<CoordinatorStudentsPage />} />
+                <Route path="processos" element={<CoordinatorProcessesPage />} />
                 <Route path="processos/:id/tce" element={<TceReviewPage />} />
                 <Route path="processos/:id/pae" element={<PaeReviewPage />} />
                 <Route path="processos/:id/relatorios/:reportId" element={<PartialReportReviewPage />} />

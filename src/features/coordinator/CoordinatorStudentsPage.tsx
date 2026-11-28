@@ -137,13 +137,16 @@ const QUEUE: { kind: QueueItem['kind']; status: QueueItem['status']; title: stri
   { kind: 'final', status: 'changes_requested', title: 'Relatórios finais com o aluno para correção' },
 ]
 
-/** T016/T017/T031: fila de documentos do curso por situação (a fila completa por prazo é a T019). */
+/** T016/T017/T031: fila de documentos do curso por situação (por processo e prazo: CoordinatorProcessesPage, T019). */
 function DocumentQueue() {
   const queue = useCoordinatorQueue(true)
   if (queue.isPending) return null
   if (queue.error) return <p role="alert" className="error">Não foi possível carregar os documentos.</p>
   return (
     <section className="card">
+      <p className="small">
+        <Link to="/coordenador/processos">Ver todos os processos por situação e prazo →</Link>
+      </p>
       {QUEUE.map(({ kind, status, title, empty }) => {
         // Relatório final aprovado só fica na fila até o estágio ser encerrado.
         const items = queue.data.filter(

@@ -134,10 +134,18 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
       leitura dos alunos do curso do coordenador (filtro pela RLS), com foto (URLs
       assinadas em lote), nome social prevalecendo, RA, e-mails, telefones, selo
       "acesso ativo" e busca sem acento por nome/RA/e-mail. Sem CPF/RG (minimização).
-- [ ] T019. Tela do coordenador: fila de processos por status/curso/prazo (RF-05).
+- [x] T019. Tela do coordenador: fila de processos por status/curso/prazo (RF-05).
       Mostrar a foto do aluno (`useStudentPhotoUrl`, T009f) para identificação.
-- [~] T020. Registrar `review_events` em toda transição de parecer (RF-06, RF-12).
-      Tabela criada e usada nas transições do TCE (T016); falta nos demais documentos.
+      `/coordenador/processos` (`CoordinatorProcessesPage`, `processesData.ts`): próxima
+      etapa do fluxo e de quem é a vez, filtro por situação (inclui "aguardando minha
+      ação") e por prazo (vigência terminando em ≤ 20 dias, já terminada, relatório
+      parcial a entregar); ordem: o que espera o coordenador primeiro, depois o término
+      mais próximo. O curso é o do perfil do coordenador (recorte pela RLS), por isso
+      não há filtro de curso. Só leitura, sem migração. Equivalência entra na Fase 5.
+- [x] T020. Registrar `review_events` em toda transição de parecer (RF-06, RF-12).
+      Gravado nas transições de TCE, PAE, relatórios parcial e final, avaliação da
+      empresa e do processo (TCE assinado → ativo; encerramento). A tela de histórico
+      é a T061.
 
 ## Fase 3 — Relatórios e encerramento
 
