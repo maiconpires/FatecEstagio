@@ -19,7 +19,7 @@ export function PartialReportsSection({ kase }: { kase: CaseSummary }) {
       <h2>Relatórios de atividades parciais</h2>
       {!canCreate && (
         <p className="muted small">
-          Ficam disponíveis com o estágio em andamento (PAE aprovado e TCE assinado). Cada relatório cobre até 6 meses.
+          Ficam disponíveis com o estágio em andamento (TCE e PAE assinados). Cada relatório cobre até 6 meses.
         </p>
       )}
       {suggestion && (

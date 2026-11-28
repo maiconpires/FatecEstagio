@@ -30,7 +30,7 @@ const signed = (over: Partial<CaseProcess> = {}): CaseProcess => ({
   status: 'active',
   valid_start_date: '2027-02-01',
   tce: { status: 'signed', start_date: '2027-02-01', end_date: '2028-01-31' },
-  pae: { status: 'approved' },
+  pae: { status: 'signed' },
   ...over,
 })
 const stage = (p: CaseProcess) => processStage(p).label
@@ -54,6 +54,7 @@ describe('processStage', () => {
   it('TCE assinado: PAE e relatórios', () => {
     expect(stage(signed({ pae: { status: 'draft' } }))).toBe('PAE em preenchimento')
     expect(stage(signed({ pae: { status: 'changes_requested' } }))).toBe('PAE em correção')
+    expect(stage(signed({ pae: { status: 'approved' } }))).toBe('Aguardando a entrega do PAE assinado')
     expect(stage(signed())).toBe('Em atividade')
     const r = signed({ partials: [{ id: 'r9', status: 'submitted', period_end: '2027-07-31' }] })
     expect(processStage(r)).toEqual({ label: 'Relatório parcial aguardando sua análise', who: 'coordinator', path: 'relatorios/r9' })

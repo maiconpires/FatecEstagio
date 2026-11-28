@@ -125,6 +125,9 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
       casos: aprovação imediata e aprovação tardia).
       `case_refresh_valid_start`: mais tardia entre aprovação do PAE e início da
       vigência, com PAE aprovado e TCE assinado (nas duas ordens); testes no `test:db`.
+      Revisto (spec §8, "PAE assinado", 2026-11-28; migração `20261128000000_pae_signed`):
+      conta a partir da assinatura do PAE, registrada pelo coordenador
+      (`register_pae_signed`), com TCE e PAE assinados.
 - [x] T018a. Ajustes após o teste completo (spec §8, 2026-11-27; migração
       `20261127030000_post_test_adjustments`): obrigatoriedade derivada do período
       informado na abertura (`course_settings`; ADS AMS anual), horas semanais

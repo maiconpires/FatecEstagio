@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
-import { fmtDate, useTce } from '../tce/tceData.ts'
+import { fmtDate, todayIso, useTce } from '../tce/tceData.ts'
 import { useCase } from '../cases/casesData.ts'
 import { PaeMirror } from './PaeMirror.tsx'
 import { CaseDocuments } from '../documents/CaseDocuments.tsx'
 import { caseAcceptsDocuments } from '../documents/documentsData.ts'
-import { PAE_STATUS_LABEL, downloadPae, reviewPae, usePae } from './paeData.ts'
+import { PAE_STATUS_LABEL, downloadPae, registerPaeSigned, reviewPae, usePae } from './paeData.ts'
 
 /** T017: o coordenador analisa o espelho do PAE e aprova ou pede correção (RN-PAE-03). */
 export function PaeReviewPage() {
@@ -18,12 +18,14 @@ export function PaeReviewPage() {
   const caseClosed = ['completed', 'terminated_early'].includes(kase.data?.status ?? '')
   const queryClient = useQueryClient()
   const [reason, setReason] = useState('')
+  const [signedOn, setSignedOn] = useState(todayIso())
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['pae', caseId] })
     queryClient.invalidateQueries({ queryKey: ['case', caseId] })
     queryClient.invalidateQueries({ queryKey: ['review-events', caseId] })
     queryClient.invalidateQueries({ queryKey: ['coordinator-queue'] })
+    queryClient.invalidateQueries({ queryKey: ['coordinator-processes'] })
   }
   const approve = useMutation({ mutationFn: () => reviewPae(caseId!, 'approve'), onSuccess: refresh })
   const requestChanges = useMutation({
@@ -33,6 +35,7 @@ export function PaeReviewPage() {
       refresh()
     },
   })
+  const sign = useMutation({ mutationFn: () => registerPaeSigned(caseId!, signedOn), onSuccess: refresh })
   const download = useMutation({ mutationFn: () => downloadPae(caseId!), onSettled: refresh })
 
   if (pae.isPending || tce.isPending) return <p>Carregando…</p>
@@ -41,8 +44,9 @@ export function PaeReviewPage() {
 
   const p = pae.data
   const tceOk = tce.data?.status === 'approved' || tce.data?.status === 'signed'
-  const busy = approve.isPending || requestChanges.isPending
-  const actionError = approve.error ?? requestChanges.error
+  const tceSigned = tce.data?.status === 'signed'
+  const busy = approve.isPending || requestChanges.isPending || sign.isPending
+  const actionError = approve.error ?? requestChanges.error ?? sign.error
   const validStart = kase.data?.valid_start_date
 
   return (
@@ -71,13 +75,14 @@ export function PaeReviewPage() {
           </p>
           {p.submitted_at && <p className="small">Enviado em {fmtDate(p.submitted_at)}</p>}
           {p.approved_at && <p className="small">Aprovado em {fmtDate(p.approved_at)}</p>}
+          {p.signed_on && <p className="small">Assinado em {fmtDate(p.signed_on)}</p>}
           <p className="small">
             Início válido para a carga horária (RN-PAE-01):{' '}
             <strong>{validStart ? fmtDate(validStart) : 'ainda não definido'}</strong>
           </p>
           {!validStart && (
             <p className="muted small">
-              É definido com o PAE aprovado e o TCE assinado: a data mais tardia entre a aprovação do PAE e o início da
+              É definido com o TCE e o PAE assinados: a data mais tardia entre a assinatura do PAE e o início da
               vigência.
             </p>
           )}
@@ -115,13 +120,35 @@ export function PaeReviewPage() {
             </form>
           )}
 
+          {!caseClosed && p.status === 'approved' && tceSigned && (
+            <form
+              className="form"
+              onSubmit={(e) => {
+                e.preventDefault()
+                sign.mutate()
+              }}
+            >
+              <label>
+                PAE assinado entregue — data da assinatura
+                <input type="date" value={signedOn} max={todayIso()} onChange={(e) => setSignedOn(e.target.value)} />
+              </label>
+              <button type="submit" disabled={busy || !signedOn}>
+                {sign.isPending ? 'Registrando…' : 'Registrar PAE assinado'}
+              </button>
+              <p className="muted small">Define o início válido para a carga horária (RN-PAE-01).</p>
+            </form>
+          )}
+          {!caseClosed && p.status === 'approved' && !tceSigned && (
+            <p className="muted small">Registre o TCE assinado para poder registrar o PAE assinado.</p>
+          )}
+
           {actionError && (
             <p role="alert" className="error">
               {actionError.message}
             </p>
           )}
 
-          {p.status === 'approved' && (
+          {(p.status === 'approved' || p.status === 'signed') && (
             <>
               <button type="button" className="secondary" onClick={() => download.mutate()} disabled={download.isPending}>
                 {download.isPending ? 'Gerando…' : 'Baixar o .docx'}

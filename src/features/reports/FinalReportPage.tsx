@@ -44,7 +44,7 @@ export function FinalReportPage() {
     return (
       <>
         <h1>Relatório Final de Estágio</h1>
-        <p className="notice">O relatório final fica disponível com o estágio em andamento: PAE aprovado e TCE assinado.</p>
+        <p className="notice">O relatório final fica disponível com o estágio em andamento: TCE e PAE assinados.</p>
         <Link to={`/aluno/processos/${caseId}`}>Voltar ao processo</Link>
       </>
     )

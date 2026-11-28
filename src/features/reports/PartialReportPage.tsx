@@ -47,7 +47,7 @@ export function PartialReportPage() {
       <>
         <h1>Relatório de Atividades Parcial</h1>
         <p className="notice">
-          O relatório parcial fica disponível com o estágio em andamento: PAE aprovado e TCE assinado.
+          O relatório parcial fica disponível com o estágio em andamento: TCE e PAE assinados.
         </p>
         <Link to={`/aluno/processos/${caseId}`}>Voltar ao processo</Link>
       </>

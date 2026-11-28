@@ -16,7 +16,7 @@ import {
   type GeneratedTce,
 } from '../tce/tceDocument.ts'
 
-export type PaeStatus = 'draft' | 'submitted' | 'changes_requested' | 'approved'
+export type PaeStatus = 'draft' | 'submitted' | 'changes_requested' | 'approved' | 'signed'
 
 export type ScheduleItem = {
   activity: string

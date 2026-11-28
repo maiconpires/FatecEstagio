@@ -682,5 +682,22 @@ digitalizar documentos assinados para o processo andar.
   `templates/rtce.docx`) e **precisam ser validados pela coordenação** antes do uso
   real (constitution §3; templates/README.md).
 
+### PAE assinado (2026-11-28)
+
+Achado no teste completo: o PAE terminava em "aprovado" e, com o TCE assinado, saía da
+fila do coordenador sem nenhum registro da entrega do papel.
+
+- O PAE ganha o estado **Assinado**: o coordenador registra "PAE assinado entregue"
+  com a data, como no TCE (sem upload). Exige o PAE aprovado e o **TCE já assinado**
+  (o PAE é entregue junto com o TCE); a data não pode ser futura nem anterior à
+  aprovação. Assinado, o PAE não é reaberto. PAE aprovado aguardando a entrega fica na
+  fila do coordenador.
+- **RN-PAE-01 revista**: início válido para a carga horária = a data mais tardia entre
+  a **assinatura do PAE** e o início da vigência do TCE, definida só com TCE e PAE
+  assinados (antes: a aprovação do PAE). Relatórios parciais e final continuam
+  dependendo do início válido.
+- Processos em andamento sem relatórios e com PAE só aprovado perderam o início válido
+  na migração `20261128000000_pae_signed` (em 2026-11-28, só o TESTE-0001).
+
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

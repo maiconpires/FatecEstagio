@@ -218,8 +218,9 @@ Uma por processo, mesmo fluxo. Assinada, o processo vai a `terminated_early` (co
 | department | text | divisão/departamento de aplicação do estágio (PAE) — T013 |
 | supervisor_name / supervisor_role / supervisor_phone / supervisor_email | text | supervisor na concedente (PAE) — T013 |
 | plan_defined_on | date | "DECLARAÇÃO: plano definido em" (PAE) |
-| status | text | `draft` \| `submitted` \| `changes_requested` \| `approved`. Só muda pelas rpcs `submit_pae` (aluno) e `review_pae` (coordenador); conteúdo editável só em `draft`/`changes_requested`. O PAE só pode ser criado com o TCE aprovado/assinado |
+| status | text | `draft` \| `submitted` \| `changes_requested` \| `approved` \| `signed`. Só muda pelas rpcs `submit_pae` (aluno), `review_pae` e `register_pae_signed` (coordenador; exige o TCE assinado); conteúdo editável só em `draft`/`changes_requested`. O PAE só pode ser criado com o TCE aprovado/assinado |
 | submitted_at / approved_at / approved_by | timestamptz / timestamptz / uuid FK → profiles | |
+| signed_on | date | data da assinatura registrada pelo coordenador (spec §8, "PAE assinado", 2026-11-28); define o início válido (RN-PAE-01) |
 | review_note | text | motivo da última correção (inclusive quando o TCE é reaberto) |
 | generated_at | timestamptz | 1ª impressão |
 

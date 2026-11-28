@@ -135,6 +135,7 @@ export function processStage(p: CaseProcess): Stage {
   if (amendment?.status === 'changes_requested') return { label: 'Termo aditivo em correção', who: 'student', path: amendmentPath }
   if (pae === 'draft') return { label: 'PAE em preenchimento', who: 'student', path: p.pae ? 'pae' : null }
   if (pae === 'changes_requested') return { label: 'PAE em correção', who: 'student', path: 'pae' }
+  if (pae === 'approved') return { label: 'Aguardando a entrega do PAE assinado', who: 'student', path: 'pae' }
 
   const partial = (s: DocStatus) => p.partials.find((r) => r.status === s)
   const pendingPartial = partial('submitted')

@@ -85,8 +85,8 @@ export function CasePage() {
             <p className="muted small">Fica disponível depois que você salvar o TCE.</p>
           )}
           <p className="muted small">
-            Supervisor, departamento e cronograma de atividades. A contagem oficial do estágio começa com o PAE aprovado
-            e o TCE assinado (RN-PAE-01).
+            Supervisor, departamento e cronograma de atividades. A contagem oficial do estágio começa com o TCE e o PAE
+            assinados (RN-PAE-01).
           </p>
         </section>
       )}

@@ -8,6 +8,7 @@ export const PAE_STATUS_LABEL: Record<PaeStatus, string> = {
   submitted: 'Em análise',
   changes_requested: 'Correção solicitada',
   approved: 'Aprovado para impressão',
+  signed: 'Assinado',
 }
 
 export const isEditablePae = (status: PaeStatus | undefined) => !status || status === 'draft' || status === 'changes_requested'
@@ -25,6 +26,7 @@ export type PaeRecord = {
   review_note: string | null
   submitted_at: string | null
   approved_at: string | null
+  signed_on: string | null
   generated_at: string | null
   updated_at: string
   schedule_items: ScheduleItem[]
@@ -38,7 +40,7 @@ export function usePae(caseId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase!
         .from('pae_documents')
-        .select(`id, case_id, status, review_note, submitted_at, approved_at, generated_at, updated_at, schedule_items, ${PAE_COLS.join(', ')}`)
+        .select(`id, case_id, status, review_note, submitted_at, approved_at, signed_on, generated_at, updated_at, schedule_items, ${PAE_COLS.join(', ')}`)
         .eq('case_id', caseId!)
         .maybeSingle()
       if (error) throw error
@@ -176,4 +178,10 @@ export async function downloadPae(caseId: string) {
   const data = (await rpc('generate_pae', { p_case: caseId })) as PaeDocumentData
   const doc = buildPaeDocument(data)
   downloadBlob(toDocxBlob(fillTemplate(template, doc.data)), doc.fileName)
+}
+
+/** Coordenador registra o PAE assinado entregue (depois do TCE assinado; RN-PAE-01). */
+export async function registerPaeSigned(caseId: string, signedOn: string) {
+  const { error } = await supabase!.rpc('register_pae_signed', { p_case: caseId, p_signed_on: signedOn })
+  if (error) throw error
 }

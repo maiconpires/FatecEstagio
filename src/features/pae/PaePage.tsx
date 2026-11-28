@@ -128,6 +128,9 @@ export function PaePage() {
           <p className="notice">Enviado para análise em {fmtDate(pae.data!.submitted_at!)}. Aguarde o coordenador.</p>
         )}
         {status === 'approved' && <p className="success">PAE aprovado pelo coordenador de estágio: já pode imprimir.</p>}
+        {status === 'signed' && (
+          <p className="success">PAE assinado entregue{pae.data?.signed_on ? ` em ${fmtDate(pae.data.signed_on)}` : ''}.</p>
+        )}
 
         <fieldset disabled={!editable}>
           <legend>Estágio</legend>
@@ -267,7 +270,7 @@ export function PaePage() {
           </>
         )}
 
-        {status === 'approved' && (
+        {(status === 'approved' || status === 'signed') && (
           <>
             <button type="button" className="primary" onClick={() => download.mutate()} disabled={download.isPending}>
               {download.isPending ? 'Gerando…' : 'Baixar o PAE para imprimir (.docx)'}
@@ -277,10 +280,12 @@ export function PaePage() {
                 Não foi possível gerar: {download.error.message}
               </p>
             )}
-            <p className="muted small">
-              Imprima em papel timbrado da concedente, colha os carimbos e as assinaturas e protocole junto com o TCE. O
-              período real de execução sai em branco, para preencher à mão.
-            </p>
+            {status === 'approved' && (
+              <p className="muted small">
+                Imprima em papel timbrado da concedente, colha os carimbos e as assinaturas e entregue à coordenação junto
+                com o TCE. O período real de execução sai em branco, para preencher à mão.
+              </p>
+            )}
           </>
         )}
 
