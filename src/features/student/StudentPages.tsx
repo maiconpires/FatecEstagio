@@ -145,6 +145,7 @@ export function StudentDetailsPage() {
           E-mail
           <input {...register('preferred_email')} type="email" autoComplete="email" />
         </label>
+        {errors.preferred_phone && <p className="error">{errors.preferred_phone.message}</p>}
         {errors.preferred_email && <p className="error">{errors.preferred_email.message}</p>}
       </fieldset>
 
