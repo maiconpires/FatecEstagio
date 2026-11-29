@@ -6,8 +6,19 @@
 import { MONTHS, formatDocDate, officialCourseName, requireValue } from '../tce/tceDocument.ts'
 
 export type BondType = 'clt' | 'partner_owner' | 'mei'
-export type EquivalenceStatus = 'draft' | 'submitted' | 'changes_requested' | 'decided' | 'signed'
+export type EquivalenceStatus =
+  | 'draft'
+  | 'submitted'
+  | 'changes_requested'
+  | 'pre_approved'
+  | 'received'
+  | 'returned'
+  | 'decided'
+  | 'signed'
+  | 'cancelled'
 export type EquivalenceDecision = 'full_equivalence' | 'partial_equivalence' | 'not_equivalent'
+/** Encerramento sem parecer (migração 20261130020000_equivalence_cancel). */
+export type CancelReason = 'death' | 'internship_withdrawal' | 'course_withdrawal' | 'other'
 
 export type EquivalenceKind =
   | 'eq_declaration'
@@ -38,8 +49,14 @@ export type EquivalenceRequest = {
   verification: Record<string, boolean>
   review_note: string | null
   submitted_at: string | null
+  pre_approved_at: string | null
+  received_on: string | null
+  /** Itens da ficha entregues no papel, marcados pelo coordenador no recebimento (null antes dele). */
+  delivered_kinds: EquivalenceKind[] | null
   decided_at: string | null
   signed_on: string | null
+  cancel_reason: CancelReason | null
+  cancel_note: string | null
   generated_at: string | null
   updated_at: string
 }
@@ -98,7 +115,8 @@ export function buildFichaDocument(d: EquivalenceData, today: Date): Equivalence
   const course = officialCourseName(s.course)
   if (!course) throw new Error(`O curso "${s.course ?? ''}" não tem nome oficial cadastrado no sistema — avise a coordenação de estágio.`)
   const period = requireValue(r.student_period, 'o semestre ou ano')
-  const attached = new Set(d.attached_kinds)
+  // Depois do recebimento, o X sai do que foi entregue no papel; antes, dos anexos enviados.
+  const attached = new Set(r.delivered_kinds ?? d.attached_kinds)
   return {
     templateFile: 'equivalencia-ficha.docx',
     fileName: `Equivalencia-Ficha-${s.ra}.docx`,

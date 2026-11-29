@@ -14,7 +14,7 @@ export type CaseSummary = {
   student_period: number | null
   created_at: string
   /** Parecer final do coordenador ao encerrar (RN-AVAL-01). */
-  final_result: 'approved' | 'rejected' | null
+  final_result: 'approved' | 'rejected' | 'cancelled' | null
   final_reason: string | null
   /** RN-PAE-01: início válido para a carga horária (PAE aprovado + TCE assinado). */
   valid_start_date: string | null

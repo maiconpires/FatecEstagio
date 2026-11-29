@@ -5,6 +5,7 @@ import {
   buildDeclarationDocument,
   buildFichaDocument,
   type BondType,
+  type CancelReason,
   type EquivalenceData,
   type EquivalenceDecision,
   type EquivalenceKind,
@@ -18,10 +19,21 @@ import {
  */
 export const EQUIVALENCE_STATUS_LABEL: Record<EquivalenceStatus, string> = {
   draft: 'Rascunho',
-  submitted: 'Em análise',
+  submitted: 'Em pré-análise',
   changes_requested: 'Correção solicitada',
-  decided: 'Decidido — aguardando a ficha assinada',
+  pre_approved: 'Prévia aprovada — aguardando a entrega na Secretaria',
+  received: 'Documentos recebidos — em análise final',
+  returned: 'Devolvido — corrigir e protocolar de novo',
+  decided: 'Parecer dado — aguardando a ficha assinada',
   signed: 'Encerrado',
+  cancelled: 'Encerrado sem parecer',
+}
+
+export const CANCEL_REASON_LABEL: Record<CancelReason, string> = {
+  death: 'Falecimento do aluno',
+  internship_withdrawal: 'Desistência do estágio',
+  course_withdrawal: 'Desistência do curso',
+  other: 'Outro motivo',
 }
 
 export const DECISION_LABEL: Record<EquivalenceDecision, string> = {
@@ -73,11 +85,14 @@ export const EQ_KIND_LABEL: Record<EquivalenceKind, string> = {
   eq_final_report: 'Relatório final com as atividades exercidas',
 }
 
-/** Igual a equivalence_required_kinds (RN-EQ-02 revista: todos os do vínculo). */
+/**
+ * Igual a equivalence_required_kinds: anexos exigidos na pré-análise, em cópia simples. A declaração não entra — o
+ * sistema a gera e ela é entregue assinada no papel (spec §8, "Equivalência — duas análises").
+ */
 export const REQUIRED_KINDS: Record<BondType, EquivalenceKind[]> = {
-  clt: ['eq_declaration', 'eq_ctps'],
-  partner_owner: ['eq_declaration', 'eq_social_contract'],
-  mei: ['eq_declaration', 'eq_mei_registration', 'eq_service_contract'],
+  clt: ['eq_ctps'],
+  partner_owner: ['eq_social_contract'],
+  mei: ['eq_mei_registration', 'eq_service_contract'],
 }
 
 /** Tipos oferecidos no envio de anexos da equivalência (os exigidos e os opcionais). */
@@ -111,7 +126,7 @@ export function verificationItems(bond: BondType | null): { key: string; label: 
 }
 
 const REQUEST_SELECT =
-  'id, case_id, bond_type, student_period, job_title, admission_date, period_start, period_end, activities, declarant_name, student_notes, status, decision, remaining_hours, decision_reason, verification, review_note, submitted_at, decided_at, signed_on, generated_at, updated_at'
+  'id, case_id, bond_type, student_period, job_title, admission_date, period_start, period_end, activities, declarant_name, student_notes, status, decision, remaining_hours, decision_reason, verification, review_note, submitted_at, pre_approved_at, received_on, delivered_kinds, decided_at, signed_on, cancel_reason, cancel_note, generated_at, updated_at'
 
 export function useEquivalence(caseId: string | undefined) {
   return useQuery({
@@ -235,7 +250,7 @@ export const submitEquivalence = (caseId: string) => rpc('submit_equivalence', {
 
 export const reviewEquivalence = (
   caseId: string,
-  decision: EquivalenceDecision | 'request_changes',
+  decision: EquivalenceDecision | 'pre_approve' | 'return_documents' | 'request_changes',
   opts: { remainingHours?: number | null; reason?: string | null; verification?: Record<string, boolean> | null } = {},
 ) =>
   rpc('review_equivalence', {
@@ -246,8 +261,24 @@ export const reviewEquivalence = (
     p_verification: opts.verification ?? null,
   })
 
+/** RN-DVE-02: grava um item da conferência assim que é marcado; devolve o checklist gravado. */
+export const setEquivalenceVerification = async (caseId: string, key: string, checked: boolean) =>
+  (await rpc('set_equivalence_verification', { p_case: caseId, p_key: key, p_checked: checked })) as Record<string, boolean>
+
+/** Itens da ficha entregues no papel: grava a cada marcação; devolve a lista gravada. */
+export const setEquivalenceDelivered = async (caseId: string, kind: EquivalenceKind, checked: boolean) =>
+  (await rpc('set_equivalence_delivered', { p_case: caseId, p_kind: kind, p_checked: checked })) as EquivalenceKind[]
+
+/** O coordenador sinaliza que pegou na Secretaria os documentos protocolados. */
+export const registerEquivalenceReceived = (caseId: string, receivedOn: string) =>
+  rpc('register_equivalence_received', { p_case: caseId, p_received_on: receivedOn })
+
 export const registerEquivalenceSigned = (caseId: string, signedOn: string) =>
   rpc('register_equivalence_signed', { p_case: caseId, p_signed_on: signedOn })
+
+/** Encerra o processo sem parecer (falecimento, desistência do estágio ou do curso, outro motivo descrito). */
+export const cancelEquivalence = (caseId: string, reason: CancelReason, note: string) =>
+  rpc('cancel_equivalence', { p_case: caseId, p_reason: reason, p_note: note.trim() || null })
 
 async function render(doc: { templateFile: string; data: Record<string, unknown> }) {
   const { fillTemplate, loadTemplate, toDocxBlob } = await import('../../lib/docgen/render.ts')

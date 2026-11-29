@@ -39,13 +39,18 @@ const base: EquivalenceData = {
     verification: {},
     review_note: null,
     submitted_at: null,
+    pre_approved_at: null,
+    received_on: null,
+    delivered_kinds: null,
     decided_at: null,
     signed_on: null,
+    cancel_reason: null,
+    cancel_note: null,
     generated_at: null,
     updated_at: '2027-03-01T10:00:00Z',
   },
   attached_kinds: ['eq_ctps', 'eq_declaration', 'eq_rpa_receipt'],
-  required_kinds: ['eq_declaration', 'eq_ctps'],
+  required_kinds: ['eq_ctps'],
   signature_place: 'Mococa/SP',
   declaration_pending: [],
   pending: [],
@@ -68,6 +73,12 @@ describe('ficha de equivalência', () => {
     expect(t).toContain('(    ) Equivalentes à carga horária total')
     expect(t).toContain('cumprir ainda ___ horas')
     expect(t).not.toMatch(/[{}]/)
+  })
+
+  it('depois do recebimento, os itens marcados saem do que foi entregue no papel', () => {
+    const t = text(FICHA, buildFichaDocument(withRequest({ delivered_kinds: ['eq_ctps', 'eq_final_report'] }), today).data)
+    expect(t).toMatch(/Relatório final, constando atividades exercidas\s*X/)
+    expect(t).not.toMatch(/Recibo RPA com comprovação de carga horária\s*X/)
   })
 
   it('decisão parcial: X e horas; não equivalente: X e motivo', () => {
@@ -126,8 +137,10 @@ describe('formulário', () => {
 
   it('pendências da declaração e anexos exigidos pelo vínculo', () => {
     expect(declarationMissing(full)).toEqual([])
-    expect(equivalenceMissing(full, ['eq_declaration'])).toEqual(['Anexo: Cópia do registro na Carteira de Trabalho'])
-    expect(equivalenceMissing({ ...full, bond_type: 'mei' }, ['eq_declaration'])).toEqual([
+    // Pré-análise: a declaração não é exigida (o sistema a gera e ela vai assinada no papel).
+    expect(equivalenceMissing(full, [])).toEqual(['Anexo: Cópia do registro na Carteira de Trabalho'])
+    expect(equivalenceMissing(full, ['eq_ctps'])).toEqual([])
+    expect(equivalenceMissing({ ...full, bond_type: 'mei' }, [])).toEqual([
       'Anexo: Certificado de MEI',
       'Anexo: Contrato de prestação de serviços com a empresa tomadora',
     ])

@@ -229,6 +229,13 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
 - [x] T054. Implementar RN-EQ-03 confirmada: saldo de horas de equivalência parcial é
       gravado só como campo informativo (`remaining_hours`) no cadastro do aluno — sem
       criar automaticamente nenhum processo de estágio convencional complementar.
+- [x] T055. Equivalência em duas análises (spec §8, "Equivalência — duas análises",
+      2026-11-30; migração `20261130010000_equivalence_two_stage`): pré-análise com cópias
+      simples, prévia aprovada, recebimento dos documentos protocolados sinalizado pelo
+      coordenador, análise final com conferência e itens entregues gravados a cada
+      marcação, parecer ou devolutiva (novo protocolo). Encerramento sem parecer
+      (falecimento, desistência do estágio ou do curso) em qualquer etapa antes da ficha
+      assinada (migração `20261130020000_equivalence_cancel`).
 
 ## Fase 6 — Painel, notificações e auditoria
 

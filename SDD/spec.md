@@ -724,12 +724,15 @@ fila do coordenador sem nenhum registro da entrega do papel.
 
 ### Equivalência (2026-11-29)
 
+> O fluxo, a RN-EQ-02 revista e a marcação dos 8 itens da ficha foram substituídos por
+> "Equivalência — duas análises" (2026-11-30), abaixo.
+
 - **Fluxo**: o aluno escolhe o vínculo, informa o semestre e os dados da declaração
   (cargo, admissão, período e **de 2 a 20 atividades**, quem assina); o sistema gera a
   **Declaração de Vínculo** no modelo oficial para a empresa — ou o contador, no MEI —
   imprimir no papel timbrado, assinar e reconhecer firma. O aluno anexa a declaração
   assinada e os demais documentos e envia. O **Coordenador de Estágio** confere
-  (checklist RN-DVE-02, informativo) e decide — total / parcial com horas restantes /
+  (checklist RN-DVE-02, informativo, gravado a cada marcação) e decide — total / parcial com horas restantes /
   não equivalente com motivo — ou pede correção; pode refazer a decisão até a ficha
   assinada. A **ficha** sai com a decisão marcada, o aluno e o Coordenador de Curso
   assinam no papel, e o processo só é **encerrado quando o coordenador de estágio
@@ -747,6 +750,42 @@ fila do coordenador sem nenhum registro da entrega do papel.
   carimbo/assinatura no papel (o `course_coordinator_name` do data-model não foi criado).
 - RN-EQ-03: as horas restantes ficam no pedido e aparecem para o aluno; nenhum processo
   convencional é aberto automaticamente.
+
+### Equivalência — duas análises (2026-11-30)
+
+Confirmado com a coordenação (migração `20261130010000_equivalence_two_stage`):
+
+- **Pré-análise** (`submitted`): o aluno preenche o vínculo e a declaração (atividades)
+  e anexa os documentos do vínculo em **cópia simples, ainda sem assinatura, carimbo ou
+  autenticação**. O Coordenador de Estágio **aprova a prévia** (`pre_approved`, não é o
+  parecer) ou pede correção dos dados (`changes_requested`).
+- **RN-EQ-02 revista de novo**: no envio são obrigatórios os anexos do vínculo **sem a
+  declaração**, que o próprio sistema gera — CLT: carteira de trabalho; sócio: contrato
+  social; MEI: certificado MEI + contrato com a tomadora.
+- **Prévia aprovada**: o aluno imprime no papel timbrado, colhe assinaturas e rubricas,
+  reconhece firma, autentica os anexos e **protocola na Secretaria (obrigatório)**.
+  Anexar os digitalizados no sistema é **opcional**.
+- **Recebimento**: a Secretaria não tem login; o **Coordenador de Estágio sinaliza no
+  sistema que pegou os documentos** (só a data, sem nº de protocolo) → `received`
+  (análise final).
+- **Análise final** (sobre o papel): conferência RN-DVE-02 e os **8 itens da ficha
+  entregues no papel** são marcados pelo coordenador, gravados a cada clique
+  (pré-marcados no recebimento com a declaração, os anexos exigidos e os enviados). O
+  coordenador dá o **parecer** (total / parcial com horas / não equivalente com
+  motivo) ou a **devolutiva** com as correções dos documentos (`returned`): o aluno
+  corrige e protocola de novo, e o coordenador registra o novo recebimento. Correção
+  nos **dados** (ex.: atividades) volta para `changes_requested` e exige nova
+  pré-análise e nova entrega.
+- Depois do parecer, sem mudança: a ficha sai com a decisão, o Coordenador de Curso
+  assina no papel e o registro da ficha assinada encerra o processo. O parecer pode ser
+  refeito, ou virar devolutiva, até esse registro.
+- **Encerrar sem parecer** (confirmado em 2026-11-30; migração
+  `20261130020000_equivalence_cancel`): o Coordenador de Estágio pode encerrar o
+  processo **já na prévia** — e em qualquer etapa antes da ficha assinada, mesmo sem
+  pedido criado — por **falecimento do aluno, desistência do estágio, desistência do
+  curso** ou outro motivo (descrição obrigatória). Não é "não equivalente": o pedido
+  vai a "Encerrado sem parecer" (`cancelled`), o processo a Encerrado com
+  `final_result = cancelled` e motivo, e não é reaberto.
 
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

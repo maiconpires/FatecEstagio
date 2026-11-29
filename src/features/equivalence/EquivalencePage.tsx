@@ -15,6 +15,7 @@ import type { BondType, EquivalenceRequest } from './equivalenceDocument.ts'
 import {
   BOND_GUIDE,
   BOND_LABEL,
+  CANCEL_REASON_LABEL,
   DECISION_LABEL,
   EQUIVALENCE_STATUS_LABEL,
   EQ_KIND_LABEL,
@@ -108,8 +109,10 @@ function EquivalenceFormView(props: { caseId: string; caseStatus: string; record
       <form className="form" onSubmit={handleSubmit((f) => save.mutate(f))}>
         <h1>Estágio por equivalência</h1>
         <p className="muted">
-          Peça para a sua experiência profissional valer como o estágio obrigatório. Preencha os dados, baixe a declaração
-          para quem assina, anexe os documentos e envie para o coordenador de estágio analisar.
+          Peça para a sua experiência profissional valer como o estágio obrigatório. Preencha os dados e anexe as cópias
+          simples dos documentos do seu vínculo (ainda sem assinatura, carimbo ou autenticação) e envie para a
+          pré-análise do coordenador de estágio. Com a prévia aprovada, você imprime, colhe as assinaturas e protocola tudo
+          na Secretaria Acadêmica para a análise final.
         </p>
         {status === 'changes_requested' && record?.review_note && (
           <div className="notice" role="status">
@@ -117,7 +120,44 @@ function EquivalenceFormView(props: { caseId: string; caseStatus: string; record
             <p>{record.review_note}</p>
           </div>
         )}
-        {status === 'submitted' && <p className="notice">Enviado para análise em {fmtDate(record!.submitted_at!)}.</p>}
+        {status === 'submitted' && <p className="notice">Enviado para pré-análise em {fmtDate(record!.submitted_at!)}.</p>}
+        {(status === 'pre_approved' || status === 'returned') && (
+          <div className={status === 'returned' ? 'notice' : 'success'} role="status">
+            {status === 'returned' ? (
+              <>
+                <strong>O coordenador de estágio devolveu os documentos para correção:</strong>
+                <p>{record!.review_note}</p>
+                <p className="small">Corrija o que foi apontado e protocole os documentos de novo na Secretaria Acadêmica.</p>
+              </>
+            ) : (
+              <strong>Prévia aprovada pelo coordenador de estágio. Agora:</strong>
+            )}
+            <ol className="small">
+              <li>Baixe a declaração e imprima no papel timbrado de quem assina.</li>
+              <li>Colha as assinaturas e rubricas, o carimbo e o reconhecimento de firma.</li>
+              <li>Autentique em cartório as cópias que pedem autenticação.</li>
+              <li>
+                <strong>Protocole tudo na Secretaria Acadêmica</strong> (obrigatório). Anexar aqui os digitalizados é
+                opcional.
+              </li>
+            </ol>
+          </div>
+        )}
+        {status === 'cancelled' && record?.cancel_reason && (
+          <div className="notice" role="status">
+            <strong>Processo encerrado pela coordenação de estágio, sem parecer de equivalência.</strong>
+            <p>
+              Motivo: {CANCEL_REASON_LABEL[record.cancel_reason]}
+              {record.cancel_note && <> — {record.cancel_note}</>}
+            </p>
+          </div>
+        )}
+        {status === 'received' && (
+          <p className="notice">
+            O coordenador de estágio recebeu os seus documentos em {fmtDate(record!.received_on!)} e está fazendo a análise
+            final.
+          </p>
+        )}
         {(status === 'decided' || status === 'signed') && record?.decision && (
           <div className={record.decision === 'not_equivalent' ? 'notice' : 'success'} role="status">
             <strong>Decisão do coordenador de estágio: {DECISION_LABEL[record.decision]}</strong>
@@ -127,7 +167,7 @@ function EquivalenceFormView(props: { caseId: string; caseStatus: string; record
             {record.decision === 'not_equivalent' && record.decision_reason && <p>Motivo: {record.decision_reason}</p>}
             {status === 'decided' && (
               <p className="small">
-                Baixe a ficha, assine e entregue na Secretaria Acadêmica com os documentos originais: o coordenador de curso
+                Baixe a ficha, assine e entregue na Secretaria Acadêmica: o coordenador de curso
                 assina a ficha e o processo é encerrado quando a coordenação de estágio registrar a entrega.
               </p>
             )}
@@ -256,7 +296,7 @@ function EquivalenceFormView(props: { caseId: string; caseStatus: string; record
         {editable && record && (
           <>
             <button type="button" className="secondary" onClick={() => declaration.mutate()} disabled={!declarationReady || declaration.isPending}>
-              {declaration.isPending ? 'Gerando…' : '1. Baixar a declaração para assinar (.docx)'}
+              {declaration.isPending ? 'Gerando…' : '1. Conferir a declaração gerada (.docx)'}
             </button>
             {!declarationReady && (
               <p className="muted small">
@@ -264,7 +304,18 @@ function EquivalenceFormView(props: { caseId: string; caseStatus: string; record
               </p>
             )}
             {declaration.error && <p role="alert" className="error">{declaration.error.message}</p>}
-            <p className="muted small">2. Anexe abaixo a declaração assinada e os demais documentos.</p>
+            <p className="muted small">
+              2. Anexe abaixo as cópias simples dos documentos do vínculo. Não precisa assinar nem autenticar ainda: isso é
+              depois da prévia aprovada.
+            </p>
+          </>
+        )}
+        {(status === 'pre_approved' || status === 'returned') && (
+          <>
+            <button type="button" className="primary" onClick={() => declaration.mutate()} disabled={declaration.isPending}>
+              {declaration.isPending ? 'Gerando…' : 'Baixar a declaração para imprimir e assinar (.docx)'}
+            </button>
+            {declaration.error && <p role="alert" className="error">{declaration.error.message}</p>}
           </>
         )}
         {editable && missing.length > 0 && (
@@ -282,10 +333,10 @@ function EquivalenceFormView(props: { caseId: string; caseStatus: string; record
             {isDirty ? (
               <p className="notice small">Salve o rascunho antes de enviar.</p>
             ) : (
-              <p className="success small">Tudo pronto. Confira o espelho da ficha e envie para análise.</p>
+              <p className="success small">Tudo pronto. Confira o espelho da ficha e envie para a pré-análise.</p>
             )}
             <button type="button" className="primary" onClick={() => submit.mutate()} disabled={isDirty || submit.isPending}>
-              {submit.isPending ? 'Enviando…' : '3. Enviar para análise'}
+              {submit.isPending ? 'Enviando…' : '3. Enviar para a pré-análise'}
             </button>
             {submit.error && <p role="alert" className="error">Não foi possível enviar: {submit.error.message}</p>}
           </>
@@ -322,7 +373,7 @@ function EquivalenceFormView(props: { caseId: string; caseStatus: string; record
           canUpload={caseAcceptsDocuments(props.caseStatus)}
           kinds={UPLOADS}
           lockedKinds={editable ? [] : EQ_UPLOAD_KINDS}
-          description="Anexe a declaração assinada e os documentos do seu vínculo (PDF, JPG ou PNG). Os anexos marcam os itens da ficha; depois do envio, só o coordenador libera a troca."
+          description="Antes do envio, anexe as cópias simples dos documentos do seu vínculo (PDF, JPG ou PNG). Com a prévia aprovada, anexar os digitalizados assinados é opcional: o que vale é a entrega na Secretaria. Depois do envio, só o coordenador libera a troca."
         />
       </div>
     </div>

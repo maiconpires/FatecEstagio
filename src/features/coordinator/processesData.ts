@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabaseClient.ts'
 import type { CaseStatus } from '../cases/annex.ts'
+import type { EquivalenceStatus } from '../equivalence/equivalenceDocument.ts'
 import { daysBetween, nextReportSuggestion } from '../reports/reportsData.ts'
 import { amendmentAlert } from '../tceChanges/changesData.ts'
 
@@ -14,7 +15,7 @@ export type CaseProcess = {
   valid_start_date: string | null
   /** RN-TATCE-03: término atualizado por aditivo (Fase 4); sem aditivo vale o do TCE. */
   current_end_date: string | null
-  final_result: 'approved' | 'rejected' | null
+  final_result: 'approved' | 'rejected' | 'cancelled' | null
   /** Página do processo (T061): parecer final e aluno dono (autor dos eventos do aluno). */
   final_reason?: string | null
   student_id?: string
@@ -28,7 +29,7 @@ export type CaseProcess = {
   termination: { status: DocStatus; termination_date?: string | null } | null
   modality: 'conventional' | 'equivalence'
   equivalence: {
-    status: 'draft' | 'submitted' | 'changes_requested' | 'decided' | 'signed'
+    status: EquivalenceStatus
     decision: string | null
     remaining_hours?: number | null
   } | null
@@ -192,10 +193,17 @@ const EQ_DECISION: Record<string, string> = {
 function equivalenceStage(p: CaseProcess): Stage {
   const eq = p.equivalence
   const path = 'equivalencia'
+  if (p.status === 'completed' && p.final_result === 'cancelled') return { label: 'Encerrado sem parecer', who: 'none', path: eq ? path : null }
   if (p.status === 'completed') return { label: `Encerrado — ${EQ_DECISION[eq?.decision ?? ''] ?? 'decidido'}`, who: 'none', path }
   switch (eq?.status) {
     case 'submitted':
-      return { label: 'Equivalência aguardando sua análise', who: 'coordinator', path }
+      return { label: 'Equivalência aguardando sua pré-análise', who: 'coordinator', path }
+    case 'pre_approved':
+      return { label: 'Prévia aprovada — aguardando o protocolo na Secretaria', who: 'student', path }
+    case 'returned':
+      return { label: 'Documentos devolvidos — aguardando novo protocolo', who: 'student', path }
+    case 'received':
+      return { label: 'Documentos recebidos — aguardando seu parecer', who: 'coordinator', path }
     case 'decided':
       return { label: `Aguardando a ficha assinada (${EQ_DECISION[eq.decision ?? ''] ?? 'decidido'})`, who: 'student', path }
     case 'changes_requested':

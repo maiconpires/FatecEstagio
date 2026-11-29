@@ -44,7 +44,7 @@ export function EvaluationPanel({ kase, role }: { kase: CaseSummary; role: 'stud
     <section className="card">
       <h2>Avaliação de desempenho e encerramento</h2>
 
-      {closed && kase.final_result && (
+      {closed && kase.final_result && kase.final_result !== 'cancelled' && (
         <p className={kase.final_result === 'approved' ? 'success' : 'error'}>
           Estágio encerrado — parecer final do coordenador: <strong>{COMPANY_RESULT_LABEL[kase.final_result]}</strong>
           {kase.final_reason && <> · {kase.final_reason}</>}

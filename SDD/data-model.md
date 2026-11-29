@@ -142,7 +142,7 @@ Leitura para qualquer usuário autenticado; escrita só pelo SQL Editor. Curso s
 | current_end_date | date | atualizado por cada TATCE (RN-TATCE-03) — aluno não altera |
 | is_pcd_exception | boolean | RN-TCE-04 |
 | pcd_justification | text | obrigatória quando `is_pcd_exception` (CHECK) |
-| final_result / final_reason / closed_at / closed_by | text / text / timestamptz / uuid | parecer final do coordenador ao encerrar (`close_internship`, RN-AVAL-01); `status = 'completed'` só por essa função, e processo encerrado não muda |
+| final_result / final_reason / closed_at / closed_by | text / text / timestamptz / uuid | parecer final do coordenador ao encerrar (`close_internship`, RN-AVAL-01): `approved` \| `rejected`; na equivalência também `register_equivalence_signed` e `cancel_equivalence` (`cancelled` = encerrado sem parecer, com o motivo em `final_reason`). `status = 'completed'` só por essas funções, e processo encerrado não muda |
 | created_at / updated_at | timestamptz | |
 
 ### `tce_documents`
@@ -296,11 +296,15 @@ o arquivo assinado é um anexo `eq_declaration`).
 | activities | jsonb | lista de textos; 2 a 20 para gerar a declaração |
 | declarant_name | text | quem assina a declaração (responsável ou contador) |
 | student_notes | text | observações da ficha |
-| status | text | `draft` \| `submitted` \| `changes_requested` \| `decided` \| `signed` |
+| status | text | `draft` \| `submitted` (pré-análise) \| `changes_requested` \| `pre_approved` (aguarda protocolo) \| `received` (análise final) \| `returned` (devolutiva, aguarda novo protocolo) \| `decided` \| `signed` \| `cancelled` (encerrado sem parecer) — spec §8, "Equivalência — duas análises" |
+| cancel_reason / cancel_note | text / text | encerramento sem parecer (`cancel_equivalence`): `death` \| `internship_withdrawal` \| `course_withdrawal` \| `other` (nota obrigatória); só com `status = 'cancelled'` |
+| pre_approved_at / pre_approved_by | timestamptz / uuid FK → profiles | prévia aprovada pelo coordenador (zera em `request_changes`) |
+| received_on | date | último recebimento dos documentos protocolados (`register_equivalence_received`) |
+| delivered_kinds | text[] | itens da ficha entregues no papel; pré-marcados no recebimento, gravados a cada marcação (`set_equivalence_delivered`); marcam o X da ficha (antes do recebimento: os anexos) |
 | decision | text | `full_equivalence` \| `partial_equivalence` \| `not_equivalent` (só o coordenador, RN-EQ-01) |
 | remaining_hours | integer | obrigatório só na parcial (RN-EQ-03, informativo) |
 | decision_reason | text | obrigatório só na não equivalente |
-| verification | jsonb | checklist de conferência do coordenador (RN-DVE-02) |
+| verification | jsonb | checklist de conferência do coordenador (RN-DVE-02); cada item é gravado ao marcar (`set_equivalence_verification`, só em `received`/`decided`) e o checklist vai junto no parecer |
 | student_snapshot | jsonb | cópia a cada envio (RN-IMP-08) |
 | submitted_at / review_note / decided_at / decided_by / signed_on / generated_at | | |
 

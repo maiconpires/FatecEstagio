@@ -124,7 +124,7 @@ export function CasePage() {
           canUpload={caseAcceptsDocuments(c.status)}
           kinds={[...EQ_UPLOAD_KINDS, 'other']}
           lockedKinds={['draft', 'changes_requested'].includes(c.equivalence?.status ?? 'draft') ? [] : EQ_UPLOAD_KINDS}
-          description="Anexe a declaração assinada e os documentos do seu vínculo (também pela página do pedido). Depois do envio, só o coordenador libera a troca."
+          description="Anexe as cópias dos documentos do seu vínculo (também pela página do pedido). Depois do envio, só o coordenador libera a troca."
         />
       ) : (
         <CaseDocuments

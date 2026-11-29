@@ -82,7 +82,14 @@ describe('equivalência', () => {
   it('etapas do pedido', () => {
     expect(processStage(eq({}))).toEqual({ label: 'Equivalência em preenchimento', who: 'student', path: null })
     expect(processStage(eq({ equivalence: { status: 'submitted', decision: null } }))).toEqual({
-      label: 'Equivalência aguardando sua análise',
+      label: 'Equivalência aguardando sua pré-análise',
+      who: 'coordinator',
+      path: 'equivalencia',
+    })
+    expect(processStage(eq({ equivalence: { status: 'pre_approved', decision: null } })).who).toBe('student')
+    expect(processStage(eq({ equivalence: { status: 'returned', decision: null } })).who).toBe('student')
+    expect(processStage(eq({ equivalence: { status: 'received', decision: null } }))).toEqual({
+      label: 'Documentos recebidos — aguardando seu parecer',
       who: 'coordinator',
       path: 'equivalencia',
     })
@@ -92,6 +99,10 @@ describe('equivalência', () => {
     expect(stage(eq({ status: 'completed', equivalence: { status: 'signed', decision: 'not_equivalent' } }))).toBe(
       'Encerrado — não equivalente',
     )
+    expect(stage(eq({ status: 'completed', final_result: 'cancelled', equivalence: { status: 'cancelled', decision: null } }))).toBe(
+      'Encerrado sem parecer',
+    )
+    expect(processStage(eq({ status: 'completed', final_result: 'cancelled' }))).toEqual({ label: 'Encerrado sem parecer', who: 'none', path: null })
   })
 })
 

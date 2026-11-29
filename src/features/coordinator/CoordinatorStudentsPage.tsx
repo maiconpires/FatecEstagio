@@ -134,13 +134,15 @@ const QUEUE: { kind: QueueItem['kind']; status: QueueItem['status']; title: stri
   { kind: 'final', status: 'submitted', title: 'Relatórios finais aguardando sua análise' },
   { kind: 'amendment', status: 'submitted', title: 'Termos aditivos aguardando sua análise' },
   { kind: 'termination', status: 'submitted', title: 'Rescisões aguardando sua análise' },
-  { kind: 'equivalence', status: 'submitted', title: 'Pedidos de equivalência aguardando sua análise' },
+  { kind: 'equivalence', status: 'submitted', title: 'Pedidos de equivalência aguardando sua pré-análise' },
+  { kind: 'equivalence', status: 'received', title: 'Equivalências com os documentos recebidos — aguardando seu parecer' },
   { kind: 'tce', status: 'approved', title: 'TCEs aprovados — aguardando a entrega do TCE assinado' },
   { kind: 'pae', status: 'approved', title: 'PAEs aprovados — aguardando a entrega do PAE assinado' },
   { kind: 'final', status: 'approved', title: 'Relatórios finais aprovados — aguardando avaliação e encerramento' },
   { kind: 'amendment', status: 'approved', title: 'Termos aditivos aprovados — aguardando a entrega do aditivo assinado' },
   { kind: 'termination', status: 'approved', title: 'Rescisões aprovadas — aguardando a entrega da rescisão assinada' },
-  { kind: 'equivalence', status: 'decided', title: 'Equivalências decididas — aguardando a ficha assinada' },
+  { kind: 'equivalence', status: 'pre_approved', title: 'Equivalências com a prévia aprovada — aguardando o protocolo na Secretaria' },
+  { kind: 'equivalence', status: 'decided', title: 'Equivalências com parecer — aguardando a ficha assinada' },
   { kind: 'tce', status: 'changes_requested', title: 'TCEs com o aluno para correção' },
   { kind: 'pae', status: 'changes_requested', title: 'PAEs com o aluno para correção' },
   { kind: 'report', status: 'changes_requested', title: 'Relatórios parciais com o aluno para correção' },
@@ -148,6 +150,7 @@ const QUEUE: { kind: QueueItem['kind']; status: QueueItem['status']; title: stri
   { kind: 'amendment', status: 'changes_requested', title: 'Termos aditivos com o aluno para correção' },
   { kind: 'termination', status: 'changes_requested', title: 'Rescisões com o aluno para correção' },
   { kind: 'equivalence', status: 'changes_requested', title: 'Pedidos de equivalência com o aluno para correção' },
+  { kind: 'equivalence', status: 'returned', title: 'Equivalências devolvidas — aguardando novo protocolo' },
 ]
 
 /** T016/T017/T031: fila de documentos do curso por situação (por processo e prazo: CoordinatorProcessesPage, T019). */
