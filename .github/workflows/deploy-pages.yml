@@ -1,8 +1,8 @@
 name: Deploy GitHub Pages
 
+# Só manual por enquanto: o sistema ainda é validado localmente (deploy no Pages pendente, T004).
+# Para voltar a publicar a cada push, restaure o gatilho `push: branches: [main]`.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

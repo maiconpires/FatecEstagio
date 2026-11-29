@@ -22,7 +22,7 @@ Node.js LTS instalado em `C:\Program Files\nodejs` (no Git Bash pode ser preciso
 
 Variáveis: copie `.env.example` para `.env.local` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). No deploy elas vêm de *Actions variables* do repositório (`vars.VITE_SUPABASE_*`). Sem elas o app sobe, mas a tela de login avisa que falta configuração.
 
-Deploy: `.github/workflows/deploy-pages.yml` roda lint + build e publica `dist/` via GitHub Pages (Actions) a cada push em `main`. Exige em Settings → Pages a fonte "GitHub Actions". `vite.config.ts` usa `base: './'` (caminhos relativos), combinado com `HashRouter`. Roteamento usa o pacote `react-router` (não `react-router-dom`).
+Deploy: `.github/workflows/deploy-pages.yml` roda lint + build e publica `dist/` via GitHub Pages (Actions); por ora só roda manualmente (`workflow_dispatch`), não a cada push em `main`, porque o sistema ainda é validado localmente. Exige em Settings → Pages a fonte "GitHub Actions". `vite.config.ts` usa `base: './'` (caminhos relativos), combinado com `HashRouter`. Roteamento usa o pacote `react-router` (não `react-router-dom`).
 
 ## Especificação (SDD) — fonte da verdade
 
