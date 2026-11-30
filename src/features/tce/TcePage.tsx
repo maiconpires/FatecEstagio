@@ -439,8 +439,10 @@ export function TcePage() {
             )}
             {status === 'approved' && (
               <p className="muted small">
-                Imprima em 3 vias, colha as assinaturas (você, a concedente e a Fatec), os carimbos e os reconhecimentos
-                de firma exigidos, e entregue na Secretaria Acadêmica em até 5 dias úteis (RN-TCE-06).
+                Imprima 3 vias, assine e rubrique as páginas (menos a das assinaturas), colha a assinatura e o carimbo
+                da empresa e a rubrica do supervisor, e entregue na Secretaria Acadêmica com o PAE e a cópia da
+                apólice.{' '}
+                <Link to={`/aluno/processos/${caseId}`}>Veja o passo a passo na página do processo</Link>.
               </p>
             )}
           </>

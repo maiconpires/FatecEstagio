@@ -795,5 +795,33 @@ Confirmado com a coordenação (migração `20261130010000_equivalence_two_stage
   auxílio-transporte, e a tela do TCE avisa o aluno disso. O valor só aparece na
   cláusula de correção de erro material do TATCE, que já o prevê.
 
+### Entrega do TCE e do PAE em papel (2026-11-30)
+
+- A página do processo mostra ao aluno um passo a passo enquanto o TCE ou o PAE está
+  aprovado para impressão: 3 vias de cada (PAE em papel timbrado da empresa) e 1 cópia
+  da apólice; assinaturas do aluno, do representante legal (TCE) e do supervisor (PAE)
+  com carimbos; entrega na Secretaria Acadêmica.
+- **Rubricas**: aluno e supervisor de estágio rubricam todas as páginas do TCE e do PAE,
+  exceto a página de assinaturas.
+- **Reconhecimento de firma**: não é exigido no TCE nem no PAE (só na equivalência).
+- **Retirada das vias (revê RN-TCE-06)**: o aluno retira as vias na Secretaria **a
+  partir de** 5 dias úteis após a entrega (não "em até"), para dar prazo ao coordenador.
+- Dúvidas do aluno sobre o processo: procurar o coordenador de estágio.
+- O passo a passo é **ilustrado** (páginas reais do TCE e do PAE com dados fictícios,
+  onde assinar/rubricar/carimbar, calendário dos dias úteis, destino das vias), com
+  animações que respeitam "reduzir movimento".
+
+### Orientações públicas (2026-11-30)
+
+- Guias de instrução ficam em **páginas públicas, sem login** (`#/orientacoes` e
+  `#/orientacoes/<guia>`), para o **coordenador de estágio copiar o link** (botão
+  "Copiar link", visível só para ele) e enviar por WhatsApp, e-mail etc. ao responder
+  dúvidas. Os próximos guias entram no mesmo lugar.
+- Só conteúdo geral: nenhum dado de aluno ou de processo; as imagens usam dados
+  fictícios. Na página do processo, o aluno vê o mesmo guia adaptado à situação dele.
+- O link usa `VITE_PUBLIC_URL` (endereço publicado) ou, sem ela, o endereço aberto no
+  navegador; aberto em `localhost`, o link só funciona naquele computador (a tela avisa).
+  Para os alunos abrirem, o sistema precisa estar publicado (T004).
+
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

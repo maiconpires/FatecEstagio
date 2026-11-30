@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router'
 import { ANNEX_LABEL, CASE_STATUS_LABEL, MODALITY_LABEL, TAX_ID_LABEL, annexFor } from './annex.ts'
 import { useCase } from './casesData.ts'
 import { CaseDocuments } from '../documents/CaseDocuments.tsx'
+import { DeliveryGuide } from '../guides/DeliveryGuide.tsx'
 import { caseAcceptsDocuments } from '../documents/documentsData.ts'
 import { PartialReportsSection } from '../reports/PartialReportsSection.tsx'
 import { TceChangesSection } from '../tceChanges/TceChangesSection.tsx'
@@ -31,6 +32,16 @@ export function CasePage() {
         {c.status === 'terminated_early' && ' (rescisão assinada)'}
         {c.valid_start_date && <> · início válido para a carga horária: {fmtDate(c.valid_start_date)}</>}
       </p>
+
+      {c.modality === 'conventional' && (c.tce?.status === 'approved' || c.pae?.status === 'approved') && (
+        <DeliveryGuide
+          caseId={c.id}
+          tce={c.tce?.status === 'approved'}
+          pae={c.pae?.status === 'approved'}
+          paePending={c.tce?.status === 'approved' && !['approved', 'signed'].includes(c.pae?.status ?? '')}
+          taxIdType={c.tce?.company_tax_id_type}
+        />
+      )}
 
       {c.modality === 'conventional' && (
         <section className="card">

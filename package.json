@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run src",
     "test:db": "node supabase/tests/db.test.mjs",
-    "build:templates": "node scripts/build-templates.mjs"
+    "build:templates": "node scripts/build-templates.mjs",
+    "build:guide-images": "node scripts/build-guide-images.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.9",

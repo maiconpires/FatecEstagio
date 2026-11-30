@@ -390,6 +390,29 @@ td {
   background: var(--surface);
 }
 
+/* Orientações públicas (features/guides). */
+.guide-list {
+  list-style: none;
+  padding: 0;
+}
+
+.guide-list h2 {
+  font-size: 1.1rem;
+}
+
+.copy-link {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.5rem 0 1rem;
+  max-width: 640px;
+}
+
+.copy-link input {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.35rem 0.5rem;
+}
+
 .case-list {
   list-style: none;
   padding: 0;

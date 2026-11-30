@@ -21,6 +21,7 @@ export function Layout() {
           )}
           {profile?.role === 'student' && <NavLink to="/aluno/dados">Meus dados</NavLink>}
           {profile?.role === 'internship_coordinator' && <NavLink to="/coordenador/processos">Processos</NavLink>}
+          <NavLink to="/orientacoes">Orientações</NavLink>
         </nav>
         {session && (
           <div className="user">

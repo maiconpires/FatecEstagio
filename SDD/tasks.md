@@ -264,3 +264,7 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
       impresso (checklist de fidelidade visual e de cláusulas).
 - [ ] T073. Documentar no README do repositório como reativar o projeto Supabase caso
       seja pausado por inatividade (passo a passo para quem for manter o sistema).
+- [x] T074. Orientações públicas (`#/orientacoes`, sem login) com guias ilustrados que o
+      coordenador envia por link ("Copiar link"); primeiro guia: entrega do TCE e do
+      PAE, também mostrado na página do processo do aluno. Imagens dos modelos com dados
+      fictícios via `npm run build:guide-images`.

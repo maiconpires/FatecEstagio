@@ -287,8 +287,9 @@ export function PaePage() {
             )}
             {status === 'approved' && (
               <p className="muted small">
-                Imprima em papel timbrado da concedente, colha os carimbos e as assinaturas e entregue à coordenação junto
-                com o TCE. O período real de execução sai em branco, para preencher à mão.
+                Imprima 3 vias no papel timbrado da empresa, assine e rubrique as páginas (menos a das assinaturas),
+                colha a assinatura, a rubrica e os carimbos do supervisor e entregue na Secretaria Acadêmica junto com o TCE. O período real de execução sai em branco, para
+                preencher à mão. <Link to={`/aluno/processos/${caseId}`}>Veja o passo a passo na página do processo</Link>.
               </p>
             )}
           </>

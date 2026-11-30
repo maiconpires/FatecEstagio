@@ -25,6 +25,7 @@ import { AmendmentReviewPage, TerminationReviewPage } from '../features/tceChang
 import { EquivalencePage } from '../features/equivalence/EquivalencePage.tsx'
 import { EquivalenceReviewPage } from '../features/equivalence/EquivalenceReviewPage.tsx'
 import { RequireRole } from './auth/RequireRole.tsx'
+import { GuideIndexPage, GuidePage } from '../features/guides/GuidePages.tsx'
 
 const queryClient = new QueryClient()
 
@@ -45,6 +46,9 @@ export function App() {
               <Route path="login" element={<LoginPage />} />
               <Route path="primeiro-acesso" element={<SignUpPage />} />
               <Route path="sem-perfil" element={<NoProfilePage />} />
+              {/* Orientações: públicas, sem login, para o coordenador enviar por link. */}
+              <Route path="orientacoes" element={<GuideIndexPage />} />
+              <Route path="orientacoes/:slug" element={<GuidePage />} />
               <Route
                 path="aluno"
                 element={

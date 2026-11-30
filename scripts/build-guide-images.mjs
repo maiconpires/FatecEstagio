@@ -1,0 +1,80 @@
+// Gera as imagens das páginas do TCE e do PAE usadas nos guias ilustrados
+// (src/features/guides/img/*.jpg), a partir dos templates do sistema preenchidos com
+// DADOS FICTÍCIOS. Rode de novo quando os templates mudarem (npm run build:templates).
+//
+// Uso: npm run build:guide-images
+// Requer LibreOffice (soffice) e Python com PyMuPDF (pip install pymupdf).
+// Os destaques dos guias (DeliveryGuide.tsx) usam posições em % da página: se o layout
+// do template mudar, confira as caixas de assinatura.
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import PizZip from 'pizzip'
+import Docxtemplater from 'docxtemplater'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const OUT = join(ROOT, 'src', 'features', 'guides', 'img')
+
+const TCE = {
+  concedente_nome: 'EMPRESA EXEMPLO LTDA', concedente_documento: '11.222.333/0001-44',
+  concedente_endereco: 'RUA DAS FLORES, 100 – CENTRO – MOCOCA/SP', representante_nome: 'CARLA REPRESENTANTE',
+  representante_cargo: 'GERENTE DE RH', representante_cpf: '111.222.333-44', estagiario_nome: 'MARIA EXEMPLO DA SILVA',
+  estagiario_rg: '12.345.678-9', estagiario_endereco: 'AV. BRASIL, 200 – JD. AMÉRICA', estagiario_cidade: 'MOCOCA',
+  curso: 'Análise e Desenvolvimento de Sistemas', horario_inicio: '08h00', horario_fim: '14h00', intervalo_inicio: '11h00',
+  intervalo_fim: '11h15', jornada_ultimo_dia: '6ª feira', horas_semanais: '30 (trinta)', vigencia_inicio: '01/02/2027',
+  vigencia_fim: '31/07/2027', bolsa_valor: '1.200,00', bolsa_extenso: 'mil e duzentos reais', apolice_numero: 'AP-998877',
+  seguradora: 'SEGURADORA EXEMPLO S.A.', local_assinatura: 'Mococa/SP', data_dia: '25', data_mes: 'janeiro', data_ano: '2027',
+  unidade_coordenador_nome: 'NOME DO COORDENADOR DE UNIDADE', unidade_coordenador_cpf: '000.000.000-00',
+  unidade_coordenador_email: 'coordenacao@exemplo.edu.br',
+}
+const PAE = {
+  estagiario_ra: '0000000000000', estagiario_nome: 'MARIA EXEMPLO DA SILVA', curso: 'Análise e Desenvolvimento de Sistemas',
+  semestre: '4º', estagiario_endereco: 'AV. BRASIL, 200', estagiario_bairro: 'JD. AMÉRICA', estagiario_telefone: '(19) 99999-0000',
+  estagiario_cep: '13730-000', estagiario_cidade: 'MOCOCA', estagiario_uf: 'SP', estagiario_email: 'maria@exemplo.com.br',
+  concedente_nome: 'EMPRESA EXEMPLO LTDA', setor_estagio: 'TECNOLOGIA DA INFORMAÇÃO', concedente_endereco: 'RUA DAS FLORES, 100',
+  concedente_bairro: 'CENTRO', concedente_telefone: '(19) 3656-0000', concedente_cep: '13730-001', concedente_cidade: 'MOCOCA',
+  concedente_uf: 'SP', concedente_email: 'contato@exemplo.com.br', concedente_site: 'www.exemplo.com.br',
+  supervisor_nome: 'SUELI SUPERVISORA', supervisor_cargo: 'ANALISTA SÊNIOR', supervisor_telefone: '(19) 3656-0001',
+  supervisor_email: 'sueli@exemplo.com.br', marca_obrigatorio: ' X ', marca_nao_obrigatorio: '   ',
+  periodo_previsto_inicio: '01/02/2027', periodo_previsto_fim: '31/07/2027', bolsa_valor: '1.200,00',
+  bolsa_extenso: 'mil e duzentos reais', periodo_real_inicio: '', periodo_real_fim: '', horario_inicio: '08h00',
+  horario_fim: '14h00', intervalo_inicio: '11h00', intervalo_fim: '11h15', jornada_ultimo_dia: '6ª feira',
+  atividades: [
+    { atividade: 'Levantamento', descricao: 'Entrevistas com usuários', resultado: 'Requisitos', periodo: 'fev/2027' },
+    { atividade: 'Desenvolvimento', descricao: 'Telas do sistema', resultado: 'Protótipo', periodo: 'mar–abr/2027' },
+    { atividade: 'Testes', descricao: 'Testes com usuários', resultado: 'Relatório', periodo: 'mai/2027' },
+    { atividade: 'Implantação', descricao: 'Treinamento', resultado: 'Sistema em uso', periodo: 'jun/2027' },
+  ],
+  data_definicao_plano: '20/01/2027',
+}
+
+const SOFFICE = [
+  'C:/Program Files/LibreOffice/program/soffice.exe',
+  'C:/Program Files (x86)/LibreOffice/program/soffice.exe',
+  '/usr/bin/soffice',
+  '/Applications/LibreOffice.app/Contents/MacOS/soffice',
+].find(existsSync) ?? 'soffice'
+
+const PY = `
+import sys, pymupdf
+src, out, name = sys.argv[1:4]
+for i, p in enumerate(pymupdf.open(src)):
+    pix = p.get_pixmap(dpi=110)
+    open(f'{out}/{name}-{i + 1}.jpg', 'wb').write(pix.tobytes('jpeg', jpg_quality=72))
+`
+
+const tmp = mkdtempSync(join(tmpdir(), 'guide-img-'))
+try {
+  for (const [file, data, name] of [['tce-anexo-b.docx', TCE, 'tce'], ['pae-anexo-a1.docx', PAE, 'pae']]) {
+    const doc = new Docxtemplater(new PizZip(readFileSync(join(ROOT, 'templates', file))), { paragraphLoop: true, linebreaks: true })
+    doc.render(data)
+    writeFileSync(join(tmp, `${name}.docx`), doc.getZip().generate({ type: 'nodebuffer' }))
+    execFileSync(SOFFICE, ['--headless', '--convert-to', 'pdf', '--outdir', tmp, join(tmp, `${name}.docx`)], { stdio: 'ignore' })
+    execFileSync('python', ['-I', '-c', PY, join(tmp, `${name}.pdf`), OUT, name], { stdio: 'inherit' })
+    console.log(`${name}: ok`)
+  }
+} finally {
+  rmSync(tmp, { recursive: true, force: true })
+}

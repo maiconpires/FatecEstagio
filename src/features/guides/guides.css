@@ -1,0 +1,174 @@
+/* Guias ilustrados (DeliveryGuide). Tudo escopado em .guide-ill. */
+.guide-ill {
+  --ok: #1e7b34;
+  --pen: #1d3fb8;
+  --ink: #222;
+  --stamp: #b3122e;
+  --stamp2: #1f4fa0;
+  --warn: #c58a00;
+  border-left: 4px solid var(--accent);
+}
+@media (prefers-color-scheme: dark) {
+  .guide-ill { --ok: #5cc97a; --warn: #e0a82e; }
+}
+.guide-ill > h2 { font-size: 1.3rem; }
+.guide-ill .notice { margin: 0.75rem 0; background: var(--bg); border-radius: 0 6px 6px 0; }
+
+/* trilha de passos */
+.guide-ill .trail { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; padding: 0; margin: 1.25rem 0 0.5rem; }
+.guide-ill .trail a { display: flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.75rem 0.35rem 0.4rem; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--text); text-decoration: none; font-size: 0.9rem; }
+.guide-ill .trail a:hover { border-color: var(--accent); }
+.guide-ill .trail .n { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 0.85rem; }
+
+/* passos */
+.guide-ill .step { border-top: 1px solid var(--border); padding: 1.5rem 0 0.5rem; scroll-margin-top: 1rem; }
+.guide-ill .step-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+.guide-ill .step-head .n { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 800; font-size: 1.2rem; }
+.guide-ill .step-head h3 { margin: 0; font-size: 1.15rem; }
+.guide-ill .step p { margin: 0.4rem 0; }
+.guide-ill .step ul { margin: 0.4rem 0; padding-left: 1.2rem; }
+.guide-ill .step li { margin-bottom: 0.35rem; }
+
+/* cenas */
+.guide-ill .scene { position: relative; margin: 1rem 0; padding: 2.3rem 1rem 1rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+.guide-ill .scene figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 0.6rem; }
+.guide-ill .replay { position: absolute; top: 0.5rem; right: 0.5rem; z-index: 5; font: inherit; font-size: 0.8rem; padding: 0.2rem 0.6rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+.guide-ill .replay:hover { border-color: var(--accent); }
+.guide-ill:not(.motion) .replay { display: none; }
+.guide-ill .doc-title { font-weight: 700; font-size: 0.9rem; margin: 0 0 0.4rem; }
+.guide-ill .crops { display: grid; gap: 1.25rem; }
+
+/* páginas reais e recortes */
+.guide-ill .crop { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+.guide-ill .page { position: relative; display: block; container-type: inline-size; }
+.guide-ill .page img { display: block; width: 100%; height: auto; }
+.guide-ill .zone { position: absolute; border-radius: 6px; }
+.guide-ill .zone.hl { outline: 3px solid var(--accent); outline-offset: 1px; background: rgba(178, 0, 0, 0.06); }
+.guide-ill .zone.fatec { background: repeating-linear-gradient(-45deg, rgba(95, 107, 122, 0.2) 0 6px, rgba(95, 107, 122, 0.07) 6px 12px); outline: 2px dashed #5f6b7a; }
+.guide-ill .tag { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); }
+.guide-ill .tag.top { top: -11px; }
+.guide-ill .tag.inside { top: 6px; }
+.guide-ill .tag.grey { background: #5f6b7a; }
+.guide-ill .sig { position: absolute; overflow: visible; }
+.guide-ill .sig path { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.guide-ill .a-draw path { stroke-dasharray: 1; }
+.guide-ill .sig.blue path { stroke: var(--pen); }
+.guide-ill .sig.black path { stroke: var(--ink); }
+.guide-ill .stamp { position: absolute; display: grid; place-items: center; text-align: center; font: 700 1.05cqw/1.15 'Courier New', monospace; border: 0.25cqw solid currentColor; border-radius: 0.6cqw; padding: 0.4cqw 0.6cqw; transform: rotate(-8deg); opacity: 0.85; mix-blend-mode: multiply; }
+.guide-ill .stamp.red { color: var(--stamp); }
+.guide-ill .stamp.round { color: var(--stamp2); border-radius: 50%; aspect-ratio: 1; padding: 0.8cqw; }
+.guide-ill .letterhead { position: absolute; left: 3%; top: 0.6%; width: 30%; display: flex; align-items: center; gap: 4px; font: 700 10cqw/1.1 system-ui, sans-serif; color: #1f4fa0; }
+.guide-ill .letterhead i { display: block; width: 18cqw; height: 18cqw; border-radius: 4cqw; background: linear-gradient(135deg, #1f4fa0, #4fa3e0); flex: none; }
+
+/* miniaturas (rubricas) */
+.guide-ill .thumbs { display: flex; flex-wrap: wrap; gap: 0.9rem; align-items: flex-start; }
+.guide-ill .thumb { width: 130px; }
+.guide-ill .thumb .page { border: 1px solid var(--border); border-radius: 4px; overflow: hidden; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.guide-ill .thumb p { margin: 0.3rem 0 0; font-size: 0.78rem; text-align: center; color: var(--muted); }
+.guide-ill .thumb.nope .page::after { content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, 0.55); }
+.guide-ill .thumb .badge { position: absolute; z-index: 2; left: 6%; right: 6%; bottom: 6%; font-size: 10px; line-height: 1.2; text-align: center; font-weight: 700; padding: 3px; border-radius: 4px; background: #5f6b7a; color: #fff; }
+.guide-ill .thumb .rub { position: absolute; width: 22%; height: auto; bottom: 2.5%; }
+.guide-ill .thumb .rub.r1 { right: 4%; }
+.guide-ill .thumb .rub.r2 { right: 27%; }
+.guide-ill .thumb.gap { position: relative; margin-left: 0.9rem; }
+.guide-ill .thumb.gap::before { content: ''; position: absolute; left: -0.9rem; top: 0; bottom: 0; border-left: 1px solid var(--border); }
+
+/* passo 1 */
+.guide-ill .print-row { display: grid; grid-template-columns: 240px 1fr; gap: 1.25rem; align-items: center; }
+.guide-ill .what { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; }
+.guide-ill .what > div { text-align: center; }
+.guide-ill .what b { display: block; }
+.guide-ill .what .small { display: block; color: var(--muted); }
+.guide-ill .count { display: inline-block; margin-top: 0.3rem; font-weight: 800; color: var(--accent); }
+.guide-ill .stack-wrap { position: relative; z-index: 0; padding: 0 12px 12px 0; display: inline-block; }
+.guide-ill .stack { position: relative; display: block; width: 92px; margin: 0 auto 6px; }
+.guide-ill .stack .page { border: 1px solid #c9cdd3; background: #fff; }
+.guide-ill .stack::before,
+.guide-ill .stack::after { content: ''; position: absolute; inset: 0; border: 1px solid #c9cdd3; background: #fff; z-index: -1; }
+.guide-ill .stack::before { transform: translate(6px, 6px); }
+.guide-ill .stack::after { transform: translate(12px, 12px); z-index: -2; }
+.guide-ill .policy { display: block; margin: 0 auto 18px; }
+.guide-ill .right-wrong { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1rem; }
+.guide-ill .rw { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.6rem 0.7rem; border-radius: 8px; font-size: 0.9rem; }
+.guide-ill .rw .ico { flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; color: #fff; font-weight: 900; }
+.guide-ill .rw.ok { background: rgba(30, 123, 52, 0.1); }
+.guide-ill .rw.ok .ico { background: var(--ok); }
+.guide-ill .rw.no { background: rgba(178, 0, 0, 0.08); }
+.guide-ill .rw.no .ico { background: var(--accent); }
+
+/* passo 4 */
+.guide-ill .deliver { display: grid; grid-template-columns: 300px 1fr; gap: 1.25rem; align-items: center; }
+.guide-ill .bring { list-style: none; padding: 0; margin: 0; }
+.guide-ill .bring li { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.7rem; margin-bottom: 0.45rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-weight: 600; }
+.guide-ill .bring .box { flex: none; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 5px; background: var(--ok); color: #fff; font-weight: 900; font-size: 0.9rem; }
+
+/* passo 5 */
+.guide-ill .cal { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.35rem; }
+.guide-ill .day { border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.3rem; text-align: center; background: var(--surface); min-height: 86px; }
+.guide-ill .day .wd { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.guide-ill .day .big { font-size: 1.15rem; font-weight: 800; margin: 0.15rem 0; }
+.guide-ill .day .lbl { font-size: 0.7rem; line-height: 1.2; }
+.guide-ill .day.give { background: rgba(197, 138, 0, 0.15); border-color: var(--warn); }
+.guide-ill .day.off { opacity: 0.45; }
+.guide-ill .day.biz { background: rgba(178, 0, 0, 0.08); border-color: var(--accent); }
+.guide-ill .day.go { background: rgba(30, 123, 52, 0.15); border-color: var(--ok); }
+.guide-ill .day.go .big { color: var(--ok); }
+.guide-ill .copies { display: block; max-width: 520px; margin: 0 auto; }
+
+/* passo 6 */
+.guide-ill .mock { display: grid; gap: 0.6rem; }
+.guide-ill .mock-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.7rem 0.9rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.guide-ill .status { position: relative; display: inline-grid; font-weight: 700; }
+.guide-ill .status > span { grid-area: 1 / 1; padding: 0.15rem 0.65rem; border-radius: 999px; white-space: nowrap; text-align: center; }
+.guide-ill .status .before { background: rgba(197, 138, 0, 0.18); color: #7a5600; opacity: 0; }
+.guide-ill .status .after { background: rgba(30, 123, 52, 0.15); color: var(--ok); }
+@media (prefers-color-scheme: dark) {
+  .guide-ill .status .before { color: #f3d48a; }
+}
+
+.guide-ill details { margin-top: 1rem; border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.9rem; background: var(--bg); }
+.guide-ill summary { cursor: pointer; font-weight: 700; }
+.guide-ill dt { margin-top: 0.8rem; font-weight: 700; }
+.guide-ill dd { margin: 0.2rem 0 0; }
+.guide-ill .doubt { margin: 1.25rem 0 0; padding: 0.8rem 1rem; border-radius: 8px; background: var(--bg); border: 2px solid var(--accent); font-weight: 700; text-align: center; }
+
+@media (max-width: 720px) {
+  .guide-ill .print-row,
+  .guide-ill .deliver,
+  .guide-ill .right-wrong { grid-template-columns: 1fr; }
+  .guide-ill .cal { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* ------------------------------------------------ animações
+   Sem .motion (reduzir movimento) tudo fica no estado final. Com .motion, cada cena
+   esconde o início até tocar (.play) e o "Ver de novo" remonta o conteúdo. */
+.guide-ill.motion .scene:not(.play) :is(.a-fade, .a-stamp, .a-sheet, .a-slide, .a-tick) { opacity: 0; }
+.guide-ill.motion .scene:not(.play) .a-draw path { stroke-dashoffset: 1; }
+.guide-ill.motion .scene:not(.play) .a-day { background: var(--surface); border-color: var(--border); }
+.guide-ill.motion .scene:not(.play) .status .after { opacity: 0; }
+.guide-ill.motion .scene:not(.play) .status .before { opacity: 1; }
+.guide-ill .a-fly { transform: translate(var(--x), var(--y)); }
+.guide-ill.motion .scene:not(.play) .a-fly { transform: none; }
+
+.guide-ill.motion .play .a-draw path { animation: gi-draw 1.4s ease-in-out both; animation-delay: var(--d, 0s); }
+.guide-ill.motion .play .a-fade { animation: gi-fade 0.5s ease both; animation-delay: var(--d, 0s); }
+.guide-ill.motion .play .a-stamp { animation: gi-stamp 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both; animation-delay: var(--d, 0s); }
+.guide-ill.motion .play .a-sheet { animation: gi-sheet 0.9s ease-out both; animation-delay: var(--d, 0s); }
+.guide-ill.motion .play .a-slide { animation: gi-slide 0.9s ease-out both; animation-delay: var(--d, 0s); }
+.guide-ill.motion .play .a-tick { animation: gi-tick 0.35s ease both; animation-delay: var(--d, 0s); }
+.guide-ill.motion .play .a-fly { animation: gi-fly 1s ease-in-out both; animation-delay: var(--d, 0s); }
+.guide-ill.motion .play .a-day { animation: gi-day 0.35s ease both; animation-delay: var(--d, 0s); }
+.guide-ill.motion .play .zone.hl { animation: gi-pulse 1.2s ease 3; }
+.guide-ill.motion .play .status .before { animation: gi-out 0.4s ease both; animation-delay: var(--d, 1.6s); }
+.guide-ill.motion .play .status .after { animation: gi-fade 0.4s ease both; animation-delay: var(--d, 1.6s); }
+
+@keyframes gi-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes gi-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes gi-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes gi-stamp { 0% { opacity: 0; transform: scale(1.9) rotate(-8deg); } 100% { opacity: 0.85; transform: scale(1) rotate(-8deg); } }
+@keyframes gi-sheet { from { transform: translate(0, -64px); } }
+@keyframes gi-slide { from { opacity: 0; transform: translateX(-120px); } to { opacity: 1; transform: none; } }
+@keyframes gi-tick { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+@keyframes gi-fly { from { transform: translate(0, 0); } to { transform: translate(var(--x), var(--y)); } }
+@keyframes gi-day { from { background: var(--surface); border-color: var(--border); } }
+@keyframes gi-pulse { 0%, 100% { outline-color: var(--accent); } 50% { outline-color: rgba(178, 0, 0, 0.25); } }
