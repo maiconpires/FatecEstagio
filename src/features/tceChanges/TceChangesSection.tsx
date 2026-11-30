@@ -48,7 +48,7 @@ export function TceChangesSection({ kase }: { kase: CaseSummary }) {
                 Termo aditivo nº {a.sequence}
                 {a.new_end_date && ` — até ${fmtDate(a.new_end_date)}`}
               </Link>{' '}
-              <span className="muted small">({CHANGE_STATUS_LABEL[a.status]})</span>
+              · <strong>{CHANGE_STATUS_LABEL[a.status]}</strong>
             </li>
           ))}
         </ul>
@@ -58,7 +58,7 @@ export function TceChangesSection({ kase }: { kase: CaseSummary }) {
           <Link to={`/aluno/processos/${kase.id}/rescisao`}>
             Rescisão{t.termination_date && ` a partir de ${fmtDate(t.termination_date)}`}
           </Link>{' '}
-          <span className="muted small">({CHANGE_STATUS_LABEL[t.status]})</span>
+          · <strong>{CHANGE_STATUS_LABEL[t.status]}</strong>
         </p>
       )}
 

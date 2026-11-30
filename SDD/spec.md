@@ -787,5 +787,13 @@ Confirmado com a coordenação (migração `20261130010000_equivalence_two_stage
   vai a "Encerrado sem parecer" (`cancelled`), o processo a Encerrado com
   `final_result = cancelled` e motivo, e não é reaberto.
 
+### Auxílio-transporte no TCE (2026-11-30)
+
+- Os Anexos A e B só têm campo para o valor da bolsa; a cláusula IV cita o
+  auxílio-transporte sem valor ("e auxílio transporte, conforme acordado entre as
+  partes"). Decidido manter o modelo oficial: o TCE **não** tem campo de valor de
+  auxílio-transporte, e a tela do TCE avisa o aluno disso. O valor só aparece na
+  cláusula de correção de erro material do TATCE, que já o prevê.
+
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

@@ -53,7 +53,9 @@ export function CasePage() {
                 <dt>Concedente</dt>
                 <dd>{TAX_ID_LABEL[c.tce.company_tax_id_type]}</dd>
                 <dt>Situação</dt>
-                <dd>{TCE_STATUS_LABEL[c.tce.status as TceStatus]}</dd>
+                <dd>
+                  <strong>{TCE_STATUS_LABEL[c.tce.status as TceStatus]}</strong>
+                </dd>
               </>
             )}
           </dl>

@@ -112,10 +112,17 @@ export function TcePage() {
   const taxMask = values.tax_id_type === 'cnpj' ? maskCnpj : values.tax_id_type === 'cpf' ? maskCpf : (v: string) => v
   const daily = dailyMinutes(values)
   const err = (k: keyof TceForm) => errors[k] && <span className="error">{errors[k]?.message}</span>
+  // O PAE abre depois do TCE salvo (mesma regra da página do processo).
+  const toCase = <Link to={`/aluno/processos/${caseId}`}>← Voltar ao processo</Link>
+  const toPae = tce.data && <Link to={`/aluno/processos/${caseId}/pae`}>Ir para o PAE →</Link>
 
   return (
     <div className="tce-layout">
       <form className="form" onSubmit={handleSubmit((f) => save.mutate(f))}>
+        <nav className="page-nav" aria-label="Navegação do processo">
+          {toCase}
+          {toPae}
+        </nav>
         <h1>Termo de Compromisso de Estágio</h1>
         {annex && <p className="muted">{ANNEX_LABEL[annex]}</p>}
         {status === 'changes_requested' && tce.data?.review_note && (
@@ -310,6 +317,12 @@ export function TcePage() {
               </label>
             )}
           </div>
+          {paid && (
+            <p className="muted small">
+              O modelo oficial não traz valor de auxílio-transporte: o TCE sai com “e auxílio transporte, conforme
+              acordado entre as partes”.
+            </p>
+          )}
           <p className="muted small">Até 2 anos na mesma concedente, exceto estagiário com deficiência (RN-TCE-04).</p>
           <div className="row">
             <label className="grow">
@@ -335,7 +348,8 @@ export function TcePage() {
               {save.isPending ? 'Salvando…' : 'Salvar rascunho'}
             </button>
           )}
-          <Link to={`/aluno/processos/${caseId}`}>Voltar ao processo</Link>
+          {toCase}
+          {toPae}
         </div>
       </form>
 

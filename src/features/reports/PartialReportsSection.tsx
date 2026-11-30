@@ -38,7 +38,7 @@ export function PartialReportsSection({ kase }: { kase: CaseSummary }) {
                 Relatório parcial nº {i + 1}
                 {r.period_start && r.period_end && ` — ${fmtDate(r.period_start)} a ${fmtDate(r.period_end)}`}
               </Link>{' '}
-              <span className="muted small">({REPORT_STATUS_LABEL[r.status]})</span>
+              · <strong>{REPORT_STATUS_LABEL[r.status]}</strong>
             </li>
           ))}
         </ul>
