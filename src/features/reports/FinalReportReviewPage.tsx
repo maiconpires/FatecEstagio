@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { DocxMirror } from '../../lib/docgen/DocxMirror.tsx'
-import { fmtDate } from '../tce/tceData.ts'
+import { fmtDate, todayIso } from '../tce/tceData.ts'
 import { useCase } from '../cases/casesData.ts'
 import { CaseDocuments } from '../documents/CaseDocuments.tsx'
 import { caseAcceptsDocuments } from '../documents/documentsData.ts'
@@ -13,6 +13,7 @@ import {
   buildFinalReportBlob,
   downloadFinalReport,
   fetchFinalReportData,
+  registerFinalReportSigned,
   reviewFinalReport,
   useFinalReport,
 } from './finalReportsData.ts'
@@ -26,6 +27,7 @@ export function FinalReportReviewPage() {
   const caseClosed = ['completed', 'terminated_early'].includes(kase.data?.status ?? '')
   const queryClient = useQueryClient()
   const [reason, setReason] = useState('')
+  const [signedOn, setSignedOn] = useState(todayIso())
   const r = report.data
   const info = useQuery({
     queryKey: ['final-mirror', r?.id, r?.updated_at],
@@ -46,14 +48,15 @@ export function FinalReportReviewPage() {
       refresh()
     },
   })
+  const sign = useMutation({ mutationFn: () => registerFinalReportSigned(r!.id, signedOn), onSuccess: refresh })
   const download = useMutation({ mutationFn: () => downloadFinalReport(r!.id), onSettled: refresh })
 
   if (report.isPending) return <p>Carregando…</p>
   if (report.error) return <p role="alert" className="error">Não foi possível carregar o relatório.</p>
   if (!r) return <p>Este processo ainda não tem relatório final.</p>
 
-  const busy = approve.isPending || requestChanges.isPending
-  const actionError = approve.error ?? requestChanges.error
+  const busy = approve.isPending || requestChanges.isPending || sign.isPending
+  const actionError = approve.error ?? requestChanges.error ?? sign.error
   const warning = info.data ? hoursWarning(r.total_hours, info.data.hours_check) : null
   const early = info.data && r.period_end ? daysBetween(r.period_end, info.data.tce_end_date) : 0
 
@@ -96,6 +99,7 @@ export function FinalReportReviewPage() {
           </p>
           {r.submitted_at && <p className="small">Enviado em {fmtDate(r.submitted_at)}</p>}
           {r.approved_at && <p className="small">Aprovado em {fmtDate(r.approved_at)}</p>}
+          {r.signed_on && <p className="small">Assinado em {fmtDate(r.signed_on)}</p>}
           {info.data?.rf01.short_internship && <p className="muted small">Estágio de até 6 meses: dispensa relatório parcial.</p>}
           {warning && <p className="notice small">RN-RF-02: {warning}</p>}
           {r.status === 'changes_requested' && r.review_note && (
@@ -127,8 +131,30 @@ export function FinalReportReviewPage() {
               </button>
             </form>
           )}
+          {!caseClosed && r.status === 'approved' && (
+            <form
+              className="form"
+              onSubmit={(e) => {
+                e.preventDefault()
+                sign.mutate()
+              }}
+            >
+              <label>
+                Relatório final assinado entregue — data da entrega
+                <input type="date" value={signedOn} max={todayIso()} onChange={(e) => setSignedOn(e.target.value)} />
+              </label>
+              <button type="submit" disabled={busy || !signedOn}>
+                {sign.isPending ? 'Registrando…' : 'Registrar relatório final assinado'}
+              </button>
+              <p className="muted small">
+                Confira antes: relatório encadernado, rubricado em todas as folhas pelo aluno e pelo supervisor, e a
+                avaliação de desempenho (solta) em papel timbrado, assinada e carimbada pela empresa. O estágio só pode ser
+                encerrado depois deste registro. Depois de assinado, o relatório final não é mais reaberto.
+              </p>
+            </form>
+          )}
           {actionError && <p role="alert" className="error">{actionError.message}</p>}
-          {r.status === 'approved' && (
+          {(r.status === 'approved' || r.status === 'signed') && (
             <>
               <button type="button" className="secondary" onClick={() => download.mutate()} disabled={download.isPending}>
                 {download.isPending ? 'Gerando…' : 'Baixar o .docx'}

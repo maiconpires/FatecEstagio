@@ -264,7 +264,8 @@ Rascunho nunca enviado pode ser apagado pelo aluno (libera o período).
 | company_history / main_products / company_objectives / company_mission / economic_sector / area_functions / related_courses / equipment / activities_description / suggestions / conclusion | text | seções do modelo oficial (obrigatórias) |
 | other_descriptions | text | opcional |
 | org_chart_document_id | uuid FK → documents (`kind = 'org_chart'`, JPG/PNG do processo) | imagem inserida no documento; não pode ser apagada com o relatório enviado/aprovado (`document_locked`) |
-| status / student_snapshot / submitted_at / review_note / approved_at / approved_by / generated_at | — | como nos demais documentos |
+| status / student_snapshot / submitted_at / review_note / approved_at / approved_by / generated_at | — | como nos demais documentos; `status` inclui `signed` (migração `20261202010000`) |
+| signed_on | date | data da entrega do relatório assinado, registrada por `register_final_report_signed`; o encerramento exige `status = 'signed'` |
 
 Departamento e supervisor vêm do PAE aprovado; concedente, da cópia do TCE.
 

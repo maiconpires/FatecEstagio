@@ -643,6 +643,21 @@ ok((await as(u2, `select count(*)::int n from public.final_reports`)).rows[0].n 
 
 console.log('\n# avaliação da empresa e encerramento (T035)')
 // caseA: relatório final f1 aprovado, relatório parcial r1 aprovado.
+// Relatório final assinado, entregue em papel (spec §8, 2026-12-02): o encerramento o exige.
+const fsq = `select public.register_final_report_signed($1, ${spToday}) r`
+ok(/relatório final assinado/.test(await asFails(coord, `select public.close_internship($1, 'approved')`, [caseA.id])), 'encerrar exige o relatório final assinado')
+ok(await asFails(u1, fsq, [f1]) !== null, 'aluno não registra o relatório final assinado')
+ok(/futura/.test(await asFails(coord, `select public.register_final_report_signed($1, ${spToday} + 1)`, [f1])), 'assinatura do final com data futura é recusada')
+ok(/anterior à aprovação/.test(await asFails(coord, `select public.register_final_report_signed($1, ${spToday} - 1)`, [f1])), 'assinatura do final antes da aprovação é recusada')
+await as(coord, fsq, [f1])
+const fSig = (await as(u1, `select status, signed_on from public.final_reports where id = $1`, [f1])).rows[0]
+ok(fSig.status === 'signed' && fSig.signed_on, 'coordenador registra o relatório final assinado')
+ok(/aprovado pode ser registrado/.test(await asFails(coord, fsq, [f1])), 'só relatório final aprovado é registrado como assinado')
+ok(/em análise ou aprovado/.test(await asFails(coord, `select public.review_final_report($1, 'request_changes', 'x')`, [f1])), 'relatório final assinado não é reaberto')
+ok(/assinado/.test(await asFails(u1, `update public.final_reports set conclusion = 'x' where id = $1`, [f1])), 'relatório final assinado não é alterado')
+ok((await as(u1, `select public.generate_final_report($1) r`, [f1])).rows[0].r.status === 'signed', 'relatório final assinado pode ser reimpresso')
+ok((await as(u1, `select to_status from public.review_events where subject_id = $1 order by created_at desc, id desc limit 1`, [f1])).rows[0].to_status === 'signed',
+  'assinatura do relatório final vai para o histórico')
 const evalSql = `select public.register_company_evaluation($1, $2, ${spToday}, $3)`
 ok(await asFails(u1, evalSql, [caseA.id, 'approved', null]) !== null, 'aluno não registra a avaliação da empresa')
 ok(/futura/.test(await asFails(coord, `select public.register_company_evaluation($1, 'approved', ${spToday} + 1)`, [caseA.id])), 'data futura é recusada')
@@ -678,10 +693,10 @@ ok(/andamento/.test(await asFails(coord, evalSql, [caseA.id, 'rejected', null]))
 ok(await asFails(u1, ...insDoc(docPath(caseA.id), caseA.id)) !== null, 'processo encerrado não recebe anexos')
 
 // caseA está encerrado: nenhum documento muda, mas reimprimir continua possível.
-ok(/Processo encerrado/.test(await asFails(coord, `select public.review_final_report($1, 'request_changes', 'x')`, [f1])), 'encerrado: relatório final não é reaberto')
+ok(/Processo encerrado|em análise ou aprovado/.test(await asFails(coord, `select public.review_final_report($1, 'request_changes', 'x')`, [f1])), 'encerrado: relatório final não é reaberto')
 ok(/Processo encerrado|em análise ou aprovado/.test(await asFails(coord, `select public.review_pae($1, 'request_changes', 'x')`, [caseA.id])), 'encerrado: PAE não é reaberto')
 ok(/Processo encerrado|em análise ou aprovado/.test(await asFails(coord, rq('review_partial_report', 3), [r1, 'request_changes', 'x'])), 'encerrado: relatório parcial não é reaberto')
-ok((await as(u1, `select public.generate_final_report($1) r`, [f1])).rows[0].r.status === 'approved', 'encerrado: relatório final pode ser reimpresso')
+ok((await as(u1, `select public.generate_final_report($1) r`, [f1])).rows[0].r.status === 'signed', 'encerrado: relatório final pode ser reimpresso')
 ok((await as(u1, `select public.generate_tce($1) r`, [caseA.id])).rows[0].r.status === 'signed', 'encerrado: TCE pode ser reimpresso')
 ok((await sys(`select valid_start_date from public.internship_cases where id = $1`, [caseA.id])).rows[0].valid_start_date !== null, 'início válido preservado')
 

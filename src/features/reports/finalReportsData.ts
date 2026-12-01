@@ -2,10 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supabase } from '../../lib/supabaseClient.ts'
 import { DOCUMENT_BUCKET, removeDocument, uploadDocument, type CaseDocument } from '../documents/documentsData.ts'
-import { ORG_CHART_PICTURE, buildFinalReportDocument, type FinalReportData } from './finalReportDocument.ts'
+import { ORG_CHART_PICTURE, buildFinalReportDocument, type FinalReportData, type FinalReportStatus } from './finalReportDocument.ts'
 import { fmtDate } from '../tce/tceData.ts'
 import { addDays, maxHoursInPeriod } from './reportsData.ts'
-import type { ReportStatus } from './partialReportDocument.ts'
 
 /** T033/T034: Relatório Final (spec §3.5; decisões em §8, 2026-11-27). */
 const TEXT_COLS = [
@@ -18,7 +17,7 @@ type TextCol = (typeof TEXT_COLS)[number]
 export type FinalReportRecord = {
   id: string
   case_id: string
-  status: ReportStatus
+  status: FinalReportStatus
   student_period: number | null
   period_end: string | null
   total_hours: number | null
@@ -26,10 +25,11 @@ export type FinalReportRecord = {
   review_note: string | null
   submitted_at: string | null
   approved_at: string | null
+  signed_on: string | null
   updated_at: string
 } & Record<TextCol, string | null>
 
-const SELECT = `id, case_id, status, student_period, period_end, total_hours, org_chart_document_id, review_note, submitted_at, approved_at, updated_at, ${TEXT_COLS.join(', ')}`
+const SELECT = `id, case_id, status, student_period, period_end, total_hours, org_chart_document_id, review_note, submitted_at, approved_at, signed_on, updated_at, ${TEXT_COLS.join(', ')}`
 
 /** Relatório final do processo (no máximo um). */
 export function useFinalReport(caseId: string | undefined) {
@@ -214,6 +214,9 @@ export const fetchFinalReportData = async (reportId: string) =>
   (await rpc('final_report_document_data', { p_report: reportId })) as FinalReportData
 
 export const submitFinalReport = (reportId: string) => rpc('submit_final_report', { p_report: reportId })
+
+export const registerFinalReportSigned = (reportId: string, signedOn: string) =>
+  rpc('register_final_report_signed', { p_report: reportId, p_signed_on: signedOn })
 
 export const reviewFinalReport = (reportId: string, decision: 'approve' | 'request_changes', reason?: string) =>
   rpc('review_final_report', { p_report: reportId, p_decision: decision, p_reason: reason ?? null })

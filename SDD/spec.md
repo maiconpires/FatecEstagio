@@ -934,15 +934,39 @@ Respostas da coordenação:
   última página; a empresa assina e carimba no quadro "Empresa"; o "Coordenador de
   estágios — Parecer" fica em branco.
 - O guia (`#/orientacoes/entrega-relatorio-final` e na página do relatório aprovado)
-  segue o padrão dos outros. O último passo é o **encerramento**: o coordenador
-  registra o resultado da avaliação e encerra o estágio com o parecer final
-  (Encerrado). Por ora **não há estado "Assinado"** no relatório final (o encerramento
-  já é o registro da entrega); decidir se passa a ter, pela convenção acima.
+  segue o padrão dos outros. O último passo mostra o relatório "Assinado" e o
+  **encerramento**: o coordenador registra o resultado da avaliação e encerra o estágio
+  com o parecer final (Encerrado).
 - **Encadernação (confirmado em 2026-12-02)**: só o relatório final é encadernado. A
   Avaliação de Desempenho (com o termo de encerramento) **não é encadernada junto**: vai
   solta, acompanhando o relatório na entrega. O guia traz essa ressalva em destaque no
   passo 4 e nas dúvidas comuns.
 - **A confirmar com a coordenação**: quantidade de vias da avaliação (assumida 1).
+
+### Relatório Final assinado e encerramento (2026-12-02)
+
+Decidido com a coordenação (migração `20261202010000_final_report_signed`):
+
+- O Relatório Final segue a **convenção dos documentos assinados em papel** (§8,
+  2026-12-01): depois de "Aprovado para impressão" o estado final é **Assinado**
+  (`signed`), com a data em `signed_on`, registrado só pelo coordenador por
+  `register_final_report_signed(p_report, p_signed_on)` quando o papel chega (relatório
+  encadernado e avaliação de desempenho solta). Data não futura nem anterior à
+  aprovação; sem upload. Assinado não volta para correção, não é alterado e continua
+  podendo ser reimpresso; a avaliação de desempenho passa a ser liberada também com o
+  relatório assinado.
+- **O encerramento exige o relatório final ASSINADO** (revê RN-AVAL-01, que exigia só
+  o aprovado): `close_internship` recusa com "exige o relatório final assinado" até o
+  registro. Continuam exigidos a avaliação da empresa registrada e os parciais
+  aprovados já assinados. A ordem no papel não importa para o sistema: o coordenador
+  pode registrar a avaliação antes ou depois do relatório assinado, mas só encerra com
+  os dois.
+- O **assinado entra nas regras de ordem dos envios** (§8, "horas e ordem dos
+  envios"): com o final enviado, aprovado ou assinado, não se envia nem se reabre
+  relatório parcial, e aditivo e rescisão não cabem.
+- Fila e etapa do processo: o aprovado aparece como "aguardando a entrega do relatório
+  final assinado" (com o aluno); o assinado, como "aguardando avaliação e encerramento"
+  (com o coordenador).
 
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

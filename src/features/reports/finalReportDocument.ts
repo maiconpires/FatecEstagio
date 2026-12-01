@@ -8,10 +8,13 @@ import type { ReportStatus } from './partialReportDocument.ts'
 
 type Text = string | null
 
+/** Mesmo fluxo dos documentos assinados em papel: aprovado → assinado (spec §8, 2026-12-02). */
+export type FinalReportStatus = ReportStatus | 'signed'
+
 export const ORG_CHART_PICTURE = 'Organograma'
 
 export type FinalReportData = {
-  status: ReportStatus
+  status: FinalReportStatus
   period_kind: 'semester' | 'year'
   student: { ra: string; full_name: string; course: Text } | null
   company_name: Text

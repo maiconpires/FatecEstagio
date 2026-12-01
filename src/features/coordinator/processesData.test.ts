@@ -68,8 +68,9 @@ describe('processStage', () => {
   it('relatório final, avaliação e encerramento', () => {
     expect(stage(signed({ final: { status: 'draft' } }))).toBe('Relatório final em preenchimento')
     expect(stage(signed({ final: { status: 'submitted' } }))).toBe('Relatório final aguardando sua análise')
-    expect(stage(signed({ final: { status: 'approved' } }))).toBe('Aguardando a avaliação da empresa')
-    expect(stage(signed({ final: { status: 'approved' }, evaluation: { company_result: 'approved' } }))).toBe(
+    expect(stage(signed({ final: { status: 'approved' } }))).toBe('Aguardando a entrega do relatório final assinado')
+    expect(stage(signed({ final: { status: 'signed' } }))).toBe('Aguardando a avaliação da empresa')
+    expect(stage(signed({ final: { status: 'signed' }, evaluation: { company_result: 'approved' } }))).toBe(
       'Pronto para encerrar',
     )
     expect(stage(signed({ status: 'completed', final_result: 'rejected' }))).toBe('Encerrado — reprovado')

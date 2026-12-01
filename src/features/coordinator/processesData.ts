@@ -174,7 +174,8 @@ export function processStage(p: CaseProcess): Stage {
   const fixingPartial = partial('changes_requested')
   if (fixingPartial) return { label: 'Relatório parcial em correção', who: 'student', path: `relatorios/${fixingPartial.id}` }
   if (final === 'changes_requested') return { label: 'Relatório final em correção', who: 'student', path: 'relatorio-final' }
-  if (final === 'approved') {
+  if (final === 'approved') return { label: 'Aguardando a entrega do relatório final assinado', who: 'student', path: 'relatorio-final' }
+  if (final === 'signed') {
     return p.evaluation
       ? { label: 'Pronto para encerrar', who: 'coordinator', path: 'relatorio-final' }
       : { label: 'Aguardando a avaliação da empresa', who: 'coordinator', path: 'relatorio-final' }

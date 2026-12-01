@@ -35,7 +35,9 @@ export function EvaluationPanel({ kase, role }: { kase: CaseSummary; role: 'stud
   const register = useMutation({ mutationFn: () => registerCompanyEvaluation(kase.id, result, evaluatedOn, note), onSuccess: refresh })
   const close = useMutation({ mutationFn: () => closeInternship(kase.id, decision, reason), onSuccess: refresh })
 
-  const finalApproved = finalReport?.status === 'approved'
+  // Avaliação: com o relatório final aprovado (ou já assinado). Encerrar exige o final ASSINADO (spec §8, 2026-12-02).
+  const finalApproved = finalReport?.status === 'approved' || finalReport?.status === 'signed'
+  const finalSigned = finalReport?.status === 'signed'
   const closed = kase.status === 'completed'
   const ongoing = kase.status === 'active' || kase.status === 'extended'
   const ev = evaluation.data
@@ -115,7 +117,12 @@ export function EvaluationPanel({ kase, role }: { kase: CaseSummary; role: 'stud
             {register.error && <p role="alert" className="error">{register.error.message}</p>}
           </form>
 
-          {ev && (
+          {ev && !finalSigned && (
+            <p className="notice small">
+              Para encerrar o estágio, registre antes o relatório final assinado entregue (na tela do relatório final).
+            </p>
+          )}
+          {ev && finalSigned && (
             <form
               className="form"
               onSubmit={(e) => {

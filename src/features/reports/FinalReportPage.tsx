@@ -169,6 +169,12 @@ function FinalReportView(props: {
         )}
         {status === 'submitted' && <p className="notice">Enviado para análise em {fmtDate(record!.submitted_at!)}.</p>}
         {status === 'approved' && <p className="success">Relatório final aprovado: já pode imprimir. Siga o passo a passo acima.</p>}
+        {status === 'signed' && (
+          <p className="success">
+            Relatório final assinado entregue na Secretaria{record?.signed_on ? ` em ${fmtDate(record.signed_on)}` : ''}. Falta
+            só o coordenador registrar a avaliação e encerrar o estágio.
+          </p>
+        )}
 
         <fieldset disabled={!editable}>
           <legend>Identificação</legend>
@@ -331,17 +337,24 @@ function FinalReportView(props: {
             {submit.error && <p role="alert" className="error">Não foi possível enviar: {submit.error.message}</p>}
           </>
         )}
-        {status === 'approved' && (
+        {(status === 'approved' || status === 'signed') && (
           <>
-            <button type="button" className="primary" onClick={() => download.mutate()} disabled={download.isPending}>
+            <button
+              type="button"
+              className={status === 'approved' ? 'primary' : 'secondary'}
+              onClick={() => download.mutate()}
+              disabled={download.isPending}
+            >
               {download.isPending ? 'Gerando…' : 'Baixar o relatório para imprimir (.docx)'}
             </button>
             {download.error && <p role="alert" className="error">Não foi possível gerar: {download.error.message}</p>}
-            <p className="muted small">
-              Imprima 1 via, rubrique todas as folhas com o supervisor, encaderne e entregue na Secretaria junto com a
-              avaliação de desempenho (passo a passo acima). Os anexos (materiais produzidos no estágio) vão junto, no
-              papel.
-            </p>
+            {status === 'approved' && (
+              <p className="muted small">
+                Imprima 1 via, rubrique todas as folhas com o supervisor, encaderne e entregue na Secretaria junto com a
+                avaliação de desempenho (passo a passo acima). Os anexos (materiais produzidos no estágio) vão junto, no
+                papel.
+              </p>
+            )}
           </>
         )}
         {record && (!editable || (missing.length === 0 && !isDirty)) && (

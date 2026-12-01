@@ -290,3 +290,7 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
       (`FinalReportGuide`; imagens do relatório e da avaliação via
       `npm run build:guide-images`). O estado "Assinado" do relatório final ficou em
       aberto (spec §8, "Entrega do Relatório Final em papel").
+- [x] T080. Relatório Final "Assinado" (`register_final_report_signed`, migração
+      `20261202010000_final_report_signed`) e encerramento do estágio exigindo o
+      relatório final assinado; fila e etapa do processo, tela de análise, painel de
+      encerramento e guia atualizados.

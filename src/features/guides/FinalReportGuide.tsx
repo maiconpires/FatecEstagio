@@ -23,7 +23,8 @@ type Props = {
  * Passo a passo ilustrado da parte no papel depois da aprovação do Relatório Final (spec §8,
  * "Entrega do Relatório Final em papel", 2026-12-02): 1 via encadernada, rubricada em todas as
  * folhas pelo aluno e pelo supervisor, acompanhada da Avaliação de Desempenho (papel timbrado,
- * assinada e carimbada pela empresa, solta: não é encadernada com o relatório); o coordenador registra a avaliação e encerra o estágio.
+ * assinada e carimbada pela empresa, solta: não é encadernada com o relatório); o coordenador registra o relatório
+ * final assinado e a avaliação e encerra o estágio.
  */
 export function FinalReportGuide({ caseId, heading = true }: Props) {
   const motion = useMotion()
@@ -232,13 +233,14 @@ export function FinalReportGuide({ caseId, heading = true }: Props) {
       {/* ---------------------------------------------------------------- 5 */}
       <Step id="f5" n={5} title="Confira no sistema">
         <p>
-          Quando a Fatec receber os papéis, o coordenador registra o resultado da avaliação de desempenho e{' '}
-          <strong>encerra o estágio</strong> com o parecer final. Aí a situação do seu processo muda para “
-          {CASE_STATUS_LABEL.completed}”, e ele não é mais alterado.
+          Quando a Fatec receber os papéis, o coordenador registra o <strong>relatório final como “Assinado”</strong> e o
+          resultado da avaliação de desempenho. Depois disso ele <strong>encerra o estágio</strong> com o parecer final, e a
+          situação do seu processo muda para “{CASE_STATUS_LABEL.completed}”. Daí em diante nada mais é alterado.
         </p>
         <Scene>
           <div className="mock">
-            <StatusRow label="Seu estágio" delay={1.4} before={CASE_STATUS_LABEL.active} after={`${CASE_STATUS_LABEL.completed} ✓`} />
+            <StatusRow label="Relatório final" delay={1.4} />
+            <StatusRow label="Seu estágio" delay={2.4} before={CASE_STATUS_LABEL.active} after={`${CASE_STATUS_LABEL.completed} ✓`} />
           </div>
         </Scene>
       </Step>

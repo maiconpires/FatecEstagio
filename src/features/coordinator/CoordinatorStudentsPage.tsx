@@ -139,7 +139,8 @@ const QUEUE: { kind: QueueItem['kind']; status: QueueItem['status']; title: stri
   { kind: 'tce', status: 'approved', title: 'TCEs aprovados — aguardando a entrega do TCE assinado' },
   { kind: 'pae', status: 'approved', title: 'PAEs aprovados — aguardando a entrega do PAE assinado' },
   { kind: 'report', status: 'approved', title: 'Relatórios parciais aprovados — aguardando a entrega do relatório assinado' },
-  { kind: 'final', status: 'approved', title: 'Relatórios finais aprovados — aguardando avaliação e encerramento' },
+  { kind: 'final', status: 'approved', title: 'Relatórios finais aprovados — aguardando a entrega do relatório assinado' },
+  { kind: 'final', status: 'signed', title: 'Relatórios finais assinados — aguardando avaliação e encerramento' },
   { kind: 'amendment', status: 'approved', title: 'Termos aditivos aprovados — aguardando a entrega do aditivo assinado' },
   { kind: 'termination', status: 'approved', title: 'Rescisões aprovadas — aguardando a entrega da rescisão assinada' },
   { kind: 'equivalence', status: 'pre_approved', title: 'Equivalências com a prévia aprovada — aguardando o protocolo na Secretaria' },
@@ -165,7 +166,7 @@ function DocumentQueue({ names }: { names: Map<string, string> }) {
         <Link to="/coordenador/processos">Ver todos os processos por situação e prazo →</Link>
       </p>
       {QUEUE.map(({ kind, status, title, empty }) => {
-        // Relatório final aprovado só fica na fila até o estágio ser encerrado.
+        // Relatório final aprovado ou assinado só fica na fila até o estágio ser encerrado.
         const items = queue.data.filter(
           (t) => t.kind === kind && t.status === status && !(kind === 'final' && t.case_status === 'completed'),
         )
