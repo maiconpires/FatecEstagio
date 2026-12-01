@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { supabase } from '../../lib/supabaseClient.ts'
 import { DOCUMENT_BUCKET, removeDocument, uploadDocument, type CaseDocument } from '../documents/documentsData.ts'
 import { ORG_CHART_PICTURE, buildFinalReportDocument, type FinalReportData } from './finalReportDocument.ts'
-import { maxHoursInPeriod } from './reportsData.ts'
+import { fmtDate } from '../tce/tceData.ts'
+import { addDays, maxHoursInPeriod } from './reportsData.ts'
 import type { ReportStatus } from './partialReportDocument.ts'
 
 /** T033/T034: Relatório Final (spec §3.5; decisões em §8, 2026-11-27). */
@@ -51,6 +52,47 @@ export type FinalReportContext = {
   tceEnd: string
   weeklyHours: number | null
   periodCount: number
+  /** Relatórios parciais aprovados ou assinados: soma das horas e fim do último (RN-RF-02). */
+  partialHours: number
+  lastPartialEnd: string | null
+}
+
+/**
+ * Teto de horas do relatório final (mesmo cálculo de final_report_hours_limit no banco): o
+ * maior entre o limite do período pelo TCE e (soma dos parciais + o máximo possível depois
+ * do último). Sem o segundo termo o aluno podia ficar sem total válido, porque cada parcial
+ * arredonda as semanas começadas.
+ */
+export function finalHoursLimit(ctx: FinalReportContext, periodEnd: string): number | null {
+  if (!ctx.weeklyHours) return null
+  const cap = maxHoursInPeriod(ctx.weeklyHours, ctx.validStart, periodEnd)
+  const after =
+    ctx.lastPartialEnd && ctx.lastPartialEnd < periodEnd
+      ? maxHoursInPeriod(ctx.weeklyHours, addDays(ctx.lastPartialEnd, 1), periodEnd)
+      : 0
+  return Math.max(cap, ctx.partialHours + after)
+}
+
+/**
+ * Impedimentos do envio (o banco os confere em submit_final_report); não bloqueiam salvar o
+ * rascunho, porque os parciais podem mudar enquanto o aluno preenche.
+ */
+export function finalReportBlockers(
+  f: Pick<FinalReportForm, 'period_end' | 'total_hours'>,
+  ctx: FinalReportContext,
+  pendingPartials: number,
+): string[] {
+  const m: string[] = []
+  if (pendingPartials > 0) {
+    m.push('Há relatório parcial em análise ou em correção: espere a aprovação antes de enviar o relatório final.')
+  }
+  if (f.period_end && ctx.lastPartialEnd && f.period_end < ctx.lastPartialEnd) {
+    m.push(`O término do estágio não pode ser anterior ao fim do último relatório parcial (${fmtDate(ctx.lastPartialEnd)}).`)
+  }
+  if (f.total_hours && Number(f.total_hours) < ctx.partialHours) {
+    m.push(`O total de horas não pode ser menor que a soma dos relatórios parciais aprovados (${ctx.partialHours} h).`)
+  }
+  return m
 }
 
 export function finalReportSchema(ctx: FinalReportContext) {
@@ -68,7 +110,7 @@ export function finalReportSchema(ctx: FinalReportContext) {
       if (v.period_end && v.period_end < ctx.validStart) issue('period_end', 'Antes do início válido do estágio')
       else if (v.period_end && v.period_end > ctx.tceEnd) issue('period_end', 'Passa do fim da vigência do TCE')
       else if (v.period_end && v.total_hours && ctx.weeklyHours) {
-        const max = maxHoursInPeriod(ctx.weeklyHours, ctx.validStart, v.period_end)
+        const max = finalHoursLimit(ctx, v.period_end)!
         if (Number(v.total_hours) > max) issue('total_hours', `No máximo ${max} horas no período (${ctx.weeklyHours} h semanais do TCE)`)
       }
       if (v.total_hours === '0') issue('total_hours', 'Informe o total de horas')

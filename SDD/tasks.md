@@ -280,3 +280,13 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
 - [x] T077. Passo a passo ilustrado da entrega do Termo Aditivo, na página do aditivo
       aprovado e em `#/orientacoes/entrega-termo-aditivo` (`AmendmentGuide`); no
       `tatce.docx`, fecho, data e assinaturas ficam na mesma página.
+- [x] T078. Relatório Final: total de horas não menor que a soma dos parciais (teto
+      ajustado), ordem dos envios, dispensa do parcial pela duração real (migração
+      `20261202000000_final_report_hours`, aplicada à mão no SQL Editor), ícones "?" de
+      ajuda em todos os campos (`finalReportHelp.ts`) e espelho com tabulação
+      (`DocxMirror`, `experimental: true`).
+- [x] T079. Passo a passo ilustrado da entrega do Relatório Final no papel, na página
+      do relatório aprovado e em `#/orientacoes/entrega-relatorio-final`
+      (`FinalReportGuide`; imagens do relatório e da avaliação via
+      `npm run build:guide-images`). O estado "Assinado" do relatório final ficou em
+      aberto (spec §8, "Entrega do Relatório Final em papel").

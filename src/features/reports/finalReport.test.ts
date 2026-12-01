@@ -6,7 +6,15 @@ import PizZip from 'pizzip'
 import { fillTemplate } from '../../lib/docgen/render.ts'
 import { fitEmu, imageSize, replacePicture } from '../../lib/docgen/image.ts'
 import { ORG_CHART_PICTURE, buildFinalReportDocument, hoursWarning, type FinalReportData } from './finalReportDocument.ts'
-import { finalReportMissing, finalReportSchema, toFinalForm, type FinalReportForm } from './finalReportsData.ts'
+import {
+  finalHoursLimit,
+  finalReportBlockers,
+  finalReportMissing,
+  finalReportSchema,
+  toFinalForm,
+  type FinalReportContext,
+  type FinalReportForm,
+} from './finalReportsData.ts'
 
 const TEMPLATE = readFileSync(new URL('../../../templates/relatorio-final.docx', import.meta.url))
 
@@ -39,7 +47,7 @@ const base: FinalReportData = {
   tce_end_date: '2028-01-31',
   org_chart: { storage_path: 'c/x', content_type: 'image/png' },
   rf01: { short_internship: false, has_approved_partial: true },
-  hours_check: { partial_hours: 540, last_partial_end: '2027-06-30', max_total: 1500, max_after_partials: 660 },
+  hours_check: { partial_hours: 540, last_partial_end: '2027-06-30', pending_partials: 0, max_total: 1500, max_after_partials: 660 },
   report: {
     id: 'f1',
     case_id: 'c1',
@@ -112,7 +120,14 @@ describe('buildFinalReportDocument', () => {
 })
 
 describe('formulário e avisos', () => {
-  const ctx = { validStart: '2027-02-01', tceEnd: '2028-01-31', weeklyHours: 30, periodCount: 6 }
+  const ctx: FinalReportContext = {
+    validStart: '2027-02-01',
+    tceEnd: '2028-01-31',
+    weeklyHours: 30,
+    periodCount: 6,
+    partialHours: 0,
+    lastPartialEnd: null,
+  }
   const form: FinalReportForm = { ...toFinalForm(null, 6), period_end: '2027-12-15', total_hours: '1000' }
   const errorsOf = (v: FinalReportForm) => (finalReportSchema(ctx).safeParse(v).error?.issues ?? []).map((i) => `${i.path.join('.')}: ${i.message}`)
 
@@ -132,10 +147,39 @@ describe('formulário e avisos', () => {
     expect(finalReportMissing(form, true)).not.toContain('Outras descrições necessárias')
   })
 
-  it('RN-RF-02: aviso quando o total não bate com os relatórios parciais', () => {
+  it('RN-RF-02: aviso quando o total passa da soma dos parciais mais o máximo depois do último', () => {
     expect(hoursWarning(1000, base.hours_check)).toBeNull()
-    expect(hoursWarning(500, base.hours_check)).toMatch(/menor que a soma dos relatórios parciais aprovados \(540 h\)/)
     expect(hoursWarning(1300, base.hours_check)).toMatch(/passa da soma dos relatórios parciais \(540 h\) mais o máximo possível depois do último \(660 h\)/)
+    // menor que a soma dos parciais é bloqueio (finalReportBlockers), não aviso
+    expect(hoursWarning(500, base.hours_check)).toBeNull()
     expect(hoursWarning(null, base.hours_check)).toBeNull()
+  })
+
+  it('RN-RF-02: o teto não fica abaixo da soma dos parciais (semanas começadas arredondam)', () => {
+    // dois parciais de 8 dias (60 h cada) e o final de 16 dias (3 semanas = 90 h pelo TCE)
+    const c: FinalReportContext = { ...ctx, validStart: '2027-03-01', partialHours: 120, lastPartialEnd: '2027-03-16' }
+    expect(finalHoursLimit(c, '2027-03-16')).toBe(120)
+    // 7 dias depois do último parcial entram mais 30 h: 120 + 30 = 150 (o TCE daria 120)
+    expect(finalHoursLimit(c, '2027-03-23')).toBe(150)
+    expect(finalHoursLimit({ ...c, weeklyHours: null }, '2027-03-23')).toBeNull()
+    expect(finalHoursLimit({ ...ctx, validStart: '2027-03-01' }, '2027-03-16')).toBe(90)
+    const f = { ...toFinalForm(null, 6), period_end: '2027-03-16', total_hours: '120' }
+    expect(finalReportSchema(c).safeParse(f).success).toBe(true)
+    expect(finalReportSchema(c).safeParse({ ...f, total_hours: '121' }).success).toBe(false)
+  })
+
+  it('impedimentos do envio: parcial pendente, término antes do último parcial, total abaixo da soma', () => {
+    const c: FinalReportContext = { ...ctx, partialHours: 540, lastPartialEnd: '2027-06-30' }
+    expect(finalReportBlockers({ period_end: '2027-12-15', total_hours: '1000' }, c, 0)).toEqual([])
+    expect(finalReportBlockers({ period_end: '2027-12-15', total_hours: '540' }, c, 0)).toEqual([])
+    expect(finalReportBlockers({ period_end: '2027-12-15', total_hours: '539' }, c, 0)).toEqual([
+      'O total de horas não pode ser menor que a soma dos relatórios parciais aprovados (540 h).',
+    ])
+    expect(finalReportBlockers({ period_end: '2027-06-29', total_hours: '600' }, c, 0)).toEqual([
+      'O término do estágio não pode ser anterior ao fim do último relatório parcial (30/06/2027).',
+    ])
+    expect(finalReportBlockers({ period_end: '2027-12-15', total_hours: '1000' }, c, 1)[0]).toMatch(/em análise ou em correção/)
+    // rascunho ainda sem datas ou horas: não acusa nada
+    expect(finalReportBlockers({ period_end: '', total_hours: '' }, c, 0)).toEqual([])
   })
 })

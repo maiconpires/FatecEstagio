@@ -55,7 +55,9 @@ function RenderedDocx<T>({ data, buildBlob, label }: { data: T; buildBlob: (data
         const [blob, { renderAsync }] = await Promise.all([build.current(data), import('docx-preview')])
         if (cancelled || !container.current) return
         container.current.replaceChildren()
-        await renderAsync(blob, container.current, undefined, { inWrapper: true, breakPages: true })
+        // experimental: calcula as paradas de tabulação. Sem isso o docx-preview desenha todo tab como um espaço
+        // curto, e linhas de preencher (tab sublinhado, ex.: "Aceite do supervisor: ______") quase somem.
+        await renderAsync(blob, container.current, undefined, { inWrapper: true, breakPages: true, experimental: true })
         setError(null)
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e))

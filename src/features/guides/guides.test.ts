@@ -25,6 +25,7 @@ describe('links das orientações', () => {
     expect(guideBySlug('entrega-tce-pae')?.title).toMatch(/TCE e o PAE/)
     expect(guideBySlug('entrega-relatorio-parcial')?.title).toMatch(/Relatório Parcial/)
     expect(guideBySlug('entrega-termo-aditivo')?.title).toMatch(/Termo Aditivo/)
+    expect(guideBySlug('entrega-relatorio-final')?.title).toMatch(/Relatório Final/)
     expect(guideBySlug('nao-existe')).toBeUndefined()
   })
 })

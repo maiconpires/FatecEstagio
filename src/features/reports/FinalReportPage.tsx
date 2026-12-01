@@ -9,12 +9,16 @@ import { useOwnRoster } from '../student/studentData.ts'
 import { periodLabel, useCase, useCourseRule, type CourseRule } from '../cases/casesData.ts'
 import { fmtDate, todayIso, useTce } from '../tce/tceData.ts'
 import { openDocument, useCaseDocuments } from '../documents/documentsData.ts'
+import { FinalReportGuide } from '../guides/FinalReportGuide.tsx'
+import { HelpTip } from '../../lib/HelpTip.tsx'
 import { hoursWarning } from './finalReportDocument.ts'
-import { REPORT_STATUS_LABEL, isEditableReport } from './reportsData.ts'
+import { FINAL_REPORT_HELP as HELP } from './finalReportHelp.ts'
+import { REPORT_STATUS_LABEL, isEditableReport, usePartialReports } from './reportsData.ts'
 import {
   buildFinalReportBlob,
   downloadFinalReport,
   fetchFinalReportData,
+  finalReportBlockers,
   finalReportMissing,
   finalReportSchema,
   saveFinalReport,
@@ -36,9 +40,10 @@ export function FinalReportPage() {
   const report = useFinalReport(caseId)
   const roster = useOwnRoster(profile?.ra)
   const rule = useCourseRule(roster.isPending ? undefined : (roster.data?.course ?? null))
+  const partials = usePartialReports(caseId)
 
-  if (kase.isPending || tce.isPending || report.isPending || rule.isPending) return <p>Carregando…</p>
-  if (kase.error || tce.error || report.error || rule.error) return <p role="alert" className="error">Não foi possível carregar o relatório.</p>
+  if (kase.isPending || tce.isPending || report.isPending || rule.isPending || partials.isPending) return <p>Carregando…</p>
+  if (kase.error || tce.error || report.error || rule.error || partials.error) return <p role="alert" className="error">Não foi possível carregar o relatório.</p>
   if (!kase.data || !tce.data) return <p>Processo não encontrado.</p>
   if (!kase.data.valid_start_date) {
     return (
@@ -49,13 +54,27 @@ export function FinalReportPage() {
       </>
     )
   }
+  // RN-RF-02: só entram os parciais aprovados ou assinados.
+  const counted = partials.data.filter((r) => r.status === 'approved' || r.status === 'signed')
   const ctx: FinalReportContext = {
     validStart: kase.data.valid_start_date,
     tceEnd: kase.data.current_end_date ?? tce.data.end_date!,
     weeklyHours: tce.data.weekly_hours,
     periodCount: rule.data.period_count,
+    partialHours: counted.reduce((sum, r) => sum + (r.hours_logged ?? 0), 0),
+    lastPartialEnd: counted.reduce<string | null>((last, r) => (r.period_end && (!last || r.period_end > last) ? r.period_end : last), null),
   }
-  return <FinalReportView caseId={caseId!} record={report.data} ctx={ctx} rule={rule.data} defaultPeriod={kase.data.student_period} />
+  const pendingPartials = partials.data.filter((r) => r.status === 'submitted' || r.status === 'changes_requested').length
+  return (
+    <FinalReportView
+      caseId={caseId!}
+      record={report.data}
+      ctx={ctx}
+      rule={rule.data}
+      defaultPeriod={kase.data.student_period}
+      pendingPartials={pendingPartials}
+    />
+  )
 }
 
 function FinalReportView(props: {
@@ -64,6 +83,7 @@ function FinalReportView(props: {
   ctx: FinalReportContext
   rule: CourseRule
   defaultPeriod: number | null
+  pendingPartials: number
 }) {
   const { caseId, record, ctx, rule } = props
   const queryClient = useQueryClient()
@@ -118,19 +138,23 @@ function FinalReportView(props: {
   const ended = !!values.period_end && values.period_end <= today
   const rf01 = info.data?.rf01
   const rf01Blocked = !!info.data && (!info.data.pae_approved || (!rf01!.short_internship && !rf01!.has_approved_partial))
-  const ready = !!record && missing.length === 0 && ended && !rf01Blocked
+  const blockers = finalReportBlockers(values, ctx, props.pendingPartials)
+  const ready = !!record && missing.length === 0 && ended && !rf01Blocked && blockers.length === 0
   const warning = info.data && !isDirty ? hoursWarning(record?.total_hours ?? null, info.data.hours_check) : null
   const err = (msg?: string) => msg && <span className="error">{msg}</span>
-  const area = (name: keyof FinalReportForm, label: string, hint?: string) => (
+  const area = (name: keyof FinalReportForm & keyof typeof HELP, label: string, hint?: string) => (
     <label>
-      {label}
-      {hint && <span className="muted small"> {hint}</span>}
+      <span>
+        {label} <HelpTip topic={HELP[name]} />
+        {hint && <span className="muted small"> {hint}</span>}
+      </span>
       <textarea rows={5} {...register(name)} />
     </label>
   )
 
   return (
     <div className="tce-layout">
+      {status === 'approved' && <FinalReportGuide caseId={caseId} />}
       <form className="form" onSubmit={handleSubmit((f) => save.mutate(f))}>
         <h1>Relatório Final de Estágio</h1>
         <p className="muted">
@@ -144,7 +168,7 @@ function FinalReportView(props: {
           </div>
         )}
         {status === 'submitted' && <p className="notice">Enviado para análise em {fmtDate(record!.submitted_at!)}.</p>}
-        {status === 'approved' && <p className="success">Relatório final aprovado: já pode imprimir.</p>}
+        {status === 'approved' && <p className="success">Relatório final aprovado: já pode imprimir. Siga o passo a passo acima.</p>}
 
         <fieldset disabled={!editable}>
           <legend>Identificação</legend>
@@ -162,18 +186,27 @@ function FinalReportView(props: {
               {err(errors.student_period?.message)}
             </label>
             <label>
-              Término do estágio
+              <span>
+                Término do estágio <HelpTip topic={HELP.period_end} />
+              </span>
               <input type="date" min={ctx.validStart} max={ctx.tceEnd} {...register('period_end')} />
               {err(errors.period_end?.message)}
             </label>
             <label>
-              Total de horas
+              <span>
+                Total de horas <HelpTip topic={HELP.total_hours} />
+              </span>
               <input inputMode="numeric" {...register('total_hours')} />
               {err(errors.total_hours?.message)}
+              {!errors.total_hours && ctx.partialHours > 0 && (
+                <span className="muted small">Os relatórios parciais aprovados somam {ctx.partialHours} h.</span>
+              )}
             </label>
           </div>
           <label>
-            Nome do Coordenador de Curso
+            <span>
+              Nome do Coordenador de Curso <HelpTip topic={HELP.course_coordinator_name} />
+            </span>
             <input {...register('course_coordinator_name')} />
           </label>
         </fieldset>
@@ -195,7 +228,9 @@ function FinalReportView(props: {
         <fieldset disabled={!editable}>
           <legend>Caracterização da área de estágio</legend>
           <div>
-            <span className="label">Organograma da área (imagem JPG ou PNG)</span>
+            <span className="label">
+              Organograma da área (imagem JPG ou PNG) <HelpTip topic={HELP.org_chart} />
+            </span>
             {orgDoc ? (
               <p className="small">
                 {orgDoc.file_name}{' '}
@@ -266,6 +301,13 @@ function FinalReportView(props: {
         )}
         {rf01?.short_internship && <p className="muted small">Estágio de até 6 meses: dispensa o relatório parcial.</p>}
         {warning && <p className="notice small">{warning}</p>}
+        {editable && blockers.length > 0 && (
+          <ul className="error small" role="alert">
+            {blockers.map((b) => (
+              <li key={b}>{b}</li>
+            ))}
+          </ul>
+        )}
         {editable && missing.length > 0 && (
           <>
             <p className="muted small">Falta preencher:</p>
@@ -296,8 +338,9 @@ function FinalReportView(props: {
             </button>
             {download.error && <p role="alert" className="error">Não foi possível gerar: {download.error.message}</p>}
             <p className="muted small">
-              Imprima, rubrique todas as folhas com o supervisor, colha as assinaturas e encaderne antes de entregar. Os
-              anexos (materiais produzidos no estágio) vão junto, no papel.
+              Imprima 1 via, rubrique todas as folhas com o supervisor, encaderne e entregue na Secretaria junto com a
+              avaliação de desempenho (passo a passo acima). Os anexos (materiais produzidos no estágio) vão junto, no
+              papel.
             </p>
           </>
         )}

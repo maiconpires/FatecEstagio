@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router'
 import { useAuth } from '../../app/auth/authContext.ts'
 import { AmendmentGuide } from './AmendmentGuide.tsx'
 import { DeliveryGuide } from './DeliveryGuide.tsx'
+import { FinalReportGuide } from './FinalReportGuide.tsx'
 import { PartialReportGuide } from './PartialReportGuide.tsx'
 import { GUIDES, guideBySlug, guideUrl, isLocalUrl, type Guide } from './guides.ts'
 
@@ -11,6 +12,7 @@ const GUIDE_CONTENT: Record<string, ReactNode> = {
   'entrega-tce-pae': <DeliveryGuide tce pae heading={false} />,
   'entrega-relatorio-parcial': <PartialReportGuide heading={false} />,
   'entrega-termo-aditivo': <AmendmentGuide heading={false} />,
+  'entrega-relatorio-final': <FinalReportGuide heading={false} />,
 }
 
 /** #/orientacoes — lista pública; o coordenador vê o botão de copiar o link de cada guia. */

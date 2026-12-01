@@ -26,6 +26,8 @@ export type FinalReportData = {
   hours_check: {
     partial_hours: number
     last_partial_end: Text
+    /** Parciais ainda em análise ou em correção (impedem o envio do final). */
+    pending_partials: number
     max_total: number | null
     max_after_partials: number
   }
@@ -54,17 +56,15 @@ export type FinalReportData = {
 }
 
 /**
- * RN-RF-02 (aviso, não bloqueia): o total declarado deve ficar entre as horas dos
- * relatórios parciais aprovados e essas horas + o máximo possível depois do último.
+ * RN-RF-02 (aviso, não bloqueia): acima das horas dos parciais aprovados + o máximo possível
+ * depois do último, o total ainda cabe no limite do TCE mas merece conferência. O total menor
+ * que a soma dos parciais é bloqueado no envio (submit_final_report), não é só aviso.
  */
 export function hoursWarning(total: number | null, check: FinalReportData['hours_check']): string | null {
   if (total === null) return null
   const min = check.partial_hours
   const max = check.partial_hours + check.max_after_partials
-  if (total < min) {
-    return `O total (${total} h) é menor que a soma dos relatórios parciais aprovados (${min} h). Confira.`
-  }
-  if (check.partial_hours > 0 && total > max) {
+  if (check.partial_hours > 0 && total >= min && total > max) {
     return `O total (${total} h) passa da soma dos relatórios parciais (${min} h) mais o máximo possível depois do último (${check.max_after_partials} h). Confira.`
   }
   return null

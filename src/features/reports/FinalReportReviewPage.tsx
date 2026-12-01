@@ -7,7 +7,7 @@ import { useCase } from '../cases/casesData.ts'
 import { CaseDocuments } from '../documents/CaseDocuments.tsx'
 import { caseAcceptsDocuments } from '../documents/documentsData.ts'
 import { hoursWarning } from './finalReportDocument.ts'
-import { REPORT_STATUS_LABEL } from './reportsData.ts'
+import { REPORT_STATUS_LABEL, daysBetween } from './reportsData.ts'
 import { EvaluationPanel } from './EvaluationPanel.tsx'
 import {
   buildFinalReportBlob,
@@ -55,6 +55,7 @@ export function FinalReportReviewPage() {
   const busy = approve.isPending || requestChanges.isPending
   const actionError = approve.error ?? requestChanges.error
   const warning = info.data ? hoursWarning(r.total_hours, info.data.hours_check) : null
+  const early = info.data && r.period_end ? daysBetween(r.period_end, info.data.tce_end_date) : 0
 
   return (
     <>
@@ -68,6 +69,12 @@ export function FinalReportReviewPage() {
         <p className="muted">
           Período de {fmtDate(info.data.valid_start_date)} a {fmtDate(r.period_end)} · {r.total_hours} horas declaradas ·{' '}
           {info.data.hours_check.partial_hours} h nos relatórios parciais aprovados
+        </p>
+      )}
+      {early > 0 && info.data && (
+        <p className="notice small">
+          O aluno informa o término {early} dia(s) antes do fim da vigência ({fmtDate(info.data.tce_end_date)}): estágio
+          encerrado por carga horária cumprida, sem rescisão. Confira se as horas fecham a carga exigida.
         </p>
       )}
 

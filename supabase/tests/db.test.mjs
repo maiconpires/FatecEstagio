@@ -592,8 +592,39 @@ ok(fDel.rf01.has_approved_partial === true && fDel.hours_check.partial_hours ===
 ok((await as(u1, `select to_status from public.review_events where subject_id = $1 order by created_at desc, id desc limit 1`, [r1])).rows[0].to_status === 'signed',
   'assinatura vai para o histórico')
 
+// Relatório final: horas e ordem dos envios (spec §8, 2026-12-02).
+const fillPartial = (id) => as(u1, `update public.partial_reports set hiring = 'H', schedule_progress = 'S', preparation = 'P', difficulties = 'D', course_knowledge = 'K', new_tools = 'N', activities = $2::jsonb where id = $1`,
+  [id, JSON.stringify([{ activity: 'A', comment: 'C' }])])
+const setPartial = (id, status) => db.exec(`select set_config('app.report_transition', 'on', false); update public.partial_reports set status = '${status}', approved_at = now() where id = '${id}'; select set_config('app.report_transition', 'off', false);`)
+const rX = (await as(u1, ...insReport(caseA.id, -60, -50, 5))).rows[0].id
+await fillPartial(rX)
+await as(u1, rq('submit_partial_report', 1), [rX])
+ok(/em análise ou em correção/.test(await asFails(u1, fq('submit_final_report'), [f1])), 'relatório parcial em análise impede o envio do final')
+await as(coord, rq('review_partial_report', 3), [rX, 'request_changes', 'Ajustar'])
+ok(/em análise ou em correção/.test(await asFails(u1, fq('submit_final_report'), [f1])), 'relatório parcial em correção impede o envio do final')
+await as(u1, rq('submit_partial_report', 1), [rX])
+await as(coord, rq('review_partial_report', 2), [rX, 'approve'])
+await as(coord, `select public.register_partial_report_signed($1, ${spToday})`, [rX])
+await as(u1, `update public.final_reports set total_hours = 604 where id = $1`, [f1])
+ok(/menor que a soma/.test(await asFails(u1, fq('submit_final_report'), [f1])), 'total de horas menor que a soma dos parciais (605 h) é recusado')
+await as(u1, `update public.final_reports set period_end = ${spToday} - 200, total_hours = 605 where id = $1`, [f1])
+ok(/anterior ao fim do último relatório parcial/.test(await asFails(u1, fq('submit_final_report'), [f1])), 'término antes do fim do último parcial é recusado')
+ok((await as(u1, fq('final_report_document_data'), [f1])).rows[0].r.rf01.short_internship === true, 'dispensa do parcial usa o término informado (até 6 meses)')
+await as(u1, `update public.final_reports set period_end = ${spToday} - 1, total_hours = 900 where id = $1`, [f1])
+ok((await as(u1, fq('final_report_document_data'), [f1])).rows[0].r.rf01.short_internship === false, 'estágio de mais de 6 meses não é dispensado')
+// teto: o maior entre o limite do período pelo TCE e (soma dos parciais + máximo depois do último)
+ok((await sys(`select public.final_report_hours_limit($1, ${spToday} - 200) n`, [caseA.id])).rows[0].n === 605, 'teto não fica abaixo da soma dos parciais (arredondamento de semanas)')
+ok((await sys(`select public.final_report_hours_limit($1, ${spToday} - 1) n`, [caseA.id])).rows[0].n === 1290, 'teto é o limite do período quando maior')
+
 ok(await asFails(u2, fq('submit_final_report'), [f1]) !== null, 'outro aluno não envia')
 await as(u1, fq('submit_final_report'), [f1])
+const rLate = (await as(u1, ...insReport(caseA.id, -40, -30, 5))).rows[0].id
+await fillPartial(rLate)
+ok(/relatório final já foi enviado/.test(await asFails(u1, rq('submit_partial_report', 1), [rLate])), 'com o final enviado não se envia relatório parcial')
+await setPartial(rLate, 'approved')
+ok(/relatório final já foi enviado/.test(await asFails(coord, rq('review_partial_report', 3), [rLate, 'request_changes', 'x'])), 'com o final enviado o parcial aprovado não volta para correção')
+await setPartial(rLate, 'draft')
+await as(u1, `delete from public.partial_reports where id = $1`, [rLate])
 ok((await sys(`select status, student_snapshot ->> 'ra' ra from public.final_reports where id = $1`, [f1])).rows[0].ra === '1', 'envio copia os dados do aluno')
 ok(/em análise/.test(await asFails(u1, `update public.final_reports set conclusion = 'x' where id = $1`, [f1])), 'relatório em análise não é alterado')
 ok((await as(u1, `delete from public.documents where id = $1 returning id`, [orgDoc])).rows.length === 0
@@ -627,11 +658,12 @@ ok(/permission denied|parecer final/.test(await asFails(coord, `update public.in
 ok(await asFails(u1, `select public.close_internship($1, 'approved')`, [caseA.id]) !== null, 'aluno não encerra o estágio')
 ok(/motivo/.test(await asFails(coord, `select public.close_internship($1, 'rejected', ' ')`, [caseA.id])), 'reprovação exige motivo')
 const rPend = (await as(u1, ...insReport(caseA.id, -149, -100, 10))).rows[0].id
-await as(u1, `update public.partial_reports set hiring = 'H', schedule_progress = 'S', preparation = 'P', difficulties = 'D', course_knowledge = 'K', new_tools = 'N', activities = $2::jsonb where id = $1`,
-  [rPend, JSON.stringify([{ activity: 'A', comment: 'C' }])])
-await as(u1, rq('submit_partial_report', 1), [rPend])
+await fillPartial(rPend)
+ok(/relatório final já foi enviado/.test(await asFails(u1, rq('submit_partial_report', 1), [rPend])), 'com o final aprovado não se envia relatório parcial')
+// Dados legados (parcial em análise/aprovado com o final aprovado): o encerramento continua conferindo.
+await setPartial(rPend, 'submitted')
 ok(/relatório parcial em análise/.test(await asFails(coord, `select public.close_internship($1, 'approved')`, [caseA.id])), 'relatório parcial em análise impede o encerramento')
-await as(coord, rq('review_partial_report', 2), [rPend, 'approve'])
+await setPartial(rPend, 'approved')
 ok(/relatório assinado/.test(await asFails(coord, `select public.close_internship($1, 'approved')`, [caseA.id])), 'relatório parcial aprovado sem o registro do assinado impede o encerramento')
 await as(coord, `select public.register_partial_report_signed($1, ${spToday})`, [rPend])
 

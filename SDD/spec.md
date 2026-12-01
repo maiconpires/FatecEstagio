@@ -160,8 +160,9 @@ atividades desenvolvidas, sugestões, conclusão, anexos).
   estágio tem duração total ≤ 6 meses, caso em que o Relatório Parcial é dispensado e
   o aluno vai direto para o Relatório Final. **[Confirmado com a coordenação.]**
 - RN-RF-02: total de horas declarado deve ser compatível com a soma dos períodos dos
-  relatórios parciais + atividades adicionais declaradas, com aviso (não bloqueio) em
-  caso de divergência relevante.
+  relatórios parciais + atividades adicionais declaradas. **Revista em 2026-12-02**
+  (§8, "Relatório Final — horas e ordem dos envios"): total menor que a soma dos
+  parciais é bloqueado; o aviso fica só para o total acima do máximo possível.
 
 ### 3.6 Avaliação de Desempenho do Estagiário
 
@@ -877,6 +878,69 @@ Confirmado com a coordenação (migração `20261130010000_equivalence_two_stage
   cópia da nova apólice foram assumidos por analogia.
 - O modelo reconstruído passou a manter o fecho, a data e as três assinaturas na mesma
   página (a da concedente ficava separada das outras).
+
+### Relatório Final — horas e ordem dos envios (2026-12-02)
+
+Decidido com a coordenação (migração `20261202000000_final_report_hours`):
+
+- **Rescisão só para encerrar antes do combinado.** Quem cumpre o combinado não tem
+  termo de rescisão. O aluno pode, porém, ter cumprido a **carga horária antes do fim da
+  vigência**: então encerra pelo relatório final, informando o **término** (qualquer data
+  do início válido ao fim da vigência). Na análise, o coordenador vê "término X dia(s)
+  antes do fim da vigência".
+- **RN-RF-02 revista** (antes só avisava): o **total de horas não pode ser menor** que a
+  soma das horas dos relatórios parciais **aprovados ou assinados** — conferido no envio
+  (`submit_final_report`), não ao salvar o rascunho, porque os parciais podem mudar
+  enquanto o aluno preenche. Total maior continua permitido (há horas depois do último
+  parcial).
+- **Teto de horas** do final = o maior entre o limite do período pelo TCE e (soma dos
+  parciais + o máximo possível depois do último parcial). Sem isso o aluno podia ficar
+  sem total válido, porque cada parcial arredonda as semanas começadas (ex.: 30 h
+  semanais, dois parciais de 8 dias = 120 h e um final de 16 dias = 90 h). Função
+  `final_report_hours_limit` (e `finalHoursLimit` no front).
+- **Término do final** não pode ser anterior ao fim do último parcial aprovado/assinado.
+- **Ordem dos envios**: o final não é enviado com parcial **em análise ou em correção**;
+  com o final **enviado ou aprovado**, não se envia nem se reabre relatório parcial
+  (as horas dele já entraram no total). Para mexer num parcial, o coordenador pede antes
+  a correção do final.
+- **RN-RF-01 revista**: a dispensa do relatório parcial (estágio de até 6 meses) passa a
+  valer pela **duração real** — do início válido ao **término informado no final** —, não
+  pelo fim da vigência (um aditivo que estende a vigência não obriga o parcial a quem
+  terminou em até 6 meses).
+- **Ajuda nos campos** do Relatório Final: botão "?" com popup (o que escrever, perguntas,
+  exemplo neutro, o que evitar) em término, total de horas, coordenador de curso,
+  organograma e em todos os textos, como no Relatório Parcial (`finalReportHelp.ts`).
+- **Espelho** (`DocxMirror`): o `docx-preview` agora calcula as paradas de tabulação
+  (`experimental: true`); antes, o "Aceite do supervisor da Fatec Mococa: ____" do
+  relatório final aparecia como "Mococa: __." (o `.docx` e a impressão sempre estiveram
+  corretos). A linha ainda sai mais curta e centralizada que no Word.
+
+### Entrega do Relatório Final em papel (2026-12-02)
+
+Respostas da coordenação:
+
+- **1 via física** do relatório final, **impressa e encadernada** (encadernação
+  simples), entregue na **Secretaria Acadêmica**; segue a estrutura do modelo oficial.
+  A via fica com a Fatec (o guia sugere ao aluno guardar uma foto ou cópia).
+- **Rubrica**: **todas as folhas** do relatório são rubricadas pelo supervisor da
+  empresa e pelo estagiário (inclusive a última: o modelo diz "Rubricar todas as folhas
+  (supervisor e estagiário)"). O modelo da última página só traz o "Aceite do supervisor
+  da Fatec Mococa" e a data, **em branco para a Fatec**; não tem linha de assinatura do
+  aluno nem da empresa.
+- **Avaliação de Desempenho do Estagiário** acompanha obrigatoriamente o relatório: em
+  **papel timbrado da empresa**, com as notas do supervisor, o termo de encerramento
+  (total de horas) e as assinaturas e carimbos (CNPJ da empresa e identificação do
+  supervisor). O aluno assina no quadro "Estagiário — Identificação e assinatura" da
+  última página; a empresa assina e carimba no quadro "Empresa"; o "Coordenador de
+  estágios — Parecer" fica em branco.
+- O guia (`#/orientacoes/entrega-relatorio-final` e na página do relatório aprovado)
+  segue o padrão dos outros. O último passo é o **encerramento**: o coordenador
+  registra o resultado da avaliação e encerra o estágio com o parecer final
+  (Encerrado). Por ora **não há estado "Assinado"** no relatório final (o encerramento
+  já é o registro da entrega); decidir se passa a ter, pela convenção acima.
+- **A confirmar com a coordenação**: quantidade de vias da avaliação (assumida 1) e se
+  a avaliação é encadernada junto com o relatório (o guia diz para levar junto, sem
+  encadernar a avaliação).
 
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

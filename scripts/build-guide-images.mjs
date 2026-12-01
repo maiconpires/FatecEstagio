@@ -1,10 +1,10 @@
-// Gera as imagens das páginas do TCE, do PAE, do Relatório Parcial e do Termo Aditivo usadas
-// nos guias ilustrados (src/features/guides/img/*.jpg), a partir dos templates do sistema
+// Gera as imagens das páginas do TCE, do PAE, do Relatório Parcial, do Termo Aditivo, do Relatório
+// Final e da Avaliação de Desempenho usadas nos guias ilustrados (src/features/guides/img/*.jpg), a partir dos templates do sistema
 // preenchidos com DADOS FICTÍCIOS. Rode de novo quando os templates mudarem (npm run build:templates).
 //
 // Uso: npm run build:guide-images
 // Requer LibreOffice (soffice) e Python com PyMuPDF (pip install pymupdf).
-// Os destaques dos guias (DeliveryGuide, PartialReportGuide, AmendmentGuide) usam posições em % da página: se o layout
+// Os destaques dos guias (DeliveryGuide, PartialReportGuide, AmendmentGuide, FinalReportGuide) usam posições em % da página: se o layout
 // do template mudar, confira as caixas de assinatura.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs'
@@ -89,6 +89,32 @@ const TATCE = {
   unidade_coordenador_nome: TCE.unidade_coordenador_nome,
 }
 
+const LINHAS = '_______________________________________________'
+const RF = {
+  curso: 'Análise e Desenvolvimento de Sistemas', estagiario_nome: 'MARIA EXEMPLO DA SILVA', concedente_nome: 'EMPRESA EXEMPLO LTDA',
+  setor_estagio: 'TECNOLOGIA DA INFORMAÇÃO', supervisor_nome: 'SUELI SUPERVISORA', supervisor_cargo: 'ANALISTA SÊNIOR',
+  coordenador_curso: 'Prof. Coordenador Exemplo', periodo_inicio: '01/02/2027', periodo_fim: '31/07/2027', total_horas: '720',
+  mes_ano: 'AGOSTO/2027', estagiario_ra: '0000000000000', semestre: '6º',
+  historico_empresa: 'Fundada em 1995 como distribuidora regional de materiais de escritório, cresceu e hoje atende escolas e prefeituras de todo o estado.',
+  produtos: 'Materiais de escritório, móveis para escritório e serviço de entrega e montagem.',
+  objetivos: 'Ser referência no fornecimento para escolas da região e dobrar o número de clientes em cinco anos.',
+  politica_missao: 'Fornecer soluções práticas para o trabalho do cliente, com atendimento rápido e preço justo.',
+  setor_economico: 'Comércio atacadista de materiais de escritório, com picos de venda no início do ano letivo.',
+  funcoes_area: 'Receber os pedidos aprovados, separar os produtos, agendar as entregas e acompanhar a chegada ao cliente.',
+  disciplinas: 'Gestão de Projetos e Comunicação e Expressão.',
+  equipamentos: 'Computador do setor, planilha de controle de pedidos e impressora de etiquetas.',
+  outras_descricoes: '—',
+  atividades: 'Registro de pedidos, conferência de entregas, atendimento a clientes e organização do arquivo do setor.',
+  sugestoes: 'Mais exercícios práticos de atendimento e de elaboração de relatórios.',
+  conclusao: 'O estágio ensinou a organizar o tempo, lidar com prazos e conversar com clientes.',
+  local_assinatura: 'Mococa/SP', data_dia: '2', data_mes: 'agosto', data_ano: '2027',
+}
+const AV = {
+  estagiario_ra: '0000000000000', estagiario_nome: 'MARIA EXEMPLO DA SILVA', curso: 'Análise e Desenvolvimento de Sistemas', semestre: '6º',
+  setor_estagio: 'TECNOLOGIA DA INFORMAÇÃO', supervisor_nome: 'SUELI SUPERVISORA', espaco_comentarios: LINHAS, espaco_expectativas: LINHAS,
+  periodo_inicio: '01/02/2027', periodo_fim: '31/07/2027', total_horas: '720', concedente_nome: 'EMPRESA EXEMPLO LTDA',
+}
+
 const SOFFICE = [
   'C:/Program Files/LibreOffice/program/soffice.exe',
   'C:/Program Files (x86)/LibreOffice/program/soffice.exe',
@@ -106,7 +132,7 @@ for i, p in enumerate(pymupdf.open(src)):
 
 const tmp = mkdtempSync(join(tmpdir(), 'guide-img-'))
 try {
-  for (const [file, data, name] of [['tce-anexo-b.docx', TCE, 'tce'], ['pae-anexo-a1.docx', PAE, 'pae'], ['relatorio-parcial.docx', RP, 'rp'], ['tatce.docx', TATCE, 'tatce']]) {
+  for (const [file, data, name] of [['tce-anexo-b.docx', TCE, 'tce'], ['pae-anexo-a1.docx', PAE, 'pae'], ['relatorio-parcial.docx', RP, 'rp'], ['tatce.docx', TATCE, 'tatce'], ['relatorio-final.docx', RF, 'rf'], ['avaliacao-desempenho.docx', AV, 'av']]) {
     const doc = new Docxtemplater(new PizZip(readFileSync(join(ROOT, 'templates', file))), { paragraphLoop: true, linebreaks: true })
     doc.render(data)
     writeFileSync(join(tmp, `${name}.docx`), doc.getZip().generate({ type: 'nodebuffer' }))
