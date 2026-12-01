@@ -39,6 +39,7 @@ export function PartialReportsSection({ kase }: { kase: CaseSummary }) {
                 {r.period_start && r.period_end && ` — ${fmtDate(r.period_start)} a ${fmtDate(r.period_end)}`}
               </Link>{' '}
               · <strong>{REPORT_STATUS_LABEL[r.status]}</strong>
+              {r.status === 'approved' && <span className="small"> — abra para ver como imprimir, assinar e entregar</span>}
             </li>
           ))}
         </ul>

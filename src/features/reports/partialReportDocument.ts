@@ -5,12 +5,14 @@
 import { formatDocDate, officialCourseName, requireValue as req } from '../tce/tceDocument.ts'
 
 export type ReportStatus = 'draft' | 'submitted' | 'changes_requested' | 'approved'
+/** O relatório parcial tem ainda a entrega em papel, registrada pelo coordenador. */
+export type PartialReportStatus = ReportStatus | 'delivered'
 export type ReportActivity = { activity: string; comment: string }
 
 type Text = string | null
 
 export type PartialReportData = {
-  status: ReportStatus
+  status: PartialReportStatus
   period_kind: 'semester' | 'year'
   student: { ra: string; full_name: string; course: Text } | null
   company_name: Text

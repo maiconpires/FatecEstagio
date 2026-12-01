@@ -2,11 +2,13 @@ import { useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { useAuth } from '../../app/auth/authContext.ts'
 import { DeliveryGuide } from './DeliveryGuide.tsx'
+import { PartialReportGuide } from './PartialReportGuide.tsx'
 import { GUIDES, guideBySlug, guideUrl, isLocalUrl, type Guide } from './guides.ts'
 
 /** Conteúdo de cada guia público (sem dados de aluno ou de processo). */
 const GUIDE_CONTENT: Record<string, ReactNode> = {
   'entrega-tce-pae': <DeliveryGuide tce pae heading={false} />,
+  'entrega-relatorio-parcial': <PartialReportGuide heading={false} />,
 }
 
 /** #/orientacoes — lista pública; o coordenador vê o botão de copiar o link de cada guia. */

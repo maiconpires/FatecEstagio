@@ -499,7 +499,8 @@ button.secondary {
 }
 
 /* Espelho do TCE (docx-preview): páginas A4 com rolagem quando a tela é estreita. */
-.mirror-section {
+.mirror-section,
+.tce-layout > .guide-ill {
   grid-column: 1 / -1;
 }
 
@@ -654,4 +655,69 @@ button.secondary {
 .warn {
   color: var(--accent);
   font-weight: 600;
+}
+
+/* Ajuda de campo (HelpTip): botão "?" ao lado do rótulo e popup modal. */
+.help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  padding: 0;
+  margin-left: 0.15rem;
+  border-radius: 50%;
+  border-color: var(--accent);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.help-dialog {
+  max-width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.help-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.help-body {
+  padding: 1.25rem 1.5rem;
+}
+
+.help-body h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.help-body h3 {
+  margin: 1rem 0 0.25rem;
+  font-size: 0.95rem;
+}
+
+.help-body p,
+.help-body ul {
+  margin: 0;
+}
+
+.help-body blockquote {
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  font-style: italic;
+}
+
+.help-body .actions {
+  margin-top: 1.25rem;
+  display: flex;
+  justify-content: flex-end;
 }

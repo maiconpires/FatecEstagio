@@ -5,6 +5,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../../app/auth/authContext.ts'
 import { DocxMirror } from '../../lib/docgen/DocxMirror.tsx'
+import { HelpTip } from '../../lib/HelpTip.tsx'
+import { PartialReportGuide } from '../guides/PartialReportGuide.tsx'
 import { useOwnRoster } from '../student/studentData.ts'
 import { periodLabel, useCase, useCourseRule, type CourseRule } from '../cases/casesData.ts'
 import { fmtDate, todayIso, useTce } from '../tce/tceData.ts'
@@ -27,6 +29,7 @@ import {
   type ReportContext,
   type ReportForm,
 } from './reportsData.ts'
+import { PARTIAL_REPORT_HELP as HELP } from './partialReportHelp.ts'
 
 /** T031: Relatório de Atividades Parcial do aluno (`relatorios/novo` cria o rascunho). */
 export function PartialReportPage() {
@@ -134,16 +137,19 @@ function ReportFormView(props: {
       ? maxHoursInPeriod(ctx.weeklyHours, values.period_start, values.period_end)
       : null
   const err = (msg?: string) => msg && <span className="error">{msg}</span>
-  const area = (name: keyof ReportForm, label: string, hint?: string) => (
+  const area = (name: keyof ReportForm & keyof typeof HELP, label: string, hint?: string) => (
     <label>
-      {label}
-      {hint && <span className="muted small"> {hint}</span>}
+      <span>
+        {label} <HelpTip topic={HELP[name]} />
+        {hint && <span className="muted small"> {hint}</span>}
+      </span>
       <textarea rows={4} {...register(name)} />
     </label>
   )
 
   return (
     <div className="tce-layout">
+      {status === 'approved' && record && <PartialReportGuide caseId={caseId} reportId={record.id} />}
       <form className="form" onSubmit={handleSubmit((f) => save.mutate(f))}>
         <h1>Relatório de Atividades Parcial</h1>
         <p className="muted">
@@ -157,7 +163,14 @@ function ReportFormView(props: {
           </div>
         )}
         {status === 'submitted' && <p className="notice">Enviado para análise em {fmtDate(record!.submitted_at!)}.</p>}
-        {status === 'approved' && <p className="success">Relatório aprovado pelo coordenador de estágio: já pode imprimir.</p>}
+        {status === 'approved' && (
+          <p className="success">Relatório aprovado pelo coordenador de estágio: já pode imprimir. Siga o passo a passo acima.</p>
+        )}
+        {status === 'delivered' && (
+          <p className="success">
+            Relatório entregue na Secretaria{record?.delivered_on ? ` em ${fmtDate(record.delivered_on)}` : ''}.
+          </p>
+        )}
 
         <fieldset disabled={!editable}>
           <legend>Período</legend>
@@ -185,7 +198,9 @@ function ReportFormView(props: {
               {err(errors.period_end?.message)}
             </label>
             <label>
-              Horas estagiadas
+              <span>
+                Horas estagiadas <HelpTip topic={HELP.hours_logged} />
+              </span>
               <input inputMode="numeric" {...register('hours_logged')} />
               {err(errors.hours_logged?.message)}
             </label>
@@ -201,7 +216,9 @@ function ReportFormView(props: {
         </fieldset>
 
         <fieldset disabled={!editable}>
-          <legend>Atividades desenvolvidas no período</legend>
+          <legend>
+            Atividades desenvolvidas no período <HelpTip topic={HELP.activities} />
+          </legend>
           {acts.fields.map((field, idx) => (
             <div key={field.id} className="card">
               <label>
@@ -235,7 +252,10 @@ function ReportFormView(props: {
             '(relacione às atividades e especifique a contribuição de cada disciplina)',
           )}
           {area('new_tools', 'Contato com novas ferramentas, técnicas ou métodos', '(se não houve, escreva “Não houve”)')}
-          {area('other_comments', 'Outros comentários (opcional)')}
+          <label>
+            Outros comentários (opcional)
+            <textarea rows={4} {...register('other_comments')} />
+          </label>
         </fieldset>
 
         {save.error && <p role="alert" className="error">Não foi possível salvar: {save.error.message}</p>}
@@ -285,16 +305,23 @@ function ReportFormView(props: {
             {submit.error && <p role="alert" className="error">Não foi possível enviar: {submit.error.message}</p>}
           </>
         )}
-        {status === 'approved' && (
+        {(status === 'approved' || status === 'delivered') && (
           <>
-            <button type="button" className="primary" onClick={() => download.mutate()} disabled={download.isPending}>
+            <button
+              type="button"
+              className={status === 'approved' ? 'primary' : 'secondary'}
+              onClick={() => download.mutate()}
+              disabled={download.isPending}
+            >
               {download.isPending ? 'Gerando…' : 'Baixar o relatório para imprimir (.docx)'}
             </button>
             {download.error && <p role="alert" className="error">Não foi possível gerar: {download.error.message}</p>}
-            <p className="muted small">
-              Imprima, peça ao supervisor para rubricar as páginas e colha os carimbos e as assinaturas. A data da
-              declaração da empresa sai em branco, para preencher à mão.
-            </p>
+            {status === 'approved' && (
+              <p className="muted small">
+                Imprima 1 via, assine e colha a rubrica, a assinatura e os carimbos do supervisor (passo a passo acima). A
+                data da declaração da empresa sai em branco, para preencher à mão.
+              </p>
+            )}
           </>
         )}
         {record && (!editable || (ready && !isDirty)) && (

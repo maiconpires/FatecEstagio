@@ -1,4 +1,4 @@
-/* Guias ilustrados (DeliveryGuide). Tudo escopado em .guide-ill. */
+/* Guias ilustrados (DeliveryGuide, PartialReportGuide). Tudo escopado em .guide-ill. */
 .guide-ill {
   --ok: #1e7b34;
   --pen: #1d3fb8;
@@ -57,6 +57,7 @@
 .guide-ill .stamp { position: absolute; display: grid; place-items: center; text-align: center; font: 700 1.05cqw/1.15 'Courier New', monospace; border: 0.25cqw solid currentColor; border-radius: 0.6cqw; padding: 0.4cqw 0.6cqw; transform: rotate(-8deg); opacity: 0.85; mix-blend-mode: multiply; }
 .guide-ill .stamp.red { color: var(--stamp); }
 .guide-ill .stamp.round { color: var(--stamp2); border-radius: 50%; aspect-ratio: 1; padding: 0.8cqw; }
+.guide-ill .hand { position: absolute; white-space: nowrap; font: italic 600 2.3cqw/1 'Segoe Script', 'Bradley Hand', 'Comic Sans MS', cursive; color: var(--ink); }
 .guide-ill .letterhead { position: absolute; left: 3%; top: 0.6%; width: 30%; display: flex; align-items: center; gap: 4px; font: 700 10cqw/1.1 system-ui, sans-serif; color: #1f4fa0; }
 .guide-ill .letterhead i { display: block; width: 18cqw; height: 18cqw; border-radius: 4cqw; background: linear-gradient(135deg, #1f4fa0, #4fa3e0); flex: none; }
 

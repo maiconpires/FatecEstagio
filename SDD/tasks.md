@@ -268,3 +268,12 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
       coordenador envia por link ("Copiar link"); primeiro guia: entrega do TCE e do
       PAE, também mostrado na página do processo do aluno. Imagens dos modelos com dados
       fictícios via `npm run build:guide-images`.
+- [x] T075. Ajuda de campo (botão "?" com popup: o que escrever, perguntas, exemplo
+      neutro para qualquer curso, o que evitar) no Relatório Parcial — horas, os três
+      textos do início, atividades e os três da reflexão. Componente `HelpTip`
+      reaproveitável no Relatório Final.
+- [x] T076. Entrega do Relatório Parcial em papel: estado "Entregue" registrado pelo
+      coordenador (`register_partial_report_delivered`; encerramento exige os parciais
+      aprovados entregues) e passo a passo ilustrado na página do relatório aprovado e
+      em `#/orientacoes/entrega-relatorio-parcial` (imagens via
+      `npm run build:guide-images`).

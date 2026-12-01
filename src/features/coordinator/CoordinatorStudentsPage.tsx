@@ -138,6 +138,7 @@ const QUEUE: { kind: QueueItem['kind']; status: QueueItem['status']; title: stri
   { kind: 'equivalence', status: 'received', title: 'Equivalências com os documentos recebidos — aguardando seu parecer' },
   { kind: 'tce', status: 'approved', title: 'TCEs aprovados — aguardando a entrega do TCE assinado' },
   { kind: 'pae', status: 'approved', title: 'PAEs aprovados — aguardando a entrega do PAE assinado' },
+  { kind: 'report', status: 'approved', title: 'Relatórios parciais aprovados — aguardando a entrega do relatório assinado' },
   { kind: 'final', status: 'approved', title: 'Relatórios finais aprovados — aguardando avaliação e encerramento' },
   { kind: 'amendment', status: 'approved', title: 'Termos aditivos aprovados — aguardando a entrega do aditivo assinado' },
   { kind: 'termination', status: 'approved', title: 'Rescisões aprovadas — aguardando a entrega da rescisão assinada' },

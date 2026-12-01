@@ -1,4 +1,4 @@
-// Gera as imagens das páginas do TCE e do PAE usadas nos guias ilustrados
+// Gera as imagens das páginas do TCE, do PAE e do Relatório Parcial usadas nos guias ilustrados
 // (src/features/guides/img/*.jpg), a partir dos templates do sistema preenchidos com
 // DADOS FICTÍCIOS. Rode de novo quando os templates mudarem (npm run build:templates).
 //
@@ -49,6 +49,30 @@ const PAE = {
   ],
   data_definicao_plano: '20/01/2027',
 }
+const RP = {
+  estagiario_nome: 'MARIA EXEMPLO DA SILVA', estagiario_ra: '0000000000000', curso: 'Análise e Desenvolvimento de Sistemas',
+  semestre: '5º', horas: '600', periodo_inicio: '01/02/2027', periodo_fim: '31/07/2027',
+  contratacao:
+    'Soube da vaga por um colega de sala. Enviei meu currículo por e-mail, fiz uma entrevista com a supervisora do setor e, uma semana depois, conversei com o RH, que explicou as regras do estágio.',
+  cronograma:
+    'O levantamento de requisitos e o desenvolvimento das telas seguiram o prazo previsto. Os testes com usuários começaram duas semanas depois do planejado, porque antes precisei aprender a ferramenta de testes da empresa.',
+  preparacao:
+    'Na primeira semana participei da integração da empresa e a supervisora me acompanhou nas rotinas do setor. Também revisei por conta própria o conteúdo de banco de dados do curso.',
+  atividades: [
+    { numero: '1', atividade: 'Levantamento de requisitos', comentario: 'Entrevistas com os usuários do setor financeiro para entender as rotinas e registrar as necessidades.' },
+    { numero: '2', atividade: 'Desenvolvimento de telas', comentario: 'Criação das telas de cadastro e de consulta, revisadas semanalmente com a supervisora.' },
+    { numero: '3', atividade: 'Testes com usuários', comentario: 'Acompanhamento dos usuários usando o sistema e registro dos problemas encontrados.' },
+    { numero: '4', atividade: 'Documentação', comentario: 'Elaboração do manual de uso do sistema para os novos funcionários.' },
+  ],
+  dificuldades:
+    'No início tive dificuldade com o sistema interno de controle de versões. Pedi uma explicação à supervisora, anotei o passo a passo e em duas semanas já trabalhava sozinha.',
+  conhecimentos:
+    'Usei o que aprendi em Banco de Dados para modelar as tabelas do sistema e o conteúdo de Engenharia de Software para organizar os requisitos levantados com os usuários.',
+  novas_ferramentas:
+    'Conheci a ferramenta de gestão de tarefas da equipe e as reuniões diárias de acompanhamento, que eu não tinha visto no curso.',
+  outros_comentarios: '—',
+  concedente_nome: 'EMPRESA EXEMPLO LTDA',
+}
 
 const SOFFICE = [
   'C:/Program Files/LibreOffice/program/soffice.exe',
@@ -67,7 +91,7 @@ for i, p in enumerate(pymupdf.open(src)):
 
 const tmp = mkdtempSync(join(tmpdir(), 'guide-img-'))
 try {
-  for (const [file, data, name] of [['tce-anexo-b.docx', TCE, 'tce'], ['pae-anexo-a1.docx', PAE, 'pae']]) {
+  for (const [file, data, name] of [['tce-anexo-b.docx', TCE, 'tce'], ['pae-anexo-a1.docx', PAE, 'pae'], ['relatorio-parcial.docx', RP, 'rp']]) {
     const doc = new Docxtemplater(new PizZip(readFileSync(join(ROOT, 'templates', file))), { paragraphLoop: true, linebreaks: true })
     doc.render(data)
     writeFileSync(join(tmp, `${name}.docx`), doc.getZip().generate({ type: 'nodebuffer' }))

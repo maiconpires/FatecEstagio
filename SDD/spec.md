@@ -823,5 +823,34 @@ Confirmado com a coordenação (migração `20261130010000_equivalence_two_stage
   navegador; aberto em `localhost`, o link só funciona naquele computador (a tela avisa).
   Para os alunos abrirem, o sistema precisa estar publicado (T004).
 
+### Ajuda nos campos do Relatório Parcial (2026-12-01)
+
+- Cada campo de texto do Relatório Parcial (exceto "Outros comentários"), as horas
+  estagiadas e a lista de atividades têm um botão **"?"** ao lado do rótulo que abre
+  um popup em linguagem simples: o que escrever, perguntas que ajudam, um exemplo e o
+  que evitar. As orientações entre parênteses continuam no rótulo.
+- Exemplos **neutros**, que servem para qualquer curso (não há texto por curso).
+- A data da "DECLARAÇÃO: plano definido em" do Relatório Parcial e da Avaliação de
+  Desempenho **continua em branco**, preenchida à mão (decidido em 2026-12-01; a
+  hipótese de usar a data final do relatório fica para depois).
+
+### Entrega do Relatório Parcial em papel (2026-12-01)
+
+- Aprovado o relatório, o aluno imprime **1 via em papel comum** (não precisa do papel
+  timbrado), assina no quadro "Estagiário" e rubrica todas as páginas, exceto a das
+  assinaturas. O **supervisor** escreve à mão a data da declaração ("plano definido
+  em"), assina, coloca o carimbo da empresa (com CNPJ) e o dele e rubrica as mesmas
+  páginas. O quadro "Coordenador de estágios — Parecer" fica em branco.
+- O aluno entrega a via na **Secretaria Acadêmica**; ela **fica com a Fatec** (não há
+  retirada). O guia sugere ao aluno guardar uma foto ou cópia.
+- Novo estado **Entregue** (`delivered`): o coordenador registra a entrega com a data
+  (não futura, não anterior à aprovação), sem upload. Entregue, o relatório não é
+  reaberto e continua podendo ser reimpresso. O relatório final (RN-RF-01) aceita o
+  parcial aprovado ou entregue; **encerrar o estágio** exige que os relatórios parciais
+  aprovados estejam entregues.
+- O passo a passo é ilustrado como o do TCE/PAE (páginas reais do modelo com dados
+  fictícios): aparece na página do relatório enquanto ele está aprovado para impressão
+  e como orientação pública em `#/orientacoes/entrega-relatorio-parcial`.
+
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

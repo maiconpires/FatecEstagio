@@ -12,6 +12,11 @@ export const GUIDES: Guide[] = [
     title: 'Como imprimir, assinar e entregar o TCE e o PAE',
     summary: 'O que fazer depois que o TCE e o PAE são aprovados para impressão: vias, assinaturas, rubricas, carimbos, entrega e retirada na Secretaria.',
   },
+  {
+    slug: 'entrega-relatorio-parcial',
+    title: 'Como imprimir, assinar e entregar o Relatório Parcial',
+    summary: 'O que fazer depois que o relatório de atividades parcial é aprovado para impressão: assinaturas, rubricas, carimbos e entrega na Secretaria.',
+  },
 ]
 
 export const guideBySlug = (slug: string | undefined) => GUIDES.find((g) => g.slug === slug)

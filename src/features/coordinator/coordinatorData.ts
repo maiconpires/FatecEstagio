@@ -63,7 +63,7 @@ export type QueueItem = {
   /** id do documento (o relatório parcial é 1:N; TCE e PAE são 1:1 com o processo). */
   id: string
   case_id: string
-  status: 'submitted' | 'changes_requested' | 'approved' | 'signed' | 'decided' | 'pre_approved' | 'received' | 'returned' | 'cancelled'
+  status: 'submitted' | 'changes_requested' | 'approved' | 'signed' | 'decided' | 'pre_approved' | 'received' | 'returned' | 'cancelled' | 'delivered'
   submitted_at: string | null
   /** Situação do processo (o relatório final aprovado sai da fila quando o estágio é encerrado). */
   case_status: string | null
