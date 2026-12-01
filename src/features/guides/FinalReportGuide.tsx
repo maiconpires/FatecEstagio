@@ -23,7 +23,7 @@ type Props = {
  * Passo a passo ilustrado da parte no papel depois da aprovação do Relatório Final (spec §8,
  * "Entrega do Relatório Final em papel", 2026-12-02): 1 via encadernada, rubricada em todas as
  * folhas pelo aluno e pelo supervisor, acompanhada da Avaliação de Desempenho (papel timbrado,
- * assinada e carimbada pela empresa); o coordenador registra a avaliação e encerra o estágio.
+ * assinada e carimbada pela empresa, solta: não é encadernada com o relatório); o coordenador registra a avaliação e encerra o estágio.
  */
 export function FinalReportGuide({ caseId, heading = true }: Props) {
   const motion = useMotion()
@@ -202,13 +202,19 @@ export function FinalReportGuide({ caseId, heading = true }: Props) {
           <strong>fica com a Fatec</strong>: antes de entregar, tire uma foto ou uma cópia de todas as páginas e guarde para
           você.
         </p>
+        <p className="notice">
+          <strong>Atenção:</strong> só o <strong>relatório final</strong> é encadernado. A{' '}
+          <strong>avaliação de desempenho</strong> (com o termo de encerramento) <strong>não entra na encadernação</strong>:
+          ela vai <strong>solta</strong>, junto com o relatório, na hora da entrega. Não grampeie, não costure e não ponha a
+          avaliação dentro da capa do relatório.
+        </p>
         <Scene>
           <div className="deliver">
             <Counter policy={false} />
             <ul className="bring" aria-label="O que levar">
               {[
                 '1 via do relatório final, encadernada, rubricada por você e pelo supervisor',
-                'Avaliação de desempenho, em papel timbrado, assinada e carimbada pela empresa',
+                'Avaliação de desempenho (com o termo de encerramento), solta, sem encadernar, em papel timbrado, assinada e carimbada pela empresa',
                 'Uma foto ou cópia guardada com você',
               ].map((item, i) => (
                 <li key={item}>
@@ -254,6 +260,11 @@ export function FinalReportGuide({ caseId, heading = true }: Props) {
           </dd>
           <dt>Perdi ou estraguei uma via.</dt>
           <dd>Baixe e imprima de novo: o relatório sai igual ao aprovado (só as datas mudam para as do dia). Depois colha de novo as rubricas.</dd>
+          <dt>Posso encadernar a avaliação de desempenho junto com o relatório?</dt>
+          <dd>
+            Não. Encaderne só o relatório final. A avaliação de desempenho, que tem o termo de encerramento, vai solta, junto
+            com o relatório, na entrega.
+          </dd>
           <dt>O supervisor quer assinar o relatório, mas não tem linha para isso.</dt>
           <dd>No relatório ele só rubrica as folhas. A assinatura e os carimbos dele vão na avaliação de desempenho.</dd>
           <dt>Com quem eu falo?</dt>

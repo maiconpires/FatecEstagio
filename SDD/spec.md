@@ -938,9 +938,11 @@ Respostas da coordenação:
   registra o resultado da avaliação e encerra o estágio com o parecer final
   (Encerrado). Por ora **não há estado "Assinado"** no relatório final (o encerramento
   já é o registro da entrega); decidir se passa a ter, pela convenção acima.
-- **A confirmar com a coordenação**: quantidade de vias da avaliação (assumida 1) e se
-  a avaliação é encadernada junto com o relatório (o guia diz para levar junto, sem
-  encadernar a avaliação).
+- **Encadernação (confirmado em 2026-12-02)**: só o relatório final é encadernado. A
+  Avaliação de Desempenho (com o termo de encerramento) **não é encadernada junto**: vai
+  solta, acompanhando o relatório na entrega. O guia traz essa ressalva em destaque no
+  passo 4 e nas dúvidas comuns.
+- **A confirmar com a coordenação**: quantidade de vias da avaliação (assumida 1).
 
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.
