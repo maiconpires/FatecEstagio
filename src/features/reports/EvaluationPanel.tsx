@@ -12,6 +12,9 @@ import {
 } from './evaluationData.ts'
 import { useFinalReport } from './finalReportsData.ts'
 
+/** Âncora do formulário "Registrar a avaliação recebida" (atalho na tela de análise do relatório final). */
+export const EVALUATION_FORM_ID = 'registrar-avaliacao'
+
 /**
  * T035: avaliação de desempenho (documento para o supervisor, resultado da empresa) e
  * encerramento do estágio com o parecer final do coordenador (RN-AVAL-01).
@@ -87,6 +90,7 @@ export function EvaluationPanel({ kase, role }: { kase: CaseSummary; role: 'stud
       {role === 'coordinator' && ongoing && finalApproved && (
         <>
           <form
+            id={EVALUATION_FORM_ID}
             className="form"
             onSubmit={(e) => {
               e.preventDefault()

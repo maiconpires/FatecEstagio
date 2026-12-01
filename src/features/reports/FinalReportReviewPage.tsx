@@ -8,7 +8,8 @@ import { CaseDocuments } from '../documents/CaseDocuments.tsx'
 import { caseAcceptsDocuments } from '../documents/documentsData.ts'
 import { hoursWarning } from './finalReportDocument.ts'
 import { REPORT_STATUS_LABEL, daysBetween } from './reportsData.ts'
-import { EvaluationPanel } from './EvaluationPanel.tsx'
+import { EVALUATION_FORM_ID, EvaluationPanel } from './EvaluationPanel.tsx'
+import { useCompanyEvaluation } from './evaluationData.ts'
 import {
   buildFinalReportBlob,
   downloadFinalReport,
@@ -29,6 +30,7 @@ export function FinalReportReviewPage() {
   const [reason, setReason] = useState('')
   const [signedOn, setSignedOn] = useState(todayIso())
   const r = report.data
+  const evaluation = useCompanyEvaluation(caseId)
   const info = useQuery({
     queryKey: ['final-mirror', r?.id, r?.updated_at],
     enabled: !!r,
@@ -100,6 +102,24 @@ export function FinalReportReviewPage() {
           {r.submitted_at && <p className="small">Enviado em {fmtDate(r.submitted_at)}</p>}
           {r.approved_at && <p className="small">Aprovado em {fmtDate(r.approved_at)}</p>}
           {r.signed_on && <p className="small">Assinado em {fmtDate(r.signed_on)}</p>}
+          {r.status === 'signed' && !caseClosed && evaluation.isSuccess && !evaluation.data && (
+            <div className="notice small" role="status">
+              <p>
+                <strong>Falta registrar a avaliação da empresa.</strong> Sem ela o estágio não pode ser encerrado: o relatório
+                assinado e a avaliação são registros separados.
+              </p>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => document.getElementById(EVALUATION_FORM_ID)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+              >
+                Ir para o registro da avaliação
+              </button>
+            </div>
+          )}
+          {r.status === 'signed' && !caseClosed && evaluation.data && (
+            <p className="success small">Avaliação da empresa registrada: falta apenas encerrar o estágio.</p>
+          )}
           {info.data?.rf01.short_internship && <p className="muted small">Estágio de até 6 meses: dispensa relatório parcial.</p>}
           {warning && <p className="notice small">RN-RF-02: {warning}</p>}
           {r.status === 'changes_requested' && r.review_note && (
