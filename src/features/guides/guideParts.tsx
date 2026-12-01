@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type 
 import { at, d, type Box } from './guideUtils.ts'
 
 /**
- * Peças dos guias ilustrados (DeliveryGuide, PartialReportGuide): passos, cenas animadas e
+ * Peças dos guias ilustrados (DeliveryGuide, PartialReportGuide, AmendmentGuide): passos, cenas animadas e
  * páginas reais dos templates com dados fictícios (npm run build:guide-images), com
  * assinaturas, carimbos e rubricas desenhados por cima em % da página.
  */
@@ -269,5 +269,98 @@ export function StatusRow({ label, delay, before = 'Aprovado para impressão', a
         </span>
       </span>
     </div>
+  )
+}
+
+export function PolicySheet() {
+  return (
+    <svg viewBox="0 0 92 124" width="92" className="policy" aria-hidden="true">
+      <rect x="1" y="1" width="90" height="122" fill="#fff" stroke="#c9cdd3" />
+      <rect x="12" y="14" width="68" height="8" fill="#1f4fa0" />
+      <g fill="#c9cdd3">
+        <rect x="12" y="32" width="68" height="4" />
+        <rect x="12" y="42" width="60" height="4" />
+        <rect x="12" y="52" width="66" height="4" />
+        <rect x="12" y="62" width="50" height="4" />
+        <rect x="12" y="80" width="68" height="4" />
+        <rect x="12" y="90" width="58" height="4" />
+      </g>
+      <text x="46" y="114" textAnchor="middle" fontSize="9" fontWeight="700" fill="#1f4fa0">
+        APÓLICE
+      </text>
+    </svg>
+  )
+}
+
+const DAYS: [wd: string, big: string, label: ReactNode, kind: 'give' | 'biz' | 'off' | 'go'][] = [
+  ['Qua', '📄', 'Você entrega', 'give'],
+  ['Qui', '1', 'dia útil', 'biz'],
+  ['Sex', '2', 'dias úteis', 'biz'],
+  ['Sáb', '–', 'não conta', 'off'],
+  ['Dom', '–', 'não conta', 'off'],
+  ['Seg', '3', 'dias úteis', 'biz'],
+  ['Ter', '4', 'dias úteis', 'biz'],
+  ['Qua', '5 ✓', <><strong>a partir daqui</strong> pode retirar</>, 'go'],
+]
+
+/** Ordem de cada dia útil na contagem (atraso da animação). */
+const DAY_ORDER = DAYS.map((_, i) => DAYS.slice(0, i + 1).filter(([, , , k]) => k === 'biz' || k === 'go').length)
+
+export function Calendar() {
+  return (
+    <div className="cal">
+      {DAYS.map(([wd, big, label, kind], i) => {
+        const counted = kind === 'biz' || kind === 'go'
+        return (
+          <div key={i} className={`day ${kind}${counted ? ' a-day' : ''}`} style={counted ? d(0.4 * DAY_ORDER[i]) : undefined}>
+            <div className="wd">{wd}</div>
+            <div className="big">{big}</div>
+            <div className="lbl">{label}</div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+export function Copies() {
+  const sheets: [n: number, x: number, delay: number][] = [
+    [1, -140, 0.3],
+    [2, 0, 0.9],
+    [3, 140, 1.5],
+  ]
+  return (
+    <svg viewBox="0 0 360 170" className="copies" role="img" aria-label="As 3 vias: uma para a Fatec, uma para você, uma para a empresa">
+      <g transform="translate(40 112)">
+        <path d="M-30 20 V-6 L0 -24 L30 -6 V20 Z" fill="#b20000" />
+        <rect x="-8" y="2" width="16" height="18" fill="#fff" />
+        <text y="44" textAnchor="middle" fontSize="13" fontWeight="700" fill="currentColor">
+          Fatec
+        </text>
+      </g>
+      <g transform="translate(180 112)">
+        <circle cy="-12" r="11" fill="#1f4fa0" />
+        <path d="M-20 20 Q-20 0 0 0 Q20 0 20 20 Z" fill="#1f4fa0" />
+        <text y="44" textAnchor="middle" fontSize="13" fontWeight="700" fill="currentColor">
+          Você
+        </text>
+      </g>
+      <g transform="translate(320 112)">
+        <path d="M-30 20 V-4 L-14 -14 V-4 L2 -14 V-4 L18 -14 V-24 H30 V20 Z" fill="#5f6b7a" />
+        <text y="44" textAnchor="middle" fontSize="13" fontWeight="700" fill="currentColor">
+          Empresa
+        </text>
+      </g>
+      {sheets.map(([n, x, delay]) => (
+        <g key={n} className="a-fly" style={{ '--x': `${x}px`, '--y': '18px', ...d(delay) } as CSSProperties}>
+          <g transform="translate(160 8)">
+            <rect width="40" height="50" fill="#fff" stroke="#9aa3ad" />
+            <text x="20" y="30" textAnchor="middle" fontSize="10" fontWeight="700" fill="#b20000">
+              Via {n}
+            </text>
+          </g>
+        </g>
+      ))}
+    </svg>
   )
 }

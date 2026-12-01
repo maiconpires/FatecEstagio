@@ -382,10 +382,11 @@ function P(runs, { align = 'both', after = 160, size = 20, firstLine = 0, bullet
 /** Parágrafo só com a tag de abertura/fechamento de seção (some no documento: paragraphLoop). */
 const TAG = (tag) => P([tag], { after: 0 })
 const H = (t) => P([B(t)], { after: 120, keepNext: true })
-const SIGN = (label, name) =>
+// keepWithNext: segura o bloco na mesma página do seguinte (assinaturas juntas).
+const SIGN = (label, name, keepWithNext = false) =>
   P(['_______________________________________'], { align: 'center', after: 0, keepNext: true }) +
   P([B(label)], { align: 'center', after: 0, keepNext: true }) +
-  P([name], { align: 'center', after: 480 })
+  P([name], { align: 'center', after: 480, keepNext: keepWithNext })
 
 const TATCE_BODY = [
   P([B('{titulo}')], { align: 'center', after: 0, size: 22 }),
@@ -424,10 +425,10 @@ const TATCE_BODY = [
   H('CLÁUSULA {clausula_integracao} – DA INTEGRAÇÃO'),
   P(['O presente Termo Aditivo passa a integrar o Termo de Compromisso de Estágio original para todos os efeitos de direito.']),
   P(['E, por estarem de pleno acordo, as partes assinam o presente instrumento em ', B('3 (três) vias'),
-    ' de igual teor e forma, destinando-se uma para cada signatário.']),
-  P(['{local_assinatura}, {data_extenso}.'], { align: 'center', after: 720 }),
-  SIGN('CONCEDENTE DE ESTÁGIO', '{representante_nome} (carimbo e assinatura)'),
-  SIGN('ESTAGIÁRIO(A)', '{estagiario_nome}'),
+    ' de igual teor e forma, destinando-se uma para cada signatário.'], { keepNext: true }),
+  P(['{local_assinatura}, {data_extenso}.'], { align: 'center', after: 720, keepNext: true }),
+  SIGN('CONCEDENTE DE ESTÁGIO', '{representante_nome} (carimbo e assinatura)', true),
+  SIGN('ESTAGIÁRIO(A)', '{estagiario_nome}', true),
   SIGN('PROFESSOR RESPONSÁVEL', '{unidade_coordenador_nome} – Coordenador de Unidade'),
 ]
 

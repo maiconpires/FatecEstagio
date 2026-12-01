@@ -17,6 +17,11 @@ export const GUIDES: Guide[] = [
     title: 'Como imprimir, assinar e entregar o Relatório Parcial',
     summary: 'O que fazer depois que o relatório de atividades parcial é aprovado para impressão: assinaturas, rubricas, carimbos e entrega na Secretaria.',
   },
+  {
+    slug: 'entrega-termo-aditivo',
+    title: 'Como imprimir, assinar e entregar o Termo Aditivo',
+    summary: 'O que fazer depois que o termo aditivo (prorrogação do estágio) é aprovado para impressão: prazo, vias, assinaturas, rubricas, carimbo, entrega e retirada na Secretaria.',
+  },
 ]
 
 export const guideBySlug = (slug: string | undefined) => GUIDES.find((g) => g.slug === slug)

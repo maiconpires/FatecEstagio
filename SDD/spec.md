@@ -861,5 +861,22 @@ Confirmado com a coordenação (migração `20261130010000_equivalence_two_stage
   fictícios): aparece na página do relatório enquanto ele está aprovado para impressão
   e como orientação pública em `#/orientacoes/entrega-relatorio-parcial`.
 
+### Entrega do Termo Aditivo em papel (2026-12-01)
+
+- Passo a passo ilustrado do termo aditivo, nos moldes do TCE/PAE: na página do
+  aditivo enquanto ele está aprovado para impressão e como orientação pública em
+  `#/orientacoes/entrega-termo-aditivo`.
+- Segue o caminho do TCE: 3 vias; aluno assina; representante legal assina e carimba;
+  aluno e supervisor rubricam todas as páginas, exceto a das assinaturas; a linha
+  "Professor Responsável" (Coordenador de Unidade) é da Fatec; entrega na
+  **Secretaria Acadêmica**; retirada a partir de 5 dias úteis; 1 via da Fatec, 1 do
+  aluno e 1 da empresa. Com apólice nova no aditivo, vai junto 1 cópia dela. Prazo:
+  assinado por todos até o término em vigor.
+- **A confirmar com a coordenação**: o pedido foi fazer "como no TCE e PAE"; as
+  rubricas, o local de entrega (a tela dizia "coordenação de estágio"), a retirada e a
+  cópia da nova apólice foram assumidos por analogia.
+- O modelo reconstruído passou a manter o fecho, a data e as três assinaturas na mesma
+  página (a da concedente ficava separada das outras).
+
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

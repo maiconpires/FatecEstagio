@@ -277,3 +277,6 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
       aprovados assinados) e passo a passo ilustrado na página do relatório aprovado e
       em `#/orientacoes/entrega-relatorio-parcial` (imagens via
       `npm run build:guide-images`).
+- [x] T077. Passo a passo ilustrado da entrega do Termo Aditivo, na página do aditivo
+      aprovado e em `#/orientacoes/entrega-termo-aditivo` (`AmendmentGuide`); no
+      `tatce.docx`, fecho, data e assinaturas ficam na mesma página.

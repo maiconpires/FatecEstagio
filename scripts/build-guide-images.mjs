@@ -1,10 +1,10 @@
-// Gera as imagens das páginas do TCE, do PAE e do Relatório Parcial usadas nos guias ilustrados
-// (src/features/guides/img/*.jpg), a partir dos templates do sistema preenchidos com
-// DADOS FICTÍCIOS. Rode de novo quando os templates mudarem (npm run build:templates).
+// Gera as imagens das páginas do TCE, do PAE, do Relatório Parcial e do Termo Aditivo usadas
+// nos guias ilustrados (src/features/guides/img/*.jpg), a partir dos templates do sistema
+// preenchidos com DADOS FICTÍCIOS. Rode de novo quando os templates mudarem (npm run build:templates).
 //
 // Uso: npm run build:guide-images
 // Requer LibreOffice (soffice) e Python com PyMuPDF (pip install pymupdf).
-// Os destaques dos guias (DeliveryGuide.tsx) usam posições em % da página: se o layout
+// Os destaques dos guias (DeliveryGuide, PartialReportGuide, AmendmentGuide) usam posições em % da página: se o layout
 // do template mudar, confira as caixas de assinatura.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs'
@@ -73,6 +73,21 @@ const RP = {
   outros_comentarios: '—',
   concedente_nome: 'EMPRESA EXEMPLO LTDA',
 }
+const TATCE = {
+  titulo: '1º TERMO ADITIVO AO TERMO DE COMPROMISSO DE ESTÁGIO SUPERVISIONADO OBRIGATÓRIO REMUNERADO',
+  concedente_nome: TCE.concedente_nome, concedente_documento: TCE.concedente_documento,
+  concedente_qualificacao: 'pessoa jurídica de direito privado, inscrita no CNPJ sob o nº',
+  concedente_endereco: 'RUA DAS FLORES, 100, CENTRO, MOCOCA/SP, CEP 13730-001',
+  representante_nome: TCE.representante_nome, representante_cpf: TCE.representante_cpf,
+  estagiario_nome: TCE.estagiario_nome, estagiario_cpf: '555.666.777-88', curso: TCE.curso, tce_assinado_em: '28/01/2027',
+  objeto:
+    'a renovação do Termo de Compromisso de Estágio anteriormente firmado entre as partes, a atualização do período de vigência e a inclusão dos novos dados da apólice de seguro contra acidentes pessoais',
+  vigencia_inicio: '01/08/2027', vigencia_fim: '31/01/2028', tem_apolice: true, clausula_apolice: '3ª',
+  apolice_numero: 'AP-112233', seguradora: TCE.seguradora, tem_retificacao: false, retificacao_titulo: '',
+  clausula_retificacao: '', valores: [], clausula_ratificacao: '4ª', clausula_integracao: '5ª',
+  local_assinatura: TCE.local_assinatura, data_extenso: '12 de julho de 2027',
+  unidade_coordenador_nome: TCE.unidade_coordenador_nome,
+}
 
 const SOFFICE = [
   'C:/Program Files/LibreOffice/program/soffice.exe',
@@ -91,7 +106,7 @@ for i, p in enumerate(pymupdf.open(src)):
 
 const tmp = mkdtempSync(join(tmpdir(), 'guide-img-'))
 try {
-  for (const [file, data, name] of [['tce-anexo-b.docx', TCE, 'tce'], ['pae-anexo-a1.docx', PAE, 'pae'], ['relatorio-parcial.docx', RP, 'rp']]) {
+  for (const [file, data, name] of [['tce-anexo-b.docx', TCE, 'tce'], ['pae-anexo-a1.docx', PAE, 'pae'], ['relatorio-parcial.docx', RP, 'rp'], ['tatce.docx', TATCE, 'tatce']]) {
     const doc = new Docxtemplater(new PizZip(readFileSync(join(ROOT, 'templates', file))), { paragraphLoop: true, linebreaks: true })
     doc.render(data)
     writeFileSync(join(tmp, `${name}.docx`), doc.getZip().generate({ type: 'nodebuffer' }))

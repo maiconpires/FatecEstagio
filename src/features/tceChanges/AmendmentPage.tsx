@@ -5,7 +5,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { DocxMirror } from '../../lib/docgen/DocxMirror.tsx'
 import { maskMoney, withMask, withUpper } from '../../lib/masks.ts'
+import type { TaxIdType } from '../cases/annex.ts'
 import { useCase } from '../cases/casesData.ts'
+import { AmendmentGuide } from '../guides/AmendmentGuide.tsx'
 import { fmtDate, useTce } from '../tce/tceData.ts'
 import type { AmendmentFields } from './changesDocument.ts'
 import {
@@ -50,10 +52,28 @@ export function AmendmentPage() {
   // Assinado, o aditivo já mudou a vigência em vigor: o contexto não vale mais para ele.
   const effectiveEnd = kase.data.current_end_date ?? tce.data.end_date
   const ctx = amendmentContext(tce.data.start_date, effectiveEnd, kase.data.is_pcd_exception, tce.data.annex_type !== 'C')
-  return <AmendmentFormView key={amendment.data?.id ?? 'novo'} caseId={caseId!} record={amendment.data ?? null} ctx={ctx} />
+  return (
+    <AmendmentFormView
+      key={amendment.data?.id ?? 'novo'}
+      caseId={caseId!}
+      record={amendment.data ?? null}
+      ctx={ctx}
+      currentEnd={effectiveEnd}
+      taxIdType={tce.data.company_tax_id_type}
+    />
+  )
 }
 
-function AmendmentFormView({ caseId, record, ctx }: { caseId: string; record: AmendmentFields | null; ctx: AmendmentContext }) {
+type ViewProps = {
+  caseId: string
+  record: AmendmentFields | null
+  ctx: AmendmentContext
+  /** Término em vigor: enquanto o aditivo não é assinado, é o prazo dele. */
+  currentEnd: string
+  taxIdType: TaxIdType
+}
+
+function AmendmentFormView({ caseId, record, ctx, currentEnd, taxIdType }: ViewProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const schema = useMemo(() => amendmentFormSchema(ctx), [ctx])
@@ -105,6 +125,14 @@ function AmendmentFormView({ caseId, record, ctx }: { caseId: string; record: Am
 
   return (
     <div className="tce-layout">
+      {status === 'approved' && record && (
+        <AmendmentGuide
+          caseId={caseId}
+          deadline={currentEnd}
+          newPolicy={!!record.insurance_policy_number}
+          taxIdType={taxIdType}
+        />
+      )}
       <form className="form" onSubmit={handleSubmit((f) => save.mutate(f))}>
         <h1>Termo Aditivo{record ? ` nº ${record.sequence}` : ''}</h1>
         <p className="muted">
@@ -118,7 +146,7 @@ function AmendmentFormView({ caseId, record, ctx }: { caseId: string; record: Am
           </div>
         )}
         {status === 'submitted' && <p className="notice">Enviado para análise em {fmtDate(record!.submitted_at!)}.</p>}
-        {status === 'approved' && <p className="success">Termo aditivo aprovado pelo coordenador de estágio: já pode imprimir.</p>}
+        {status === 'approved' && <p className="success">Termo aditivo aprovado pelo coordenador de estágio: já pode imprimir. Siga o passo a passo acima.</p>}
         {status === 'signed' && (
           <p className="success">
             Termo aditivo assinado em {fmtDate(record!.signed_on!)}: o estágio vai até {fmtDate(record!.new_end_date!)}.
@@ -243,8 +271,8 @@ function AmendmentFormView({ caseId, record, ctx }: { caseId: string; record: Am
             {download.error && <p role="alert" className="error">Não foi possível gerar: {download.error.message}</p>}
             {status === 'approved' && (
               <p className="muted small">
-                Imprima em 3 vias, colha as assinaturas da concedente, sua e do professor responsável e entregue à
-                coordenação de estágio antes do término atual da vigência.
+                Imprima 3 vias, assine, colha a assinatura e o carimbo da empresa e entregue na Secretaria Acadêmica antes
+                do término atual da vigência (passo a passo acima).
               </p>
             )}
           </>
