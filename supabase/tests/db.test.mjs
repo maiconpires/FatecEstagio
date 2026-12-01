@@ -574,23 +574,23 @@ await as(u1, `update public.final_reports set period_end = ${spToday} - 1 where 
 await as(coord, rq('review_partial_report', 3), [r1, 'request_changes', 'Revisar'])
 ok(/relatório parcial aprovado/.test(await asFails(u1, fq('submit_final_report'), [f1])), 'sem relatório parcial aprovado o final é recusado (RN-RF-01)')
 await as(u1, rq('submit_partial_report', 1), [r1])
-ok(/Só um relatório aprovado/.test(await asFails(coord, `select public.register_partial_report_delivered($1, ${spToday})`, [r1])), 'só relatório aprovado é registrado como entregue')
+ok(/Só um relatório aprovado/.test(await asFails(coord, `select public.register_partial_report_signed($1, ${spToday})`, [r1])), 'só relatório aprovado é registrado como assinado')
 await as(coord, rq('review_partial_report', 2), [r1, 'approve'])
 
-// Entrega do relatório parcial em papel (spec §8, 2026-12-01).
-ok(await asFails(u1, `select public.register_partial_report_delivered($1, ${spToday})`, [r1]) !== null, 'aluno não registra a entrega do relatório parcial')
-ok(/futura/.test(await asFails(coord, `select public.register_partial_report_delivered($1, ${spToday} + 1)`, [r1])), 'entrega com data futura é recusada')
-ok(/anterior à aprovação/.test(await asFails(coord, `select public.register_partial_report_delivered($1, ${spToday} - 1)`, [r1])), 'entrega antes da aprovação é recusada')
-await as(coord, `select public.register_partial_report_delivered($1, ${spToday})`, [r1])
-const rDel = (await as(u1, `select status, delivered_on from public.partial_reports where id = $1`, [r1])).rows[0]
-ok(rDel.status === 'delivered' && rDel.delivered_on, 'coordenador registra o relatório parcial entregue')
-ok(/em análise ou aprovado/.test(await asFails(coord, rq('review_partial_report', 3), [r1, 'request_changes', 'x'])), 'relatório entregue não é reaberto')
-ok(/entregue/.test(await asFails(u1, `update public.partial_reports set hours_logged = 10 where id = $1`, [r1])), 'relatório entregue não é alterado')
-ok((await as(u1, rq('generate_partial_report', 1), [r1])).rows[0].r.status === 'delivered', 'relatório entregue pode ser reimpresso')
+// Relatório parcial assinado, entregue em papel (spec §8, 2026-12-01).
+ok(await asFails(u1, `select public.register_partial_report_signed($1, ${spToday})`, [r1]) !== null, 'aluno não registra o relatório parcial assinado')
+ok(/futura/.test(await asFails(coord, `select public.register_partial_report_signed($1, ${spToday} + 1)`, [r1])), 'assinatura com data futura é recusada')
+ok(/anterior à aprovação/.test(await asFails(coord, `select public.register_partial_report_signed($1, ${spToday} - 1)`, [r1])), 'assinatura antes da aprovação é recusada')
+await as(coord, `select public.register_partial_report_signed($1, ${spToday})`, [r1])
+const rDel = (await as(u1, `select status, signed_on from public.partial_reports where id = $1`, [r1])).rows[0]
+ok(rDel.status === 'signed' && rDel.signed_on, 'coordenador registra o relatório parcial assinado')
+ok(/em análise ou aprovado/.test(await asFails(coord, rq('review_partial_report', 3), [r1, 'request_changes', 'x'])), 'relatório assinado não é reaberto')
+ok(/assinado/.test(await asFails(u1, `update public.partial_reports set hours_logged = 10 where id = $1`, [r1])), 'relatório assinado não é alterado')
+ok((await as(u1, rq('generate_partial_report', 1), [r1])).rows[0].r.status === 'signed', 'relatório assinado pode ser reimpresso')
 const fDel = (await as(u1, fq('final_report_document_data'), [f1])).rows[0].r
-ok(fDel.rf01.has_approved_partial === true && fDel.hours_check.partial_hours === 600, 'relatório parcial entregue conta para o RN-RF-01 e para as horas')
-ok((await as(u1, `select to_status from public.review_events where subject_id = $1 order by created_at desc, id desc limit 1`, [r1])).rows[0].to_status === 'delivered',
-  'entrega vai para o histórico')
+ok(fDel.rf01.has_approved_partial === true && fDel.hours_check.partial_hours === 600, 'relatório parcial assinado conta para o RN-RF-01 e para as horas')
+ok((await as(u1, `select to_status from public.review_events where subject_id = $1 order by created_at desc, id desc limit 1`, [r1])).rows[0].to_status === 'signed',
+  'assinatura vai para o histórico')
 
 ok(await asFails(u2, fq('submit_final_report'), [f1]) !== null, 'outro aluno não envia')
 await as(u1, fq('submit_final_report'), [f1])
@@ -632,8 +632,8 @@ await as(u1, `update public.partial_reports set hiring = 'H', schedule_progress 
 await as(u1, rq('submit_partial_report', 1), [rPend])
 ok(/relatório parcial em análise/.test(await asFails(coord, `select public.close_internship($1, 'approved')`, [caseA.id])), 'relatório parcial em análise impede o encerramento')
 await as(coord, rq('review_partial_report', 2), [rPend, 'approve'])
-ok(/aguardando a entrega/.test(await asFails(coord, `select public.close_internship($1, 'approved')`, [caseA.id])), 'relatório parcial aprovado e não entregue impede o encerramento')
-await as(coord, `select public.register_partial_report_delivered($1, ${spToday})`, [rPend])
+ok(/relatório assinado/.test(await asFails(coord, `select public.close_internship($1, 'approved')`, [caseA.id])), 'relatório parcial aprovado sem o registro do assinado impede o encerramento')
+await as(coord, `select public.register_partial_report_signed($1, ${spToday})`, [rPend])
 
 await as(coord, `select public.close_internship($1, 'approved')`, [caseA.id])
 const closed = (await as(u1, `select status, final_result, closed_at, closed_by from public.internship_cases where id = $1`, [caseA.id])).rows[0]

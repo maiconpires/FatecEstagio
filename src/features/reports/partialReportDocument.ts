@@ -5,8 +5,8 @@
 import { formatDocDate, officialCourseName, requireValue as req } from '../tce/tceDocument.ts'
 
 export type ReportStatus = 'draft' | 'submitted' | 'changes_requested' | 'approved'
-/** O relatório parcial tem ainda a entrega em papel, registrada pelo coordenador. */
-export type PartialReportStatus = ReportStatus | 'delivered'
+/** O relatório parcial tem ainda o registro do assinado (entregue em papel), feito pelo coordenador. */
+export type PartialReportStatus = ReportStatus | 'signed'
 export type ReportActivity = { activity: string; comment: string }
 
 type Text = string | null

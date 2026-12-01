@@ -843,11 +843,20 @@ Confirmado com a coordenação (migração `20261130010000_equivalence_two_stage
   páginas. O quadro "Coordenador de estágios — Parecer" fica em branco.
 - O aluno entrega a via na **Secretaria Acadêmica**; ela **fica com a Fatec** (não há
   retirada). O guia sugere ao aluno guardar uma foto ou cópia.
-- Novo estado **Entregue** (`delivered`): o coordenador registra a entrega com a data
-  (não futura, não anterior à aprovação), sem upload. Entregue, o relatório não é
-  reaberto e continua podendo ser reimpresso. O relatório final (RN-RF-01) aceita o
-  parcial aprovado ou entregue; **encerrar o estágio** exige que os relatórios parciais
-  aprovados estejam entregues.
+- Novo estado **Assinado** (`signed`): o coordenador registra o relatório assinado
+  entregue, com a data da assinatura (não futura, não anterior à aprovação), sem
+  upload. Assinado, o relatório não é reaberto e continua podendo ser reimpresso. O
+  relatório final (RN-RF-01) aceita o parcial aprovado ou assinado; **encerrar o
+  estágio** exige que os relatórios parciais aprovados estejam assinados. (Criado no
+  mesmo dia como "Entregue"/`delivered`; renomeado para seguir a convenção abaixo.)
+- **Convenção para documentos assinados em papel** (TCE, PAE, Relatório Parcial, termo
+  aditivo, rescisão, ficha de equivalência — e os próximos, como o Relatório Final e a
+  Avaliação, se passarem a ter registro): depois de "Aprovado para impressão", o estado
+  final é **Assinado** (`signed`), com a data em `signed_on`, registrado só pelo
+  coordenador por uma rpc `register_<documento>_signed(…, p_signed_on date)` quando o
+  papel assinado chega (data não futura nem anterior à aprovação; sem upload). Assinado
+  não volta para correção e continua podendo ser reimpresso. Na fila do coordenador, o
+  aprovado aparece como "aguardando a entrega do … assinado".
 - O passo a passo é ilustrado como o do TCE/PAE (páginas reais do modelo com dados
   fictícios): aparece na página do relatório enquanto ele está aprovado para impressão
   e como orientação pública em `#/orientacoes/entrega-relatorio-parcial`.

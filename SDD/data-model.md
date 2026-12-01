@@ -245,8 +245,8 @@ calculado por `case_refresh_valid_start` (PAE aprovado + TCE assinado).
 | hiring / schedule_progress / preparation / difficulties / course_knowledge / new_tools | text | textos livres do modelo oficial (obrigatórios para enviar) |
 | other_comments | text | opcional ("—" no documento) |
 | activities | jsonb | array (até 30) de `{activity, comment}` |
-| status | text | `draft` \| `submitted` \| `changes_requested` \| `approved` \| `delivered`; só pelas rpcs `submit_partial_report` / `review_partial_report` / `register_partial_report_delivered` (coordenador; entregue não é reaberto) |
-| delivered_on | date | data da entrega do relatório assinado na Secretaria, registrada pelo coordenador (spec §8, 2026-12-01) |
+| status | text | `draft` \| `submitted` \| `changes_requested` \| `approved` \| `signed`; só pelas rpcs `submit_partial_report` / `review_partial_report` / `register_partial_report_signed` (coordenador; assinado não é reaberto) |
+| signed_on | date | data da assinatura do relatório entregue na Secretaria, registrada pelo coordenador (spec §8, 2026-12-01) |
 | student_snapshot | jsonb | RN-IMP-08: copiado a cada envio, definitivo na aprovação |
 | submitted_at / review_note / approved_at / approved_by / generated_at | — | como no PAE |
 

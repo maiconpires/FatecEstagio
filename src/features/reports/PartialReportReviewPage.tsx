@@ -11,7 +11,7 @@ import {
   buildReportBlob,
   downloadReport,
   fetchReportDocumentData,
-  registerReportDelivered,
+  registerReportSigned,
   reviewReport,
   usePartialReport,
 } from './reportsData.ts'
@@ -25,7 +25,7 @@ export function PartialReportReviewPage() {
   const caseClosed = ['completed', 'terminated_early'].includes(kase.data?.status ?? '')
   const queryClient = useQueryClient()
   const [reason, setReason] = useState('')
-  const [deliveredOn, setDeliveredOn] = useState(todayIso())
+  const [signedOn, setSignedOn] = useState(todayIso())
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['partial-report', reportId] })
@@ -40,7 +40,7 @@ export function PartialReportReviewPage() {
       refresh()
     },
   })
-  const deliver = useMutation({ mutationFn: () => registerReportDelivered(reportId!, deliveredOn), onSuccess: refresh })
+  const sign = useMutation({ mutationFn: () => registerReportSigned(reportId!, signedOn), onSuccess: refresh })
   const download = useMutation({ mutationFn: () => downloadReport(reportId!), onSettled: refresh })
 
   if (report.isPending) return <p>Carregando…</p>
@@ -48,8 +48,8 @@ export function PartialReportReviewPage() {
   if (!report.data) return <p>Relatório não encontrado.</p>
 
   const r = report.data
-  const busy = approve.isPending || requestChanges.isPending || deliver.isPending
-  const actionError = approve.error ?? requestChanges.error ?? deliver.error
+  const busy = approve.isPending || requestChanges.isPending || sign.isPending
+  const actionError = approve.error ?? requestChanges.error ?? sign.error
 
   return (
     <>
@@ -83,7 +83,7 @@ export function PartialReportReviewPage() {
           </p>
           {r.submitted_at && <p className="small">Enviado em {fmtDate(r.submitted_at)}</p>}
           {r.approved_at && <p className="small">Aprovado em {fmtDate(r.approved_at)}</p>}
-          {r.delivered_on && <p className="small">Entregue na Secretaria em {fmtDate(r.delivered_on)}</p>}
+          {r.signed_on && <p className="small">Assinado em {fmtDate(r.signed_on)}</p>}
           {r.status === 'changes_requested' && r.review_note && (
             <p className="small">
               Correção pedida: <em>{r.review_note}</em>
@@ -118,24 +118,24 @@ export function PartialReportReviewPage() {
               className="form"
               onSubmit={(e) => {
                 e.preventDefault()
-                deliver.mutate()
+                sign.mutate()
               }}
             >
               <label>
-                Relatório assinado entregue — data da entrega
-                <input type="date" value={deliveredOn} max={todayIso()} onChange={(e) => setDeliveredOn(e.target.value)} />
+                Relatório assinado entregue — data da assinatura
+                <input type="date" value={signedOn} max={todayIso()} onChange={(e) => setSignedOn(e.target.value)} />
               </label>
-              <button type="submit" disabled={busy || !deliveredOn}>
-                {deliver.isPending ? 'Registrando…' : 'Registrar a entrega'}
+              <button type="submit" disabled={busy || !signedOn}>
+                {sign.isPending ? 'Registrando…' : 'Registrar relatório assinado'}
               </button>
               <p className="muted small">
                 Confira antes: assinaturas do aluno e do supervisor, carimbos da empresa e do supervisor, data da declaração
-                e rubricas em todas as páginas, menos a das assinaturas. Depois de entregue, o relatório não é mais reaberto.
+                e rubricas em todas as páginas, menos a das assinaturas. Depois de assinado, o relatório não é mais reaberto.
               </p>
             </form>
           )}
           {actionError && <p role="alert" className="error">{actionError.message}</p>}
-          {(r.status === 'approved' || r.status === 'delivered') && (
+          {(r.status === 'approved' || r.status === 'signed') && (
             <>
               <button type="button" className="secondary" onClick={() => download.mutate()} disabled={download.isPending}>
                 {download.isPending ? 'Gerando…' : 'Baixar o .docx'}

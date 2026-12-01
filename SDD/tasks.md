@@ -272,8 +272,8 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
       neutro para qualquer curso, o que evitar) no Relatório Parcial — horas, os três
       textos do início, atividades e os três da reflexão. Componente `HelpTip`
       reaproveitável no Relatório Final.
-- [x] T076. Entrega do Relatório Parcial em papel: estado "Entregue" registrado pelo
-      coordenador (`register_partial_report_delivered`; encerramento exige os parciais
-      aprovados entregues) e passo a passo ilustrado na página do relatório aprovado e
+- [x] T076. Entrega do Relatório Parcial em papel: estado "Assinado" registrado pelo
+      coordenador (`register_partial_report_signed`; encerramento exige os parciais
+      aprovados assinados) e passo a passo ilustrado na página do relatório aprovado e
       em `#/orientacoes/entrega-relatorio-parcial` (imagens via
       `npm run build:guide-images`).

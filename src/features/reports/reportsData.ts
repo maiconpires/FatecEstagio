@@ -18,7 +18,7 @@ export const REPORT_STATUS_LABEL: Record<PartialReportStatus, string> = {
   submitted: 'Em análise',
   changes_requested: 'Correção solicitada',
   approved: 'Aprovado para impressão',
-  delivered: 'Entregue',
+  signed: 'Assinado',
 }
 
 export const isEditableReport = (status: PartialReportStatus | undefined) =>
@@ -40,11 +40,11 @@ export type PartialReportRecord = {
   review_note: string | null
   submitted_at: string | null
   approved_at: string | null
-  delivered_on: string | null
+  signed_on: string | null
   updated_at: string
 } & Record<(typeof TEXT_COLS)[number], string | null>
 
-const REPORT_SELECT = `id, case_id, status, student_period, period_start, period_end, hours_logged, activities, review_note, submitted_at, approved_at, delivered_on, updated_at, ${TEXT_COLS.join(', ')}`
+const REPORT_SELECT = `id, case_id, status, student_period, period_start, period_end, hours_logged, activities, review_note, submitted_at, approved_at, signed_on, updated_at, ${TEXT_COLS.join(', ')}`
 
 /** Relatórios do processo, em ordem de período (o nº do relatório é a posição). */
 export function usePartialReports(caseId: string | undefined) {
@@ -258,9 +258,9 @@ export const submitReport = (reportId: string) => rpc('submit_partial_report', {
 export const reviewReport = (reportId: string, decision: 'approve' | 'request_changes', reason?: string) =>
   rpc('review_partial_report', { p_report: reportId, p_decision: decision, p_reason: reason ?? null })
 
-/** Coordenador registra o relatório assinado entregue na Secretaria (spec §8, 2026-12-01). */
-export const registerReportDelivered = (reportId: string, deliveredOn: string) =>
-  rpc('register_partial_report_delivered', { p_report: reportId, p_delivered_on: deliveredOn })
+/** Coordenador registra o relatório assinado, entregue na Secretaria (spec §8, 2026-12-01). */
+export const registerReportSigned = (reportId: string, signedOn: string) =>
+  rpc('register_partial_report_signed', { p_report: reportId, p_signed_on: signedOn })
 
 export async function buildReportBlob(data: PartialReportData) {
   const doc = buildPartialReportDocument(data)

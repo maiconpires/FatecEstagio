@@ -17,7 +17,7 @@ type Props = {
  * Passo a passo ilustrado da parte no papel depois da aprovação do Relatório Parcial (spec §8,
  * "Entrega do Relatório Parcial em papel", 2026-12-01): 1 via em papel comum, assinaturas e
  * rubricas do aluno e do supervisor, carimbos, entrega na Secretaria (a via fica com a Fatec)
- * e o registro "Entregue" pelo coordenador.
+ * e o registro do relatório assinado pelo coordenador.
  */
 export function PartialReportGuide({ caseId, reportId, heading = true }: Props) {
   const motion = useMotion()
@@ -178,12 +178,12 @@ export function PartialReportGuide({ caseId, reportId, heading = true }: Props) 
       <Step id="p5" n={5} title="Confira no sistema">
         <p>
           Quando o coordenador registrar a entrega, a situação do relatório {caseId ? 'aqui' : 'na página do seu processo'}{' '}
-          muda para “Entregue”. Para o estágio ser encerrado no fim, todos os relatórios parciais aprovados precisam estar
-          entregues.
+          muda para “Assinado”. Para o estágio ser encerrado no fim, todos os relatórios parciais aprovados precisam estar
+          assinados e entregues.
         </p>
         <Scene>
           <div className="mock">
-            <StatusRow label="Relatório parcial nº 1" delay={1.4} after="Entregue ✓" />
+            <StatusRow label="Relatório parcial nº 1" delay={1.4} after="Assinado ✓" />
           </div>
         </Scene>
       </Step>
@@ -195,7 +195,7 @@ export function PartialReportGuide({ caseId, reportId, heading = true }: Props) 
         <dl>
           <dt>Achei um erro depois de imprimir. E agora?</dt>
           <dd>
-            Não corrija à caneta. Fale com o coordenador de estágio: enquanto a entrega não foi registrada, ele pode devolver
+            Não corrija à caneta. Fale com o coordenador de estágio: enquanto o relatório assinado não foi registrado, ele pode devolver
             o relatório para você corrigir no sistema e enviar de novo.
           </dd>
           <dt>Perdi ou estraguei a via.</dt>

@@ -166,9 +166,9 @@ function ReportFormView(props: {
         {status === 'approved' && (
           <p className="success">Relatório aprovado pelo coordenador de estágio: já pode imprimir. Siga o passo a passo acima.</p>
         )}
-        {status === 'delivered' && (
+        {status === 'signed' && (
           <p className="success">
-            Relatório entregue na Secretaria{record?.delivered_on ? ` em ${fmtDate(record.delivered_on)}` : ''}.
+            Relatório assinado entregue na Secretaria{record?.signed_on ? ` em ${fmtDate(record.signed_on)}` : ''}.
           </p>
         )}
 
@@ -305,7 +305,7 @@ function ReportFormView(props: {
             {submit.error && <p role="alert" className="error">Não foi possível enviar: {submit.error.message}</p>}
           </>
         )}
-        {(status === 'approved' || status === 'delivered') && (
+        {(status === 'approved' || status === 'signed') && (
           <>
             <button
               type="button"
