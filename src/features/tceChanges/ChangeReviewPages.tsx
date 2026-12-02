@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
+import { CaseStudentContact } from '../coordinator/ContactLinks.tsx'
 import { DocxMirror } from '../../lib/docgen/DocxMirror.tsx'
 import { useCase } from '../cases/casesData.ts'
 import { CaseDocuments } from '../documents/CaseDocuments.tsx'
@@ -152,6 +153,7 @@ function ChangeReview<D extends ChangeContext>(props: {
         {student && <>RA {student.ra} · </>}
         {props.subtitle}
       </p>
+      <CaseStudentContact caseId={caseId} />
 
       <div className="tce-layout">
         <section>

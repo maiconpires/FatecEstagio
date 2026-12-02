@@ -13,6 +13,7 @@ import { TCE_STATUS_LABEL, fmtDate, todayIso, useReviewEvents } from '../tce/tce
 import { CHANGE_STATUS_LABEL } from '../tceChanges/changesData.ts'
 import { describeHistory } from './caseHistory.ts'
 import { displayName, useCourseStudents } from './coordinatorData.ts'
+import { ContactLinks } from './ContactLinks.tsx'
 import { endDateOf, processDeadlines, processStage, useCourseProcess, type CaseProcess } from './processesData.ts'
 
 type Row = { name: string; status: string; detail?: string | null; path: string | null }
@@ -121,6 +122,11 @@ export function CoordinatorCasePage() {
             {rosterStudent?.semester && <> · {rosterStudent.semester}º sem. no cadastro</>} · {MODALITY_LABEL[p.modality]} · aberto em{' '}
             {fmtDate(p.created_at)}
           </p>
+          {rosterStudent && (
+            <p className="small contact-links">
+              <ContactLinks student={rosterStudent} />
+            </p>
+          )}
         </div>
       </div>
 

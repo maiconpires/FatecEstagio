@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
+import { CaseStudentContact } from '../coordinator/ContactLinks.tsx'
 import { DocxMirror } from '../../lib/docgen/DocxMirror.tsx'
 import { fmtDate, todayIso } from '../tce/tceData.ts'
 import { useCase } from '../cases/casesData.ts'
@@ -59,6 +60,7 @@ export function PartialReportReviewPage() {
         <Link to={`/coordenador/processos/${caseId}/pae`}>PAE</Link>
       </p>
       <h1>Relatório de Atividades Parcial</h1>
+      <CaseStudentContact caseId={caseId} showName />
       {r.period_start && r.period_end && (
         <p className="muted">
           Período de {fmtDate(r.period_start)} a {fmtDate(r.period_end)} · {r.hours_logged} horas

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
+import { CaseStudentContact } from '../coordinator/ContactLinks.tsx'
 import { fmtDate, todayIso, useTce } from '../tce/tceData.ts'
 import { useCase } from '../cases/casesData.ts'
 import { PaeMirror } from './PaeMirror.tsx'
@@ -56,6 +57,7 @@ export function PaeReviewPage() {
         <Link to={`/coordenador/processos/${caseId}/tce`}>TCE deste processo</Link>
       </p>
       <h1>Plano de Atividades de Estágio (PAE)</h1>
+      <CaseStudentContact caseId={caseId} showName />
 
       <div className="tce-layout">
         <section>

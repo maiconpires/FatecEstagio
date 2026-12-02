@@ -5,8 +5,6 @@ import { Link } from 'react-router'
 import {
   displayName,
   filterStudents,
-  outlookComposeUrl,
-  whatsappUrl,
   useCoordinatorQueue,
   useCourseStudents,
   type CourseStudent,
@@ -14,6 +12,7 @@ import {
   type QueueItem,
 } from './coordinatorData.ts'
 import { fmtDate } from '../tce/tceData.ts'
+import { ContactLinks } from './ContactLinks.tsx'
 
 /** T019a: alunos do curso do coordenador, com foto, para identificação em atendimento remoto. */
 export function CoordinatorStudentsPage() {
@@ -80,8 +79,6 @@ export function CoordinatorStudentsPage() {
 function StudentCard({ student: s, photoUrl }: { student: CourseStudent; photoUrl: string | null }) {
   const [enlarged, setEnlarged] = useState(false)
   const name = displayName(s)
-  const emails = unique([s.email_institutional, s.email1, s.email2])
-  const phones = unique([s.phone1, s.phone2])
 
   return (
     <li className={`student-card${enlarged ? ' enlarged' : ''}`}>
@@ -108,45 +105,10 @@ function StudentCard({ student: s, photoUrl }: { student: CourseStudent; photoUr
           {s.semester && <> · {s.semester}º sem.</>}
           {s.linked ? <span className="badge">acesso ativo</span> : <span className="badge off">sem acesso</span>}
         </span>
-        {emails.map((e) => (
-          <a
-            key={e}
-            className="small"
-            href={outlookComposeUrl(e)}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Escrever no Outlook (Office 365)"
-          >
-            {e}
-          </a>
-        ))}
-        {phones.length > 0 && (
-          <span className="small">
-            {phones.map((p, i) => {
-              const url = whatsappUrl(p)
-              return (
-                <span key={p}>
-                  {i > 0 && ' · '}
-                  {url ? (
-                    <a href={url} target="_blank" rel="noopener noreferrer" title="Conversar no WhatsApp Web">
-                      {p}
-                    </a>
-                  ) : (
-                    p
-                  )}
-                </span>
-              )
-            })}
-          </span>
-        )}
+        <ContactLinks student={s} />
       </div>
     </li>
   )
-}
-
-/** Sem vazios e sem repetição (o SIGA às vezes tem o mesmo telefone duas vezes). */
-function unique(values: (string | null)[]) {
-  return [...new Set(values.filter((v): v is string => !!v))]
 }
 
 function initials(name: string) {

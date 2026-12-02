@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CaseStudentContact } from '../coordinator/ContactLinks.tsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { DocxMirror } from '../../lib/docgen/DocxMirror.tsx'
@@ -192,6 +193,7 @@ function Review({ caseId, r }: { caseId: string; r: EquivalenceRequest }) {
         {student && <>RA {student.ra} · </>}
         {r.bond_type ? BOND_LABEL[r.bond_type] : 'vínculo não informado'}
       </p>
+      <CaseStudentContact caseId={caseId} />
 
       <div className="tce-layout">
         <section>

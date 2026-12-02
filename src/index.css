@@ -721,3 +721,12 @@ button.secondary {
   display: flex;
   justify-content: flex-end;
 }
+
+/* Contato do aluno no cabeçalho das telas de análise (e-mails e celulares em linha). */
+.contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.9rem;
+  margin: 0.25rem 0 0.75rem;
+}

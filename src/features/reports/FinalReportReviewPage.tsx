@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
+import { CaseStudentContact } from '../coordinator/ContactLinks.tsx'
 import { DocxMirror } from '../../lib/docgen/DocxMirror.tsx'
 import { fmtDate, todayIso } from '../tce/tceData.ts'
 import { useCase } from '../cases/casesData.ts'
@@ -70,6 +71,7 @@ export function FinalReportReviewPage() {
         <Link to={`/coordenador/processos/${caseId}/pae`}>PAE</Link>
       </p>
       <h1>Relatório Final de Estágio</h1>
+      <CaseStudentContact caseId={caseId} showName />
       {info.data && r.period_end && (
         <p className="muted">
           Período de {fmtDate(info.data.valid_start_date)} a {fmtDate(r.period_end)} · {r.total_hours} horas declaradas ·{' '}

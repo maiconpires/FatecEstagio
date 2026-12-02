@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CaseStudentContact } from '../coordinator/ContactLinks.tsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { ANNEX_LABEL, CASE_STATUS_LABEL } from '../cases/annex.ts'
@@ -96,6 +97,7 @@ export function TceReviewPage() {
         {student && <>RA {student.ra} · </>}
         {ANNEX_LABEL[t.annex_type]}
       </p>
+      <CaseStudentContact caseId={caseId} />
 
       <div className="tce-layout">
         <section>
