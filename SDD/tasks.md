@@ -8,8 +8,14 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
 - [ ] T001. Criar projeto Supabase (free tier); anotar `SUPABASE_URL` e `anon key`.
 - [x] T002. Criar repositório GitHub; scaffold Vite + React + TypeScript.
 - [x] T003. Configurar `HashRouter` e layout base com áreas `/aluno` e `/coordenador`.
-- [~] T004. Configurar GitHub Actions `deploy-pages.yml` (build + publish em
-      `gh-pages`); validar que o site estático sobe vazio ("Hello Fatec").
+- [x] T004. Configurar GitHub Actions `deploy-pages.yml` (build + publish via GitHub
+      Pages, fonte "GitHub Actions"); validar que o site estático sobe.
+      Publicado e validado em 2026-12-01 em https://maiconpires.github.io/FatecEstagio/
+      (disparo manual do workflow; variáveis `VITE_SUPABASE_URL`,
+      `VITE_SUPABASE_ANON_KEY` e `VITE_PUBLIC_URL` no Actions; build conferido: versão
+      atual, chave anon aceita pelo Supabase, tela de login e orientação pública sem erros).
+      Pendente fora desta tarefa: cadastrar a URL do Pages em Supabase → Authentication →
+      URL Configuration e testar login/primeiro acesso reais no site publicado.
 - [~] T005. Criar schema inicial no Postgres (tabela `profiles`, sem trigger ainda —
       a trigger real de vínculo de conta depende de `student_roster` e entra na
       Fase 1, T009b) — ver `data-model.md` §`profiles`.

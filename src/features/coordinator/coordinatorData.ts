@@ -46,6 +46,25 @@ export const normalizeSearch = (s: string) =>
     .toLowerCase()
     .trim()
 
+/** Abre o Outlook na web (Office 365) já com o destinatário preenchido. */
+export const outlookComposeUrl = (email: string) =>
+  `https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(email)}`
+
+/**
+ * Telefone do SIGA ("(19) 99999-9999", "19999999999"...) para o formato do WhatsApp (55 + DDD + número).
+ * Só celular (DDD + 9 dígitos começando com 9) tem WhatsApp; fixo ou fora do padrão devolve null.
+ */
+export function whatsappNumber(phone: string): string | null {
+  let d = phone.replace(/\D/g, '')
+  if (d.length >= 12 && d.startsWith('55')) d = d.slice(2)
+  return /^[1-9]\d9\d{8}$/.test(d) ? `55${d}` : null
+}
+
+export const whatsappUrl = (phone: string) => {
+  const n = whatsappNumber(phone)
+  return n ? `https://web.whatsapp.com/send?phone=${n}` : null
+}
+
 /** Cada palavra da busca precisa aparecer no nome, nome social, RA ou e-mails. */
 export function filterStudents<T extends CourseStudent>(students: T[], query: string): T[] {
   const terms = normalizeSearch(query).split(/\s+/).filter(Boolean)

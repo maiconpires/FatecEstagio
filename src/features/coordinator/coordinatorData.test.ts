@@ -1,5 +1,34 @@
 import { describe, expect, it } from 'vitest'
-import { displayName, filterStudents, normalizeSearch, type CourseStudent } from './coordinatorData.ts'
+import {
+  displayName,
+  filterStudents,
+  normalizeSearch,
+  outlookComposeUrl,
+  whatsappNumber,
+  whatsappUrl,
+  type CourseStudent,
+} from './coordinatorData.ts'
+
+describe('contato com o aluno', () => {
+  it('monta o link do Outlook na web com o destinatário', () => {
+    expect(outlookComposeUrl('ana@fatec.sp.gov.br')).toBe(
+      'https://outlook.office.com/mail/deeplink/compose?to=ana%40fatec.sp.gov.br',
+    )
+  })
+
+  it('normaliza celular para o WhatsApp (55 + DDD + número)', () => {
+    expect(whatsappNumber('(19) 99876-5432')).toBe('5519998765432')
+    expect(whatsappNumber('19998765432')).toBe('5519998765432')
+    expect(whatsappNumber('+55 19 99876-5432')).toBe('5519998765432')
+    expect(whatsappUrl('(19) 99876-5432')).toBe('https://web.whatsapp.com/send?phone=5519998765432')
+  })
+
+  it('telefone fixo ou fora do padrão não vira link do WhatsApp', () => {
+    expect(whatsappNumber('(19) 3665-1234')).toBeNull()
+    expect(whatsappNumber('99876-5432')).toBeNull()
+    expect(whatsappUrl('abc')).toBeNull()
+  })
+})
 
 const base: CourseStudent = {
   ra: '',

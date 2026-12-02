@@ -5,6 +5,8 @@ import { Link } from 'react-router'
 import {
   displayName,
   filterStudents,
+  outlookComposeUrl,
+  whatsappUrl,
   useCoordinatorQueue,
   useCourseStudents,
   type CourseStudent,
@@ -107,11 +109,36 @@ function StudentCard({ student: s, photoUrl }: { student: CourseStudent; photoUr
           {s.linked ? <span className="badge">acesso ativo</span> : <span className="badge off">sem acesso</span>}
         </span>
         {emails.map((e) => (
-          <a key={e} className="small" href={`mailto:${e}`}>
+          <a
+            key={e}
+            className="small"
+            href={outlookComposeUrl(e)}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Escrever no Outlook (Office 365)"
+          >
             {e}
           </a>
         ))}
-        {phones.length > 0 && <span className="small">{phones.join(' · ')}</span>}
+        {phones.length > 0 && (
+          <span className="small">
+            {phones.map((p, i) => {
+              const url = whatsappUrl(p)
+              return (
+                <span key={p}>
+                  {i > 0 && ' · '}
+                  {url ? (
+                    <a href={url} target="_blank" rel="noopener noreferrer" title="Conversar no WhatsApp Web">
+                      {p}
+                    </a>
+                  ) : (
+                    p
+                  )}
+                </span>
+              )
+            })}
+          </span>
+        )}
       </div>
     </li>
   )
