@@ -29,11 +29,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryFn: async (): Promise<Profile | null> => {
       const { data, error } = await supabase!
         .from('profiles')
-        .select('id, role, ra, full_name, course')
+        .select('id, role, ra, full_name, active, coordinator_courses(course)')
         .eq('id', userId!)
         .maybeSingle()
       if (error) throw error
-      return data as Profile | null
+      if (!data) return null
+      const { coordinator_courses, ...rest } = data as Omit<Profile, 'courses'> & {
+        coordinator_courses: { course: string }[] | null
+      }
+      return { ...rest, courses: (coordinator_courses ?? []).map((c) => c.course).sort() }
     },
   })
 

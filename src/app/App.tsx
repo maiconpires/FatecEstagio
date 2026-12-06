@@ -4,7 +4,7 @@ import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router'
 import { Layout } from './Layout.tsx'
 import { AuthProvider } from './auth/AuthProvider.tsx'
 import { homeByRole, useAuth } from './auth/authContext.ts'
-import { LoginPage, NoProfilePage, SignUpPage } from './auth/LoginPage.tsx'
+import { ForgotPasswordPage, LoginPage, NoProfilePage, ResetPasswordPage, SignUpPage } from './auth/LoginPage.tsx'
 import { StudentDetailsPage, StudentHome } from '../features/student/StudentPages.tsx'
 import { CoordinatorStudentsPage } from '../features/coordinator/CoordinatorStudentsPage.tsx'
 import { CoordinatorProcessesPage } from '../features/coordinator/CoordinatorProcessesPage.tsx'
@@ -33,6 +33,9 @@ const queryClient = new QueryClient()
 const AdminImportPage = lazy(() =>
   import('../features/roster-import/AdminImportPage.tsx').then((m) => ({ default: m.AdminImportPage })),
 )
+const AdminCoordinatorsPage = lazy(() =>
+  import('../features/admin-users/AdminCoordinatorsPage.tsx').then((m) => ({ default: m.AdminCoordinatorsPage })),
+)
 
 // HashRouter: GitHub Pages não faz rewrite de rotas de SPA (plan.md §6).
 export function App() {
@@ -46,6 +49,8 @@ export function App() {
               <Route path="login" element={<LoginPage />} />
               <Route path="primeiro-acesso" element={<SignUpPage />} />
               <Route path="sem-perfil" element={<NoProfilePage />} />
+              <Route path="esqueci-senha" element={<ForgotPasswordPage />} />
+              <Route path="redefinir-senha" element={<ResetPasswordPage />} />
               {/* Orientações: públicas, sem login, para o coordenador enviar por link. */}
               <Route path="orientacoes" element={<GuideIndexPage />} />
               <Route path="orientacoes/:slug" element={<GuidePage />} />
@@ -89,15 +94,18 @@ export function App() {
                 <Route path="processos/:id/equivalencia" element={<EquivalenceReviewPage />} />
               </Route>
               <Route
-                path="admin/*"
+                path="admin"
                 element={
                   <RequireRole role="admin">
                     <Suspense fallback={<p>Carregando…</p>}>
-                      <AdminImportPage />
+                      <Outlet />
                     </Suspense>
                   </RequireRole>
                 }
-              />
+              >
+                <Route index element={<AdminImportPage />} />
+                <Route path="coordenadores" element={<AdminCoordinatorsPage />} />
+              </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>
@@ -111,6 +119,6 @@ function Home() {
   const { session, profile, loading } = useAuth()
   if (loading) return <p>Carregando…</p>
   if (!session) return <Navigate to="/login" replace />
-  if (!profile) return <Navigate to="/sem-perfil" replace />
+  if (!profile || !profile.active) return <Navigate to="/sem-perfil" replace />
   return <Navigate to={homeByRole[profile.role]} replace />
 }

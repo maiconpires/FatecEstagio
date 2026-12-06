@@ -30,7 +30,9 @@ O sistema tem **três papéis com login**:
 - **Administrador do sistema** — papel estritamente técnico/operacional, sem acesso a
   processos de estágio: importa a planilha semestral de alunos (RA, nome, CPF, RG,
   e-mails, telefones, curso, semestre/período) exportada do sistema acadêmico. Ver `spec.md` §5 para as
-  regras de importação e vínculo de conta.
+  regras de importação e vínculo de conta. Também gerencia os usuários dos
+  coordenadores — convite, curso(s) de cada um, envio de redefinição de senha e
+  desativação —, sem nunca conhecer a senha de ninguém (`spec.md` §8, 2026-12-06).
 
 ### 2.1 Origem do cadastro de aluno
 

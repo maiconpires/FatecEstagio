@@ -8,7 +8,9 @@ const roleLabel = {
 } as const
 
 export function Layout() {
-  const { session, profile, signOut } = useAuth()
+  const { session, profile: rawProfile, signOut } = useAuth()
+  // Perfil desativado (T081) não ganha menu do papel.
+  const profile = rawProfile?.active ? rawProfile : null
   return (
     <div className="layout">
       <header>
@@ -21,6 +23,7 @@ export function Layout() {
           )}
           {profile?.role === 'student' && <NavLink to="/aluno/dados">Meus dados</NavLink>}
           {profile?.role === 'internship_coordinator' && <NavLink to="/coordenador/processos">Processos</NavLink>}
+          {profile?.role === 'admin' && <NavLink to="/admin/coordenadores">Coordenadores</NavLink>}
           <NavLink to="/orientacoes">Orientações</NavLink>
         </nav>
         {session && (

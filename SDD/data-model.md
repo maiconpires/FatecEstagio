@@ -10,6 +10,7 @@ student_roster (importado semestralmente pelo Administrador, chave = RA)
   └── vinculado 1:1, quando reivindicado, a → profiles.ra
 
 profiles (alunos, coordenador e administrador, 1:1 com auth.users)
+  ├─< coordinator_courses (curso(s) de cada coordenador; N:N com os cursos do roster)
   └─< internship_cases (um processo de estágio ou de equivalência por aluno)
         ├─< companies (concedente — pode ser reaproveitada entre casos)
         ├─< tce_documents (1:1 ou 1:N por aditivo/rescisão)
@@ -68,8 +69,13 @@ profiles (alunos, coordenador e administrador, 1:1 com auth.users)
 | role | text | `student` \| `internship_coordinator` \| `admin` — só estes têm login (revisão 2026-11-23) |
 | ra | text FK → student_roster.ra, nullable, unique | só para `role = student`; é como o sistema sabe "quem" é o aluno — os dados de nome/CPF/RG/e-mails/telefones/curso/semestre são lidos de `student_roster` via join, nunca duplicados em `profiles` (RN-IMP-01: reimportação atualiza um lugar só) |
 | full_name | text | preenchido só para `internship_coordinator`/`admin` (quem é `student` usa `student_roster.full_name` via `ra`) |
-| course | text | só para `internship_coordinator`: curso(s) sob sua responsabilidade |
+| active | boolean | default `true`. `false` = desativado pelo admin (T081): `current_app_role()` devolve `null` e todas as policies negam acesso, mas o perfil continua sendo o autor em `review_events` e nos pareceres |
+| deactivated_at | timestamptz | preenchido só quando `active = false` (CHECK) |
 | created_at | timestamptz | |
+
+> **Revisão 2026-12-06 (T081)**: a coluna `course` saiu de `profiles` (migração
+> `20261206000000_coordinator_management`, que copiou os valores para
+> `coordinator_courses`).
 
 > **Revisão 2026-11-23**: não existe papel `course_coordinator` no sistema.
 > `internship_coordinator` (Professor Coordenador de Estágio) é o único papel de
@@ -77,6 +83,45 @@ profiles (alunos, coordenador e administrador, 1:1 com auth.users)
 > (RN-EQ-01). "Coordenador de Curso" e "Diretor da Unidade" são destinatários
 > externos (só nome/cargo de referência nos documentos gerados), nunca linhas em
 > `profiles` nem sujeitos de RLS.
+
+### `coordinator_courses` (curso(s) de cada coordenador — T081, spec §8 2026-12-06)
+| Coluna | Tipo | Notas |
+|---|---|---|
+| profile_id | uuid FK → profiles, PK parcial | coordenador |
+| course | text, PK parcial | como vem do SIGA (`student_roster.course`); a rpc só aceita curso existente no roster |
+| assigned_at / assigned_by | timestamptz / uuid FK → profiles | quando e por qual admin |
+
+Um coordenador pode ter vários cursos e um curso pode ter vários coordenadores
+(titular e substituto). O recorte de acesso do coordenador é `coordinates_course(course)`
+(SECURITY DEFINER: coordenador **ativo** com aquele curso), usado por
+`is_course_coordinator_of`, pela policy do roster e pela das fotos. Leitura: o próprio
+coordenador (os seus) e o admin; escrita só pelas rpc `admin_*`.
+
+### `staff_invitations` (convites de coordenador pendentes — T081)
+| Coluna | Tipo | Notas |
+|---|---|---|
+| email | text PK | minúsculas |
+| role | text | só `internship_coordinator` |
+| full_name | text | |
+| courses | text[] | ao menos um |
+| invited_by / created_at | uuid / timestamptz | |
+
+Sem acesso direto do cliente. Quando a conta com esse e-mail é confirmada,
+`handle_new_user()` cria o perfil de coordenador com os cursos do convite e apaga o
+convite (o convite tem prioridade sobre o vínculo de aluno; a rpc recusa convidar
+e-mail que está no roster).
+
+### `admin_events` (registro das ações do admin sobre coordenadores — T081)
+| Coluna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| actor_id | uuid FK → profiles, nullable | admin que agiu; `null` no vínculo feito pela trigger |
+| action | text | `invite` \| `invite_update` \| `invite_cancel` \| `linked` \| `update` \| `deactivate` \| `reactivate` \| `password_reset` |
+| target_profile / target_email | uuid / text | |
+| details | jsonb | nome e cursos (antes/depois na edição) |
+| created_at | timestamptz | |
+
+Leitura só do admin; gravado pelas rpc `admin_*` e por `handle_new_user`.
 
 ### `student_profile_details` (dados complementares — RN-IMP-07)
 | Coluna | Tipo | Notas |
@@ -369,14 +414,20 @@ com `student_roster` — assim uma reimportação não altera documentos já emi
   `SELECT` apenas na própria linha de `student_roster` (via `ra = profiles.ra`,
   somente leitura — o aluno não edita seus dados importados) e leitura/escrita total
   na própria `student_profile_details`.
+- Perfil com `active = false`: sem papel (`current_app_role()` = `null`), sem acesso a
+  nada além da própria linha de `profiles` (para o front mostrar o aviso).
 - `profiles.role = internship_coordinator`: acesso de leitura/escrita a **todos** os
   casos (`modality = 'conventional'` **e** `'equivalence'`, incluindo
-  `equivalence_requests` e `employment_declarations`) do(s) curso(s) associados ao seu
-  perfil — é o único papel de análise do sistema (RN-EQ-01, revisado). Leitura (sem
-  escrita) em `student_roster` dos alunos do seu curso, para conferência de dados.
+  `equivalence_requests` e `employment_declarations`) do(s) curso(s) em `coordinator_courses`, enquanto o
+  perfil estiver ativo — é o único papel de análise do sistema (RN-EQ-01, revisado). Leitura (sem
+  escrita) em `student_roster` dos alunos do(s) seu(s) curso(s), para conferência de dados.
 - `profiles.role = admin`: leitura/escrita em `student_roster` e
   `student_roster_imports` (upsert via importação, RF-14) — **sem** nenhum acesso a
   `internship_cases` ou qualquer documento de processo (constitution.md §2).
+  Gerencia coordenadores só pelas rpc `admin_list_courses`, `admin_list_coordinators`,
+  `admin_invite_coordinator`, `admin_cancel_invitation`, `admin_update_coordinator`,
+  `admin_set_coordinator_active` e `admin_log_password_reset` (T081); lê
+  `coordinator_courses` e `admin_events`. Não mexe em `auth.users` (sem `service_role`).
 - Vínculo de conta nova (`auth.users` → `profiles`/`student_roster`): feito por uma
   função/trigger de banco (`handle_new_user`, ver `plan.md` §5), não pelo cliente —
   evita que o frontend precise de permissão de escrita ampla em `student_roster` só

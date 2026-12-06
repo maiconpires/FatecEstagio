@@ -968,5 +968,45 @@ Decidido com a coordenação (migração `20261202010000_final_report_signed`):
   final assinado" (com o aluno); o assinado, como "aguardando avaliação e encerramento"
   (com o coordenador).
 
+### Gestão dos coordenadores pelo Administrador (2026-12-06)
+
+Pedido do solicitante: o admin, que só importava alunos, passa a gerenciar os usuários
+dos coordenadores (migração `20261206000000_coordinator_management`, T081–T083). Sem
+servidor próprio nem chave `service_role` no front, nada é feito direto em
+`auth.users`:
+
+- **Curso(s) de cada coordenador** em `coordinator_courses` (substitui
+  `profiles.course`). Um coordenador pode ter vários cursos e um curso pode ter mais de
+  um coordenador (titular e substituto); o recorte de acesso é o conjunto. Só cursos
+  existentes no cadastro importado podem ser atribuídos (um nome digitado errado não
+  daria acesso a nada). Todo coordenador fica com ao menos um curso. A tela do admin
+  destaca curso com alunos e **sem coordenador ativo**.
+- **Cadastro por convite**: o admin informa e-mail, nome e curso(s); o professor cria a
+  própria senha pelo "Primeiro acesso" com esse e-mail e, ao confirmar o e-mail, vira
+  coordenador. Se o e-mail já tinha conta confirmada sem perfil, o vínculo é imediato.
+  E-mail que está no cadastro de alunos, que já é de coordenador ou que tem outro
+  papel é recusado. Convite pendente pode ser editado ou cancelado.
+- **Redefinir senha**: o admin dispara o e-mail de redefinição do Supabase Auth para
+  um coordenador ativo; nunca define nem vê a senha. A tela de login ganhou "Esqueci
+  minha senha" para todos (aluno, coordenador, admin). O link vai para
+  `#/redefinir-senha?token_hash=…&type=recovery` e o token só é usado ao salvar a nova
+  senha (antivírus de e-mail que abrem links não o gastam). **Configuração manual
+  necessária** no painel do Supabase → Authentication → Email Templates → *Reset
+  Password*: o link do modelo deve ser
+  `{{ .RedirectTo }}#/redefinir-senha?token_hash={{ .TokenHash }}&type=recovery`
+  (o `{{ .ConfirmationURL }}` padrão usa PKCE, que só funciona no mesmo navegador que
+  pediu — falharia sempre que o admin pede a redefinição para outra pessoa). O
+  endereço do Pages precisa estar em Redirect URLs.
+- **Desativar em vez de excluir**: o coordenador desativado perde o papel no banco
+  (`current_app_role()` = `null`) e vê só o aviso "Acesso desativado"; pareceres e
+  histórico continuam com o autor original. Pode ser reativado. Trocar o coordenador
+  de um curso = editar os cursos de cada um.
+- **Trocar o e-mail** de quem já tem conta não é possível sem `service_role`: desativa
+  e convida o novo e-mail.
+- **Registro** das ações do admin em `admin_events` (convites, edições, desativação,
+  reativação, redefinição de senha e o primeiro acesso do convidado), mostrado na tela.
+- Fora do escopo: o admin continua sem acesso a processos e documentos; não gerencia
+  outros admins nem alunos (aluno usa "Esqueci minha senha").
+
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

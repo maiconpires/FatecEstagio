@@ -300,3 +300,19 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
       `20261202010000_final_report_signed`) e encerramento do estágio exigindo o
       relatório final assinado; fila e etapa do processo, tela de análise, painel de
       encerramento e guia atualizados.
+
+## Fase 8 — Administração de usuários (spec §8, 2026-12-06)
+
+- [x] T081. Banco: `coordinator_courses` (N:N, substitui `profiles.course`),
+      `profiles.active`, convites (`staff_invitations` + `handle_new_user`), rpc
+      `admin_*` e registro `admin_events` (migração
+      `20261206000000_coordinator_management`; testes em `npm run test:db`).
+- [x] T082. Tela `/admin/coordenadores`: cursos sem coordenador ativo, convidar,
+      editar nome/cursos, cancelar convite, redefinir senha, desativar/reativar e
+      últimas alterações; coordenador com mais de um curso nas telas dele; aviso de
+      acesso desativado.
+- [x] T083. "Esqueci minha senha" (`#/esqueci-senha`) e nova senha
+      (`#/redefinir-senha`, por `token_hash`).
+- [ ] T084. Aplicar a migração no SQL Editor, ajustar o modelo de e-mail *Reset
+      Password* no Supabase (spec §8, 2026-12-06), publicar e testar convite, primeiro
+      acesso do coordenador e redefinição de senha no site publicado.

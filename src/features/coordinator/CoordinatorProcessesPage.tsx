@@ -38,7 +38,8 @@ const DEADLINES: { value: DeadlineFilter; label: string }[] = [
 /** T019 (RF-05): processos do curso por situação e prazo, com foto para identificação. */
 export function CoordinatorProcessesPage() {
   const { profile } = useAuth()
-  const course = profile?.course ?? null
+  // Curso(s) do coordenador (coordinator_courses), separados por " · " para exibição.
+  const course = profile?.courses.length ? profile.courses.join(' · ') : null
   const processes = useCourseProcesses(!!course)
   // Nome social prevalece: vem do roster do curso (a fila só tem o nome do perfil).
   const students = useCourseStudents(!!course)
@@ -82,7 +83,7 @@ export function CoordinatorProcessesPage() {
       <>
         <h1>Processos de estágio</h1>
         <p role="alert" className="error">
-          Seu perfil de coordenador não tem curso definido. Peça ao administrador para preenchê-lo.
+          Seu perfil de coordenador não tem curso definido. Peça ao administrador para atribuir seu(s) curso(s).
         </p>
       </>
     )

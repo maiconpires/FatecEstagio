@@ -12,6 +12,8 @@ export type CourseStudent = {
   phone1: string | null
   phone2: string | null
   semester: string | null
+  /** Curso do SIGA: ajuda a distinguir quando o coordenador tem mais de um curso. */
+  course?: string | null
   /** Já fez o primeiro acesso (conta vinculada ao RA). */
   linked: boolean
 }
@@ -27,7 +29,7 @@ export function useCourseStudents(enabled: boolean) {
     queryFn: async (): Promise<CourseStudent[]> => {
       const { data, error } = await supabase!
         .from('student_roster')
-        .select('ra, full_name, social_name, email_institutional, email1, email2, phone1, phone2, semester, profile_id')
+        .select('ra, full_name, social_name, email_institutional, email1, email2, phone1, phone2, semester, course, profile_id')
         .order('full_name')
       if (error) throw error
       return data.map(({ profile_id, ...s }) => ({ ...s, linked: profile_id !== null }))

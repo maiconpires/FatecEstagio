@@ -11,7 +11,7 @@ export function RequireRole({ role, children }: { role: AppRole; children: React
   if (loading) return <p>Carregando…</p>
   if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />
   if (profileError) return <p role="alert">Não foi possível carregar seu perfil. Tente novamente.</p>
-  if (!profile) return <Navigate to="/sem-perfil" replace />
+  if (!profile || !profile.active) return <Navigate to="/sem-perfil" replace />
   if (profile.role !== role) return <Navigate to={homeByRole[profile.role]} replace />
   return children
 }

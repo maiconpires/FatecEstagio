@@ -17,7 +17,8 @@ import { ContactLinks } from './ContactLinks.tsx'
 /** T019a: alunos do curso do coordenador, com foto, para identificação em atendimento remoto. */
 export function CoordinatorStudentsPage() {
   const { profile } = useAuth()
-  const course = profile?.course ?? null
+  // Curso(s) do coordenador (coordinator_courses), separados por " · " para exibição.
+  const course = profile?.courses.length ? profile.courses.join(' · ') : null
   const students = useCourseStudents(!!course)
   const ras = useMemo(() => (students.data ?? []).map((s) => s.ra), [students.data])
   const photos = useStudentPhotoUrls(ras)
@@ -32,7 +33,7 @@ export function CoordinatorStudentsPage() {
       <>
         <h1>Alunos do curso</h1>
         <p role="alert" className="error">
-          Seu perfil de coordenador não tem curso definido. Peça ao administrador para preenchê-lo.
+          Seu perfil de coordenador não tem curso definido. Peça ao administrador para atribuir seu(s) curso(s).
         </p>
       </>
     )
@@ -69,14 +70,27 @@ export function CoordinatorStudentsPage() {
 
       <ul className="student-grid">
         {visible.map((s) => (
-          <StudentCard key={s.ra} student={s} photoUrl={photos.data?.get(s.ra) ?? null} />
+          <StudentCard
+            key={s.ra}
+            student={s}
+            photoUrl={photos.data?.get(s.ra) ?? null}
+            showCourse={(profile?.courses.length ?? 0) > 1}
+          />
         ))}
       </ul>
     </>
   )
 }
 
-function StudentCard({ student: s, photoUrl }: { student: CourseStudent; photoUrl: string | null }) {
+function StudentCard({
+  student: s,
+  photoUrl,
+  showCourse,
+}: {
+  student: CourseStudent
+  photoUrl: string | null
+  showCourse: boolean
+}) {
   const [enlarged, setEnlarged] = useState(false)
   const name = displayName(s)
 
@@ -102,6 +116,7 @@ function StudentCard({ student: s, photoUrl }: { student: CourseStudent; photoUr
         {s.social_name && <span className="muted small">Nome civil: {s.full_name}</span>}
         <span className="small">
           RA {s.ra}
+          {showCourse && s.course && <> · {s.course}</>}
           {s.semester && <> · {s.semester}º sem.</>}
           {s.linked ? <span className="badge">acesso ativo</span> : <span className="badge off">sem acesso</span>}
         </span>

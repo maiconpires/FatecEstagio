@@ -22,7 +22,8 @@ await db.exec(`
   create table auth.users (
     id uuid primary key default gen_random_uuid(),
     email text,
-    email_confirmed_at timestamptz
+    email_confirmed_at timestamptz,
+    last_sign_in_at timestamptz
   );
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
@@ -44,7 +45,13 @@ await db.exec(`
   grant select, insert, update, delete on storage.objects to authenticated;
 `)
 
+let legacyCoord = null
 for (const f of readdirSync(MIG).sort()) {
+  // Coordenador com profiles.course (antes de coordinator_courses): a migração copia o curso.
+  if (f.startsWith('20261206000000')) {
+    legacyCoord = (await db.query(`insert into auth.users (email, email_confirmed_at) values ('antigo@fatec', now()) returning id`)).rows[0].id
+    await db.query(`insert into public.profiles (id, role, full_name, course) values ($1, 'internship_coordinator', 'Antigo', 'GE')`, [legacyCoord])
+  }
   await db.exec(readFileSync(join(MIG, f), 'utf8'))
   console.log('aplicada', f)
 }
@@ -65,7 +72,7 @@ const sys = (sql, params) => db.query(sql, params)
 const admin = (await sys(`insert into auth.users (email, email_confirmed_at) values ('admin@fatec', now()) returning id`)).rows[0].id
 const coord = (await sys(`insert into auth.users (email, email_confirmed_at) values ('coord@fatec', now()) returning id`)).rows[0].id
 await sys(`insert into public.profiles (id, role, full_name) values ($1, 'admin', 'Admin'), ($2, 'internship_coordinator', 'Coord')`, [admin, coord])
-await sys(`update public.profiles set course = 'DSM' where id = $1`, [coord])
+await sys(`insert into public.coordinator_courses (profile_id, course) values ($1, 'DSM')`, [coord])
 
 console.log('\n# import_student_roster')
 const rows = [
@@ -958,6 +965,79 @@ ok(/aberto/.test(await asFails(coord, cancel, [caseA.id, 'death', null])), 'só 
 const cancelTrail = (await as(u1, `select from_status || '>' || to_status t from public.review_events where case_id = $1 order by created_at, id`, [caseEq2])).rows.map((x) => x.t).join(' ')
 ok(cancelTrail.includes('submitted>cancelled') && cancelTrail.includes('open>completed'), `review_events registra o encerramento sem parecer: ${cancelTrail}`)
 ok((await as(u2, `select count(*)::int n from public.equivalence_requests`)).rows[0].n === 0, 'outro aluno não vê o pedido')
+
+console.log('\n# gestão de coordenadores (T081)')
+const rpcErr = (uid, sql, params) => asFails(uid, sql, params)
+ok((await sys(`select course from public.coordinator_courses where profile_id = $1`, [legacyCoord])).rows.map((r) => r.course).join() === 'GE',
+  'migração copia profiles.course para coordinator_courses')
+ok((await as(legacyCoord, `select ra from public.student_roster`)).rows.map((r) => r.ra).join() === '2', 'coordenador migrado vê os alunos do seu curso')
+ok((await as(coord, `select course from public.coordinator_courses`)).rows.map((r) => r.course).join() === 'DSM', 'coordenador lê só os próprios cursos')
+ok(await asFails(coord, `insert into public.coordinator_courses (profile_id, course) values ($1, 'GE')`, [coord]) !== null, 'coordenador não se atribui curso')
+for (const [fn, args] of [['admin_list_coordinators', '()'], ['admin_list_courses', '()'], ['admin_invite_coordinator', `('x@y.com', 'X', '{DSM}')`],
+  ['admin_set_coordinator_active', `('${coord}', false)`], ['admin_update_coordinator', `('${coord}', 'C', '{GE}')`]]) {
+  ok(/Administrador/.test(await rpcErr(coord, `select * from public.${fn}${args}`)), `só o admin chama ${fn}`)
+}
+const courses = (await as(admin, `select course, student_count from public.admin_list_courses()`)).rows
+ok(courses.map((c) => `${c.course}:${c.student_count}`).join() === 'DSM:1,GE:1', `admin_list_courses: ${JSON.stringify(courses)}`)
+
+const invite = `select public.admin_invite_coordinator($1, $2, $3::text[]) r`
+ok(/inválido/.test(await rpcErr(admin, invite, ['sem-arroba', 'Prof', '{DSM}'])), 'convite: e-mail inválido')
+ok(/ao menos um curso/.test(await rpcErr(admin, invite, ['prof@fatec.sp.gov.br', 'Prof', '{" "}'])), 'convite: exige curso')
+ok(/não existe/.test(await rpcErr(admin, invite, ['prof@fatec.sp.gov.br', 'Prof', '{DSN}'])), 'convite: curso fora do cadastro importado')
+ok(/aluno/.test(await rpcErr(admin, invite, ['BIA2@x.com', 'Prof', '{DSM}'])), 'convite: e-mail de aluno é recusado')
+ok((await as(admin, invite, [' Prof@Fatec.sp.gov.br ', 'Prof Novo', '{DSM}'])).rows[0].r === 'invited', 'convite criado (e-mail normalizado)')
+ok((await as(admin, invite, ['prof@fatec.sp.gov.br', 'Prof Nova', '{GE,DSM,DSM}'])).rows[0].r === 'updated', 'convite pendente é atualizado')
+const listInv = async () => (await as(admin, `select * from public.admin_list_coordinators()`)).rows
+let pending = (await listInv()).find((r) => r.email === 'prof@fatec.sp.gov.br')
+ok(pending?.status === 'invited' && pending.courses.join() === 'DSM,GE' && pending.full_name === 'Prof Nova' && pending.signed_up === false,
+  `lista mostra o convite pendente: ${JSON.stringify(pending)}`)
+ok((await as(coord, `select count(*)::int n from public.admin_events`)).rows[0].n === 0, 'coordenador não lê o registro do admin')
+
+const profUser = (await sys(`insert into auth.users (email) values ('PROF@fatec.sp.gov.br') returning id`)).rows[0].id
+pending = (await listInv()).find((r) => r.email === 'prof@fatec.sp.gov.br')
+ok(pending?.signed_up === true && (await sys(`select count(*)::int n from public.profiles where id = $1`, [profUser])).rows[0].n === 0,
+  'criou a conta sem confirmar: segue convidado, sem perfil')
+await sys(`update auth.users set email_confirmed_at = now() where id = $1`, [profUser])
+const profP = (await sys(`select role, full_name, active from public.profiles where id = $1`, [profUser])).rows[0]
+ok(profP?.role === 'internship_coordinator' && profP.full_name === 'Prof Nova' && profP.active, 'confirmação do e-mail cria o perfil de coordenador')
+ok((await as(profUser, `select ra from public.student_roster order by ra`)).rows.map((r) => r.ra).join() === '1,2', 'coordenador convidado vê os alunos dos dois cursos')
+ok((await sys(`select count(*)::int n from public.staff_invitations`)).rows[0].n === 0, 'convite usado é apagado')
+const active = (await listInv()).find((r) => r.email === 'prof@fatec.sp.gov.br')
+ok(active?.status === 'active' && active.profile_id === profUser, 'lista mostra o coordenador ativo')
+ok(/coordenador/.test(await rpcErr(admin, invite, ['prof@fatec.sp.gov.br', 'Prof', '{DSM}'])), 'convite: e-mail que já é de coordenador é recusado')
+await sys(`update auth.users set email = 'admin@fatec.sp.gov.br' where id = $1`, [admin])
+ok(/outro papel/.test(await rpcErr(admin, invite, ['ADMIN@fatec.sp.gov.br', 'Prof', '{DSM}'])), 'convite: e-mail do admin é recusado')
+
+ok((await as(admin, invite, ['estranho@y.com', 'Prof Antes', '{GE}'])).rows[0].r === 'linked', 'conta já confirmada sem perfil é vinculada na hora')
+ok((await sys(`select role from public.profiles where id = $1`, [u4])).rows[0]?.role === 'internship_coordinator', 'vínculo imediato cria o perfil')
+
+await as(admin, invite, ['outro@fatec.sp.gov.br', 'Outro', '{DSM}'])
+await as(admin, `select public.admin_cancel_invitation('OUTRO@fatec.sp.gov.br')`)
+ok(!(await listInv()).some((r) => r.email === 'outro@fatec.sp.gov.br'), 'convite cancelado sai da lista')
+ok(/não encontrado/.test(await rpcErr(admin, `select public.admin_cancel_invitation('outro@fatec.sp.gov.br')`)), 'cancelar convite inexistente avisa')
+
+await as(admin, `select public.admin_update_coordinator($1, 'Coord Silva', '{GE}')`, [coord])
+ok((await as(coord, `select ra from public.student_roster`)).rows.map((r) => r.ra).join() === '2', 'troca de curso muda o recorte do coordenador')
+ok((await as(coord, `select count(*)::int n from public.internship_cases where student_id = $1`, [u1])).rows[0].n === 0, 'sem o curso, o coordenador deixa de ver os processos dele')
+await as(admin, `select public.admin_update_coordinator($1, 'Coord Silva', '{DSM,GE}')`, [coord])
+ok((await as(coord, `select count(*)::int n from public.internship_cases`)).rows[0].n > 0, 'curso devolvido: volta a ver os processos')
+ok(/ao menos um curso/.test(await rpcErr(admin, `select public.admin_update_coordinator($1, 'C', '{}')`, [coord])), 'coordenador fica com ao menos um curso')
+ok(/não encontrado/.test(await rpcErr(admin, `select public.admin_update_coordinator($1, 'C', '{DSM}')`, [u1])), 'não edita aluno como coordenador')
+
+await as(admin, `select public.admin_set_coordinator_active($1, false)`, [coord])
+ok((await as(coord, `select public.current_app_role() r`)).rows[0].r === null, 'desativado fica sem papel')
+ok((await as(coord, `select count(*)::int n from public.student_roster`)).rows[0].n === 0
+  && (await as(coord, `select count(*)::int n from public.internship_cases`)).rows[0].n === 0, 'desativado não vê alunos nem processos')
+ok((await as(coord, `select active from public.profiles where id = $1`, [coord])).rows[0]?.active === false, 'desativado ainda lê o próprio perfil (para o aviso)')
+ok(/ativo não encontrado/.test(await rpcErr(admin, `select public.admin_log_password_reset($1)`, [coord])), 'não redefine senha de desativado')
+ok((await listInv()).find((r) => r.profile_id === coord)?.status === 'inactive', 'lista mostra o desativado')
+await as(admin, `select public.admin_set_coordinator_active($1, true)`, [coord])
+ok((await as(coord, `select count(*)::int n from public.internship_cases`)).rows[0].n > 0, 'reativado volta a ver os processos')
+ok((await as(admin, `select public.admin_log_password_reset($1) e`, [coord])).rows[0].e === 'coord@fatec', 'redefinição de senha devolve o e-mail do coordenador')
+
+const adminTrail = (await as(admin, `select action from public.admin_events order by created_at, id`)).rows.map((r) => r.action)
+ok(['invite', 'invite_update', 'linked', 'invite_cancel', 'update', 'deactivate', 'reactivate', 'password_reset'].every((a) => adminTrail.includes(a)),
+  `admin_events registra as ações: ${adminTrail.join(' ')}`)
 
 console.log(fails ? `\n${fails} FALHA(S)` : '\nTudo ok')
 process.exit(fails ? 1 : 0)
