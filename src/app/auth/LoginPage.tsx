@@ -72,9 +72,22 @@ export function LoginPage() {
  * convite de coordenador, T009d) ou com perfil desativado pelo admin (T081).
  */
 export function NoProfilePage() {
-  const { session, profile, signOut } = useAuth()
+  const { session, profile, profileError, signOut } = useAuth()
   if (!session) return <Navigate to="/login" replace />
   if (profile?.active) return <Navigate to={homeByRole[profile.role]} replace />
+  // Falha ao LER o perfil não é "e-mail não cadastrado": não confundir quem tem conta.
+  if (profileError) {
+    return (
+      <>
+        <h1>Não foi possível carregar seu perfil</h1>
+        <p>Houve um erro ao consultar seus dados de acesso. Tente de novo em instantes.</p>
+        <div className="actions">
+          <button type="button" onClick={() => window.location.reload()}>Tentar de novo</button>
+          <button type="button" onClick={signOut}>Sair</button>
+        </div>
+      </>
+    )
+  }
   if (profile) {
     return (
       <>

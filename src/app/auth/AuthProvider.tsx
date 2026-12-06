@@ -29,7 +29,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryFn: async (): Promise<Profile | null> => {
       const { data, error } = await supabase!
         .from('profiles')
-        .select('id, role, ra, full_name, active, coordinator_courses(course)')
+        // coordinator_courses tem duas FKs para profiles (profile_id e assigned_by): sem
+        // o nome da FK o PostgREST recusa o embed como ambíguo (HTTP 300).
+        .select('id, role, ra, full_name, active, coordinator_courses!coordinator_courses_profile_id_fkey(course)')
         .eq('id', userId!)
         .maybeSingle()
       if (error) throw error
