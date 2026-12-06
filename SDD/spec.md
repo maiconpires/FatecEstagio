@@ -988,15 +988,17 @@ servidor próprio nem chave `service_role` no front, nada é feito direto em
   papel é recusado. Convite pendente pode ser editado ou cancelado.
 - **Redefinir senha**: o admin dispara o e-mail de redefinição do Supabase Auth para
   um coordenador ativo; nunca define nem vê a senha. A tela de login ganhou "Esqueci
-  minha senha" para todos (aluno, coordenador, admin). O link vai para
-  `#/redefinir-senha?token_hash=…&type=recovery` e o token só é usado ao salvar a nova
-  senha (antivírus de e-mail que abrem links não o gastam). **Configuração manual
-  necessária** no painel do Supabase → Authentication → Email Templates → *Reset
-  Password*: o link do modelo deve ser
-  `{{ .RedirectTo }}#/redefinir-senha?token_hash={{ .TokenHash }}&type=recovery`
-  (o `{{ .ConfirmationURL }}` padrão usa PKCE, que só funciona no mesmo navegador que
-  pediu — falharia sempre que o admin pede a redefinição para outra pessoa). O
-  endereço do Pages precisa estar em Redirect URLs.
+  minha senha" para todos (aluno, coordenador, admin). Usa o **modelo de e-mail
+  padrão** do Supabase (no plano gratuito o modelo não pode ser editado sem SMTP
+  próprio): o pedido sai por um cliente em fluxo implícito, e o link volta ao app com
+  a sessão de recuperação no fragmento (`#access_token=…&type=recovery`), o que
+  funciona em qualquer navegador — com PKCE só funcionaria no navegador que pediu, e
+  falharia sempre que o admin pede para outra pessoa. O app guarda os tokens na aba,
+  troca a URL por `#/redefinir-senha` e só cria a sessão ao salvar a nova senha. O
+  endereço do Pages deve estar em Authentication → URL Configuration (Site URL ou
+  Redirect URLs, editáveis no plano gratuito). Limitação: o link padrão é gasto ao ser
+  aberto, então um antivírus de e-mail que abra links sozinho pode invalidá-lo (pedir
+  outro resolve).
 - **Desativar em vez de excluir**: o coordenador desativado perde o papel no banco
   (`current_app_role()` = `null`) e vê só o aviso "Acesso desativado"; pareceres e
   histórico continuam com o autor original. Pode ser reativado. Trocar o coordenador

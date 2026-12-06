@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { appBaseUrl, sendPasswordReset, supabase } from '../../lib/supabaseClient.ts'
+import { clearRecoveryLink, getRecoveryLink } from '../../lib/passwordRecovery.ts'
 import { homeByRole, useAuth } from './authContext.ts'
 
 export function LoginPage() {
@@ -252,16 +253,13 @@ export function ForgotPasswordPage() {
 }
 
 /**
- * Destino do link do e-mail "Reset Password": #/redefinir-senha?token_hash=…&type=recovery
- * (modelo de e-mail do Supabase ajustado, ver spec §8 2026-12-06). O token é trocado
- * por sessão só no envio do formulário — não ao abrir a página —, para que antivírus de
- * e-mail que abrem links sozinhos não gastem o token de uso único. Com token_hash o link
- * funciona em qualquer navegador (o PKCE exigiria o mesmo navegador que pediu).
+ * Destino do link do e-mail de redefinição (modelo padrão do Supabase): os tokens de
+ * recuperação foram guardados por passwordRecovery.ts ao abrir o app e só viram sessão
+ * ao salvar a nova senha.
  */
 export function ResetPasswordPage() {
-  const [params] = useSearchParams()
   const navigate = useNavigate()
-  const tokenHash = params.get('token_hash')
+  const [link] = useState(getRecoveryLink)
   const [password, setPassword] = useState('')
   const [password2, setPassword2] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -269,11 +267,16 @@ export function ResetPasswordPage() {
 
   if (!supabase) return <Navigate to="/login" replace />
 
-  if (!tokenHash || params.get('type') !== 'recovery') {
+  if (!link || 'error' in link) {
     return (
       <>
-        <h1>Link inválido</h1>
-        <p>Este endereço não é um link de redefinição de senha válido.</p>
+        <h1>{link ? 'Link vencido ou já usado' : 'Abra o link do e-mail'}</h1>
+        <p>
+          {link
+            ? 'O link de redefinição de senha vale por pouco tempo e só pode ser usado uma vez.'
+            : 'Para criar uma nova senha, abra o link que enviamos por e-mail.'}{' '}
+          Peça um novo link e abra-o logo que chegar.
+        </p>
         <Link to="/esqueci-senha">Pedir um novo link</Link>
       </>
     )
@@ -281,24 +284,27 @@ export function ResetPasswordPage() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
+    if (!link || 'error' in link) return
     setError(null)
     if (password.length < 8) return setError('A senha deve ter pelo menos 8 caracteres.')
     if (password !== password2) return setError('As senhas não conferem.')
     setSubmitting(true)
-    const verified = await supabase!.auth.verifyOtp({ token_hash: tokenHash!, type: 'recovery' })
-    if (verified.error) {
+    const session = await supabase!.auth.setSession(link)
+    if (session.error) {
       setSubmitting(false)
-      return setError('O link expirou ou já foi usado. Peça um novo link de redefinição.')
+      clearRecoveryLink()
+      return setError('O link expirou. Peça um novo link de redefinição.')
     }
     const { error } = await supabase!.auth.updateUser({ password })
     setSubmitting(false)
     if (error) {
       return setError(
         error.code === 'same_password'
-          ? 'A nova senha precisa ser diferente da anterior. Peça um novo link e tente outra senha.'
+          ? 'A nova senha precisa ser diferente da anterior.'
           : 'Não foi possível salvar a nova senha. Peça um novo link e tente de novo.',
       )
     }
+    clearRecoveryLink()
     navigate('/', { replace: true })
   }
 

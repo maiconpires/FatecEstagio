@@ -1,4 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
+// Antes de criar o cliente: captura o retorno do link de redefinição de senha.
+import './passwordRecovery.ts'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -12,12 +14,30 @@ export const supabase = url && anonKey ? createClient(url, anonKey, { auth: { fl
 export const appBaseUrl = () => `${window.location.origin}${window.location.pathname}`
 
 /**
+ * Cliente só para PEDIR a redefinição de senha, em fluxo implícito: o link do modelo
+ * de e-mail padrão volta com a sessão de recuperação no fragmento e funciona em
+ * qualquer navegador (ver passwordRecovery.ts). Não guarda sessão.
+ */
+const recoveryRequester =
+  url && anonKey
+    ? createClient(url, anonKey, {
+        auth: {
+          flowType: 'implicit',
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
+          storageKey: 'fatec-estagio-recovery-request',
+        },
+      })
+    : null
+
+/**
  * E-mail de redefinição de senha (pedido pelo próprio usuário ou pelo admin para um
- * coordenador). O modelo "Reset Password" do Supabase monta o link para
- * {{ .RedirectTo }}#/redefinir-senha?token_hash={{ .TokenHash }}&type=recovery.
+ * coordenador). redirectTo precisa estar em Authentication → URL Configuration →
+ * Redirect URLs; se não estiver, o Supabase usa a Site URL.
  */
 export const sendPasswordReset = (email: string, redirectTo = appBaseUrl()) =>
-  supabase!.auth.resetPasswordForEmail(email, { redirectTo })
+  recoveryRequester!.auth.resetPasswordForEmail(email, { redirectTo })
 
 export type AppRole = 'student' | 'internship_coordinator' | 'admin'
 

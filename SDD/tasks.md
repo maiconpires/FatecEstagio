@@ -312,7 +312,8 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
       últimas alterações; coordenador com mais de um curso nas telas dele; aviso de
       acesso desativado.
 - [x] T083. "Esqueci minha senha" (`#/esqueci-senha`) e nova senha
-      (`#/redefinir-senha`, por `token_hash`).
-- [ ] T084. Aplicar a migração no SQL Editor, ajustar o modelo de e-mail *Reset
-      Password* no Supabase (spec §8, 2026-12-06), publicar e testar convite, primeiro
-      acesso do coordenador e redefinição de senha no site publicado.
+      (`#/redefinir-senha`), com o modelo de e-mail padrão do Supabase (fluxo
+      implícito, `src/lib/passwordRecovery.ts`).
+- [ ] T084. Aplicar a migração no SQL Editor, conferir o endereço do Pages em URL
+      Configuration, publicar e testar convite, primeiro acesso do coordenador e
+      redefinição de senha no site publicado.
