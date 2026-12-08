@@ -314,6 +314,11 @@ IDs estáveis (`T001`, `T002`, ...) para referenciar em commits/PRs.
 - [x] T083. "Esqueci minha senha" (`#/esqueci-senha`) e nova senha
       (`#/redefinir-senha`), com o modelo de e-mail padrão do Supabase (fluxo
       implícito, `src/lib/passwordRecovery.ts`).
+- [x] T085. Login do aluno só pelo e-mail institucional (migração
+      `20261207000000_institutional_email_login`): vínculo em `handle_new_user`,
+      institucional obrigatório e único na importação (rpc, índice e parser do
+      navegador), e-mails pessoais só contato; textos do primeiro acesso e da conta
+      sem vínculo.
 - [ ] T084. Aplicar a migração no SQL Editor, conferir o endereço do Pages em URL
       Configuration, publicar e testar convite, primeiro acesso do coordenador e
       redefinição de senha no site publicado.

@@ -119,7 +119,7 @@ export function parseRosterFile(fileName: string, buf: ArrayBuffer): ParsedRoste
   // e datas viram número de série.
   const wb = isCsv ? read(decodeText(buf), { type: 'string', raw: true }) : read(buf, { type: 'array' })
   const sheet = wb.Sheets[wb.SheetNames[0]]
-  if (!sheet) return { rows: [], missingColumns: [LABEL.ra, LABEL.full_name, 'Email'], rowErrors: [] }
+  if (!sheet) return { rows: [], missingColumns: [LABEL.ra, LABEL.full_name, LABEL.email_institutional], rowErrors: [] }
 
   // raw:false → valores como o Excel exibe (preserva zeros à esquerda formatados).
   const matrix = utils.sheet_to_json<string[]>(sheet, { header: 1, defval: '', raw: false, blankrows: false })
@@ -135,8 +135,10 @@ export function parseRosterMatrix(matrix: unknown[][]): ParsedRoster {
     if (f && !colOf.has(f)) colOf.set(f, i)
   })
 
-  const missingColumns: string[] = (['ra', 'full_name'] as Field[]).filter((f) => !colOf.has(f)).map((f) => LABEL[f])
-  if (!EMAIL_FIELDS.some((f) => colOf.has(f))) missingColumns.push('Email (Institucional, Email1 ou Email2)')
+  // O e-mail institucional é o de login do aluno (spec §8, 2026-12-07): obrigatório.
+  const missingColumns: string[] = (['ra', 'full_name', 'email_institutional'] as Field[])
+    .filter((f) => !colOf.has(f))
+    .map((f) => LABEL[f])
   if (missingColumns.length > 0) return { rows: [], missingColumns, rowErrors: [] }
 
   const rows: RosterRowWithLine[] = []
@@ -155,7 +157,7 @@ export function parseRosterMatrix(matrix: unknown[][]): ParsedRoster {
     const errors: string[] = []
     if (!row.ra) errors.push('RA vazio')
     if (!row.full_name) errors.push('Nome vazio')
-    if (EMAIL_FIELDS.every((f) => !row[f])) errors.push('Sem e-mail (Institucional, Email1 ou Email2)')
+    if (!row.email_institutional) errors.push('Sem e-mail institucional')
     for (const f of EMAIL_FIELDS) {
       if (row[f] && !EMAIL_RE.test(row[f])) errors.push(`${LABEL[f]} inválido`)
     }

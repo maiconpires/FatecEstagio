@@ -122,7 +122,7 @@ export function AdminImportPage() {
         Planilha <code>.xlsx</code> ou <code>.csv</code> (ex.: o CSV do exportador do SIGA) com as colunas
         RA, Nome, Nome Social, CPF, RG/RNE, Nascimento, Nacionalidade, Naturalidade, Sexo, Email
         Institucional, Email1, Email2, Telefone1, Telefone2, Curso e Semestre/Período. Obrigatórios: RA,
-        Nome e ao menos um e-mail. Alunos já existentes (mesmo RA) são atualizados; o vínculo com a
+        Nome e Email Institucional (é o e-mail de login do aluno, único por RA; os pessoais são só contato). Alunos já existentes (mesmo RA) são atualizados; o vínculo com a
         conta e com os processos de estágio é mantido.
       </p>
 

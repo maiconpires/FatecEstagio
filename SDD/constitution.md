@@ -39,8 +39,8 @@ O sistema tem **três papéis com login**:
 O aluno não escolhe seus próprios dados básicos (nome, RA, CPF, RG, e-mails,
 telefones, curso, semestre/período) — eles vêm prontos da planilha importada pelo
 Administrador. O aluno só consegue acessar o sistema com um e-mail que já conste nessa
-planilha (Email1 ou Email2); não há cadastro de e-mail arbitrário para o papel de
-aluno. Dados que a planilha não cobre (endereço, dados complementares específicos de
+planilha como seu **e-mail institucional** (CPS; os pessoais não dão acesso — `spec.md`
+§8, 2026-12-07); não há cadastro de e-mail arbitrário para o papel de aluno. Dados que a planilha não cobre (endereço, dados complementares específicos de
 um documento) continuam sendo preenchidos pelo próprio aluno.
 
 Três papéis citados nos modelos oficiais **não usam o sistema** — são destinatários

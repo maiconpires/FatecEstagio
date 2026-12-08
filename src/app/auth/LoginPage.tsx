@@ -104,9 +104,10 @@ export function NoProfilePage() {
     <>
       <h1>Conta sem vínculo</h1>
       <p>
-        O e-mail <strong>{session.user.email}</strong> não foi encontrado no cadastro de alunos da Fatec
-        Mococa. Procure a secretaria acadêmica ou a coordenação de estágio para conferir o e-mail
-        registrado.
+        O e-mail <strong>{session.user.email}</strong> não é o e-mail institucional de nenhum aluno no
+        cadastro da Fatec Mococa. O acesso de aluno é só pelo e-mail institucional
+        (@aluno.cps.sp.gov.br): saia e faça o primeiro acesso com ele. Se o problema continuar, procure a
+        secretaria acadêmica ou a coordenação de estágio.
       </p>
       <p className="muted">
         Coordenador de estágio: o e-mail precisa ser o mesmo do convite feito pelo administrador.
@@ -159,8 +160,8 @@ export function SignUpPage() {
           conta e depois entre com seu e-mail e senha.
         </p>
         <p className="muted">
-          Use o mesmo e-mail cadastrado na secretaria da Fatec (Email1 ou Email2) ou, se você é coordenador,
-          o e-mail do convite. Com outro e-mail a conta é criada, mas fica sem acesso ao sistema.
+          Aluno: o acesso é só pelo seu e-mail institucional (<strong>@aluno.cps.sp.gov.br</strong>); coordenador: o
+          e-mail do convite. Com outro e-mail a conta é criada, mas fica sem acesso ao sistema.
         </p>
         <Link to="/login">Ir para o login</Link>
       </>
@@ -171,8 +172,8 @@ export function SignUpPage() {
     <form className="login" onSubmit={handleSubmit}>
       <h1>Primeiro acesso</h1>
       <p className="muted">
-        Aluno: use o e-mail que você informou à secretaria da Fatec. Coordenador: use o e-mail do convite feito
-        pelo administrador.
+        Aluno: use seu <strong>e-mail institucional</strong> (@aluno.cps.sp.gov.br) — e-mails pessoais não dão acesso.
+        Coordenador: use o e-mail do convite feito pelo administrador.
       </p>
       <label>
         E-mail

@@ -320,7 +320,8 @@ acadêmico da Fatec, importados em lote a cada semestre.
 - **Colunas da planilha**: RA (matrícula), Nome completo, Nome social, CPF, RG/RNE,
   Nascimento, Nacionalidade, Naturalidade, Sexo, Email Institucional (CPS), Email1,
   Email2 (pessoais), Telefone1, Telefone2, Curso, Semestre/Período. Obrigatórios: RA,
-  Nome e ao menos um dos três e-mails. Endereço e demais dados **não** vêm da
+  Nome e Email Institucional (revisto em 2026-12-07, ver §8; antes bastava qualquer um
+  dos três e-mails). Endereço e demais dados **não** vêm da
   planilha — o aluno preenche esses complementares conforme a necessidade de cada
   documento. (Ampliado em 2026-11-25, ver §8.)
 - **Origem da planilha**: o SIGA não exporta essa lista pronta; o script
@@ -342,12 +343,11 @@ acadêmico da Fatec, importados em lote a cada semestre.
 
 ### 5.3 Vínculo da conta de login do aluno
 
-- RN-IMP-04: o aluno só consegue criar/usar uma conta de login (Supabase Auth) com um
-  e-mail que **já exista como Email Institucional, Email1 ou Email2** de algum RA
-  importado. Não existe cadastro livre de e-mail arbitrário para o papel `student`.
-- RN-IMP-05: no primeiro acesso, o sistema confere o e-mail usado no cadastro contra
-  Email Institucional/`Email1`/`Email2` de todos os RAs importados (comparação
-  case-insensitive). Se
+- RN-IMP-04: o aluno só consegue criar/usar uma conta de login (Supabase Auth) com o
+  **Email Institucional** de algum RA importado (revisto em 2026-12-07, ver §8: Email1
+  e Email2 não dão mais acesso). Não existe cadastro livre de e-mail arbitrário para o papel `student`.
+- RN-IMP-05: no primeiro acesso, o sistema confere o e-mail usado no cadastro contra o
+  Email Institucional de todos os RAs importados (comparação case-insensitive). Se
   encontrar correspondência e o RA ainda não estiver vinculado a nenhuma conta, cria o
   perfil (`profiles`, `role = student`) vinculado a esse RA. Se não encontrar
   correspondência, a conta não recebe papel `student` e fica sem acesso a nenhum
@@ -501,7 +501,9 @@ lê a ficha de cada aluno "Em Curso" no SIGA. Com isso:
   de `student_roster` (admin, o próprio aluno e o coordenador do curso).
 - E-mails passam a ser três: **Email Institucional** (CPS, `@aluno.cps.sp.gov.br`) e
   até dois **pessoais** (Email1/Email2). Qualquer um deles vincula a conta de login
-  (RN-IMP-04/05); basta um para a linha ser aceita. O e-mail `@fatec.sp.gov.br`, que
+  (RN-IMP-04/05); basta um para a linha ser aceita. **Revisto em 2026-12-07**: só o
+  institucional vincula e ele é obrigatório (ver "Login do aluno só pelo e-mail
+  institucional"). O e-mail `@fatec.sp.gov.br`, que
   também aparece no SIGA, **não** é exportado.
 - **Foto do aluno**: o exportador também baixa a foto do SIGA (ZIP separado, um
   `<RA>.jpg` por aluno). Finalidade: ajudar o Coordenador de Estágio a identificar o
@@ -1009,6 +1011,25 @@ servidor próprio nem chave `service_role` no front, nada é feito direto em
   reativação, redefinição de senha e o primeiro acesso do convidado), mostrado na tela.
 - Fora do escopo: o admin continua sem acesso a processos e documentos; não gerencia
   outros admins nem alunos (aluno usa "Esqueci minha senha").
+
+### Login do aluno só pelo e-mail institucional (2026-12-07)
+
+Decisão do solicitante, para forçar o uso do e-mail institucional (migração
+`20261207000000_institutional_email_login`; revê RN-IMP-04/05 e o item de e-mails do
+"Exportador do SIGA", 2026-11-25):
+
+- O **primeiro acesso do aluno só vincula a conta pelo Email Institucional**. Conta
+  criada com Email1/Email2 fica "sem vínculo", e a tela orienta a usar o institucional.
+  O domínio não é travado (vale o que o SIGA tiver em Email Institucional; na planilha
+  de 2026-12-07, 1 de 348 alunos tinha `@cps.sp.gov.br` em vez de
+  `@aluno.cps.sp.gov.br`).
+- Na importação, **Email Institucional é obrigatório** (coluna e valor) e **único**: na
+  planilha, na base e por índice único em `student_roster.email_institutional`.
+- **Email1 e Email2 viram só contato** (coordenador, documentos gerados): continuam
+  importados, mas podem se repetir entre RAs — na planilha de 2026-12-07 um aluno tinha
+  como Email2 o Email1 de outra aluna e era recusado só por isso.
+- Convites de coordenador continuam recusando qualquer e-mail (institucional ou
+  pessoal) que esteja no cadastro de alunos.
 
 Novas pendências identificadas durante a implementação devem ser adicionadas aqui à
 medida que surgirem, para manter o spec como registro vivo das decisões do projeto.

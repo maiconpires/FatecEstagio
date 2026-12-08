@@ -39,9 +39,9 @@ profiles (alunos, coordenador e administrador, 1:1 com auth.users)
 | nationality | text | nullable |
 | birthplace | text | nullable — naturalidade, "Cidade/UF" |
 | sex | text | nullable — como no SIGA (Masculino/Feminino) |
-| email_institutional | citext | nullable — e-mail CPS (`@aluno.cps.sp.gov.br`); também vincula login (RN-IMP-05) |
-| email1 | citext | nullable — pessoal 1; comparação case-insensitive (RN-IMP-05); `citext` requer extensão `citext` do Postgres |
-| email2 | citext | nullable — pessoal 2. CHECK: ao menos um dos três e-mails preenchido |
+| email_institutional | citext | e-mail CPS (`@aluno.cps.sp.gov.br`); **único e o único que vincula o login** (RN-IMP-05, spec §8 2026-12-07); a rpc de importação o exige; índice único `student_roster_email_inst_key` |
+| email1 | citext | nullable — pessoal 1, só contato (pode repetir entre RAs); `citext` requer extensão `citext` do Postgres |
+| email2 | citext | nullable — pessoal 2, só contato. CHECK: ao menos um dos três e-mails preenchido |
 | phone1 | text | |
 | phone2 | text | nullable |
 | course | text | |

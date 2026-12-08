@@ -55,9 +55,10 @@ são os `value` dos selects *Curso* e *Situação* do SIGA.
 `RA;Nome;Nome Social;CPF;Nascimento;Nacionalidade;Naturalidade;Sexo;RG/RNE;Email Institucional;Email1;Email2;Telefone1;Telefone2;Curso`
 
 - **Email Institucional**: o e-mail CPS (`@aluno.cps.sp.gov.br`). O `@fatec.sp.gov.br`
-  não é exportado.
+  não é exportado. É o **único e-mail de login do aluno** e é obrigatório na
+  importação (aluno sem ele é recusado).
 - **Email1/Email2**: os dois primeiros e-mails pessoais cadastrados. Os demais são
-  ignorados.
+  ignorados. São só contato: não dão acesso ao sistema.
 - **Telefone1/Telefone2**: os dois primeiros telefones, no formato `(DD) número`, como
   estão no SIGA.
 - **Semestre/Período**: não é exportado, porque o SIGA não mostra o semestre atual de

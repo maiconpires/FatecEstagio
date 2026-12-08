@@ -90,7 +90,8 @@ próprio — tudo roda como site estático + BaaS.
   `tools/siga-exporter/`)
   vem de uma planilha `.xlsx`/`.csv` importada a cada semestre pelo Administrador do
   sistema, em `student_roster`. O aluno só cria conta de login com um e-mail que já
-  conste como `email_institutional`/`email1`/`email2` de algum RA importado.
+  conste como `email_institutional` de algum RA importado (só o institucional desde
+  2026-12-07, `spec.md` §8).
 
 ### 5.1 Importação da planilha (papel `admin`)
 

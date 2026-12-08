@@ -75,59 +75,70 @@ await sys(`insert into public.profiles (id, role, full_name) values ($1, 'admin'
 await sys(`insert into public.coordinator_courses (profile_id, course) values ($1, 'DSM')`, [coord])
 
 console.log('\n# import_student_roster')
+// Login do aluno só pelo e-mail institucional (spec §8, 2026-12-07).
 const rows = [
-  { ra: '1', full_name: 'Ana', email1: 'Ana@X.com', course: 'DSM', line: 2 },
-  { ra: '2', full_name: 'Bia', email1: 'bia@x.com', email2: 'bia2@x.com', course: 'GE', line: 3 },
-  { ra: '3', full_name: '', email1: 'nope', line: 4 },
-  { ra: '1', full_name: 'Ana dup', email1: 'outra@x.com', line: 5 },
-  { ra: '4', full_name: 'Caio', email1: 'bia2@x.com', line: 6 },
+  { ra: '1', full_name: 'Ana', email_institutional: 'Ana@Aluno.cps.sp.gov.br', email1: 'Ana@X.com', course: 'DSM', line: 2 },
+  { ra: '2', full_name: 'Bia', email_institutional: 'bia@aluno.cps.sp.gov.br', email1: 'bia@x.com', email2: 'bia2@x.com', course: 'GE', line: 3 },
+  { ra: '3', full_name: '', email_institutional: 'nope', line: 4 },
+  { ra: '1', full_name: 'Ana dup', email_institutional: 'outra@aluno.cps.sp.gov.br', line: 5 },
+  { ra: '4', full_name: 'Caio', email_institutional: 'BIA@aluno.cps.sp.gov.br', line: 6 },
 ]
 const dry = (await as(admin, `select public.import_student_roster('a.xlsx', $1::jsonb, true) r`, [JSON.stringify(rows)])).rows[0].r
 ok(dry.rows_created === 2 && dry.rows_updated === 0 && dry.rows_with_error === 3, `dry run conta 2 novos / 3 erros: ${JSON.stringify(dry)}`)
 ok(dry.error_details.map((e) => e.row).join() === '4,5,6', 'erros usam nº da linha da planilha')
+ok(dry.error_details[2].errors.join() === 'E-mail institucional repetido em outro RA da planilha', 'institucional repetido na planilha é recusado')
 ok((await sys(`select count(*)::int n from public.student_roster`)).rows[0].n === 0, 'dry run não grava')
 
 const real = (await as(admin, `select public.import_student_roster('a.xlsx', $1::jsonb, false) r`, [JSON.stringify(rows)])).rows[0].r
 ok(real.rows_created === 2 && real.import_id, 'importação real grava e registra log')
 ok((await sys(`select email1::text e from public.student_roster where ra='1'`)).rows[0].e === 'ana@x.com', 'e-mail gravado em minúsculas')
 
-const re = (await as(admin, `select public.import_student_roster('b.csv', $1::jsonb, false) r`, [JSON.stringify([{ ra: '1', full_name: 'Ana Silva', email1: 'ana@x.com', course: 'DSM', semester: '4' }])])).rows[0].r
+const re = (await as(admin, `select public.import_student_roster('b.csv', $1::jsonb, false) r`, [JSON.stringify([{ ra: '1', full_name: 'Ana Silva', email_institutional: 'ana@aluno.cps.sp.gov.br', email1: 'ana@x.com', course: 'DSM', semester: '4' }])])).rows[0].r
 ok(re.rows_updated === 1 && re.rows_created === 0, 'reimportação faz upsert por RA (RN-IMP-01)')
 
-const clash = (await as(admin, `select public.import_student_roster('c.csv', $1::jsonb, true) r`, [JSON.stringify([{ ra: '9', full_name: 'X', email1: 'ANA@x.com' }])])).rows[0].r
-ok(clash.rows_with_error === 1, 'e-mail já usado por outro RA na base é recusado')
+const clash = (await as(admin, `select public.import_student_roster('c.csv', $1::jsonb, true) r`, [JSON.stringify([{ ra: '9', full_name: 'X', email_institutional: 'ANA@aluno.cps.sp.gov.br' }])])).rows[0].r
+ok(clash.rows_with_error === 1 && /institucional já cadastrado/.test(clash.error_details[0].errors.join()), 'institucional já usado por outro RA na base é recusado')
+const personal = (await as(admin, `select public.import_student_roster('d.csv', $1::jsonb, true) r`, [JSON.stringify([
+  { ra: '10', full_name: 'Dani', email_institutional: 'dani@aluno.cps.sp.gov.br', email1: 'ANA@x.com', email2: 'bia2@x.com' },
+  { ra: '11', full_name: 'Eva', email_institutional: 'eva@aluno.cps.sp.gov.br', email1: 'ana@x.com' },
+])])).rows[0].r
+ok(personal.rows_created === 2 && personal.rows_with_error === 0, 'e-mail pessoal repetido (na planilha ou na base) é aceito: é só contato')
+const onlyPersonal = (await as(admin, `select public.import_student_roster('e.csv', $1::jsonb, true) r`, [JSON.stringify([{ ra: '12', full_name: 'Fê', email1: 'fe@x.com' }])])).rows[0].r
+ok(onlyPersonal.error_details[0]?.errors.join() === 'Sem e-mail institucional', 'linha só com e-mail pessoal é recusada')
 
 const sigaRows = [
   { ra: '5', full_name: 'Duda', social_name: 'Dudu', birth_date: '2001-03-04', nationality: 'Brasileira', birthplace: 'Mococa/SP', sex: 'Feminino',
     email_institutional: 'Duda@Aluno.cps.sp.gov.br', email1: 'duda@aluno.cps.sp.gov.br', email2: 'duda@x.com', line: 2 },
   { ra: '6', full_name: 'Edu', email_institutional: 'edu@aluno.cps.sp.gov.br', line: 3 },
   { ra: '7', full_name: 'Sem mail', line: 4 },
-  { ra: '8', full_name: 'Data ruim', email1: 'd@x.com', birth_date: '2001-02-30', line: 5 },
-  { ra: '9', full_name: 'Repete inst', email1: 'edu@aluno.cps.sp.gov.br', line: 6 },
+  { ra: '8', full_name: 'Data ruim', email_institutional: 'd@aluno.cps.sp.gov.br', birth_date: '2001-02-30', line: 5 },
+  { ra: '9', full_name: 'Repete inst', email_institutional: 'edu@aluno.cps.sp.gov.br', line: 6 },
 ]
 const siga = (await as(admin, `select public.import_student_roster('siga.csv', $1::jsonb, false) r`, [JSON.stringify(sigaRows)])).rows[0].r
 ok(siga.rows_created === 2 && siga.error_details.map((e) => e.row).join() === '4,5,6', `campos do SIGA: 2 novos, erros nas linhas 4,5,6: ${JSON.stringify(siga.error_details)}`)
 const duda = (await sys(`select social_name, birth_date::text b, birthplace, sex, email_institutional::text i, email1::text e1, email2::text e2 from public.student_roster where ra='5'`)).rows[0]
 ok(duda.social_name === 'Dudu' && duda.b === '2001-03-04' && duda.birthplace === 'Mococa/SP' && duda.sex === 'Feminino', 'grava nome social, nascimento, naturalidade e sexo')
 ok(duda.i === 'duda@aluno.cps.sp.gov.br' && duda.e1 === null && duda.e2 === 'duda@x.com', 'e-mail pessoal igual ao institucional não é duplicado')
-ok((await sys(`select count(*)::int n from public.student_roster where ra in ('7','8','9')`)).rows[0].n === 0, 'linhas sem e-mail, com data inválida ou e-mail de outro RA não entram')
+ok((await sys(`select count(*)::int n from public.student_roster where ra in ('7','8','9')`)).rows[0].n === 0, 'linhas sem institucional, com data inválida ou institucional de outro RA não entram')
 
 ok(/Administrador/.test(await asFails(coord, `select public.import_student_roster('x', '[]'::jsonb, false)`)), 'coordenador não pode importar')
 ok(await asFails(admin, `insert into public.student_roster (ra, full_name, email1) values ('z','z','z@z.com')`) !== null, 'admin não escreve direto na tabela (só via rpc)')
+ok(await sys(`insert into public.student_roster (ra, full_name, email_institutional) values ('z', 'z', 'EDU@aluno.cps.sp.gov.br')`).then(() => false, () => true),
+  'índice único: dois RAs não ficam com o mesmo institucional (sem diferenciar maiúsculas)')
 
 console.log('\n# handle_new_user')
-const u1 = (await sys(`insert into auth.users (email) values ('ANA@x.com') returning id`)).rows[0].id
+const u1 = (await sys(`insert into auth.users (email) values ('ANA@aluno.cps.sp.gov.br') returning id`)).rows[0].id
 ok((await sys(`select count(*)::int n from public.profiles where id=$1`, [u1])).rows[0].n === 0, 'sem e-mail confirmado: não vincula')
 await sys(`update auth.users set email_confirmed_at = now() where id=$1`, [u1])
 const p1 = (await sys(`select role, ra from public.profiles where id=$1`, [u1])).rows[0]
-ok(p1?.role === 'student' && p1?.ra === '1', 'confirmação vincula ao RA (case-insensitive, RN-IMP-05)')
+ok(p1?.role === 'student' && p1?.ra === '1', 'confirmação vincula ao RA pelo institucional (case-insensitive, RN-IMP-05)')
 ok((await sys(`select profile_id from public.student_roster where ra='1'`)).rows[0].profile_id === u1, 'student_roster.profile_id preenchido')
 
-const u2 = (await sys(`insert into auth.users (email, email_confirmed_at) values ('bia2@x.com', now()) returning id`)).rows[0].id
-ok((await sys(`select ra from public.profiles where id=$1`, [u2])).rows[0]?.ra === '2', 'vincula também por email2 (insert já confirmado)')
+const u2 = (await sys(`insert into auth.users (email, email_confirmed_at) values ('bia@aluno.cps.sp.gov.br', now()) returning id`)).rows[0].id
+ok((await sys(`select ra from public.profiles where id=$1`, [u2])).rows[0]?.ra === '2', 'vincula no insert já confirmado')
 
-const u3 = (await sys(`insert into auth.users (email, email_confirmed_at) values ('bia@x.com', now()) returning id`)).rows[0].id
-ok((await sys(`select count(*)::int n from public.profiles where id=$1`, [u3])).rows[0].n === 0, 'RA já vinculado a outra conta: sem perfil (RN-IMP-06)')
+const u3 = (await sys(`insert into auth.users (email, email_confirmed_at) values ('bia2@x.com', now()) returning id`)).rows[0].id
+ok((await sys(`select count(*)::int n from public.profiles where id=$1`, [u3])).rows[0].n === 0, 'e-mail pessoal (Email1/Email2) não vincula: só o institucional')
 
 const u5 = (await sys(`insert into auth.users (email, email_confirmed_at) values ('EDU@aluno.cps.sp.gov.br', now()) returning id`)).rows[0].id
 ok((await sys(`select ra from public.profiles where id=$1`, [u5])).rows[0]?.ra === '6', 'vincula pelo e-mail institucional CPS')
